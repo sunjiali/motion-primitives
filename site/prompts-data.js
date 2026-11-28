@@ -571,4 +571,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.85.0 发布（gooey 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧 hero 五枚散开、两枚已拉出颈部、orbit 簇蓝白相融、split 簇单团、标题与代码行在位 / 30 帧 hero 融成有机团块、orbit 簇融成蓝白渐变长条 / 55 帧 hero 完整团块呼吸、orbit 簇横卧胶囊 / 80 帧 hero 团块换形、split 簇仍单团 / 120 帧 split 簇拉成哑铃形、颈部还在 / 149 帧 split 簇三枚拉开、两枚间仍有细颈在拉断、hero 团块站立、orbit 簇分开）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.69 与 1.69（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 24.9 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：83 卡、gooey 卡滚入视口后在动（900ms 内 stage 内容变化）、真鼠标 hover 重播 150ms 内复位到散开环、0 控制台报错。研发手记：卡片初版把 orbit 簇放在 cy 250，撞上演示卡 560×260 的舞台高度下沿被裁——改到 cy 205、区域改 560×260 后贴合；hover 验证不要用合成 mouseenter 事件派发（本轮实测派发后不复位），真鼠标移动才可靠；内联 node -e 写正则会被 shell 转义，探针一律写文件再跑。',
   },
+  {
+    id: 'radialblur',
+    title: 'Radial Blur — Zoom Burst From One Point',
+    blurb: 'The hero word bursts into radial streaks from a single focal point, the sub-line follows with a gentler burst, and the title sharpens out of its standing blur at the close — one primitive, three modes, one focal point for the whole film.',
+    video: 'videos/radialblur.mp4',
+    tags: ['fx', 'radial blur', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.86',
+    prompt:
+`用 motion-primitives 做一条 5 秒的径向缩放模糊展示片，composition 名 radialblur，核心只用一个新原语 M.radialBlur。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、珊瑚色 #FF6B81；画面上方一行大字「RADIAL BLUR」（64px，800 字重，奶油色）全程在位；中央一个珊瑚色大字「ZOOM」（120px，800 字重，中心 640,330），在 10–55 帧以 'in' 模式从清晰爆开成放射状条纹——16 份缩放副本以焦点为中心向外辐射、透明度逐份衰减、中心保持清晰，55 帧后完整放射模糊站立；下方一行奶油色小字「streaks from a single point」（36px，500 字重，中心 640,500），在 60–100 帧以 'in' 模式跟进、放射幅度更小（maxScale 1.25）；标题开场就带着完整放射模糊站立（'out' 模式、110–150 帧收回清晰作结尾）；左下角一行等宽小字「M.radialBlur(frame, { copies: 16, decay: 0.75 })」（22px，奶油 55% 透明）全程静止；全片共用一个焦点（640,330 / 640,360），条纹全部从这一点辐射出去。
+
+纪律：模糊是真放射——内容按焦点缩放复制、不是整体放大或透明度淡入冒充；'in' 模式窗口前内容清晰、窗口结束完整模糊站立；'out' 模式窗口前完整模糊站立、窗口结束回到清晰；'sustain' 模式全程保持完整模糊；远离焦点的元素要加副本数（副本步长按像素随离焦距离增大——本片标题离焦点 240px 用 64 份、小字 170px 用 48 份，否则边缘会露出离散重影），焦点附近默认 16 份即平滑；除标题、hero 大字、小字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.86.0 发布（radialBlur 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题扇形放射模糊站立、hero 与小字平直、代码行在位 / 30 帧 hero 爆发中、放射条纹平滑 / 55 帧 hero 完整放射模糊站立、标题扇形站立 / 80 帧小字放射爆发中、hero 完整模糊站立 / 120 帧标题回正中、仍带轻微放射残影 / 149 帧标题平直、hero 与小字放射站立）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.77 与 1.76（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 31.2 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：84 卡、radialBlur 卡滚入视口后在动（900ms 内 stage 内容变化）、真鼠标 hover 重播后 stage 变化、0 控制台报错。研发手记：spike 两轮静帧定默认（6 份露离散重影、12 份有轻微台阶、16 份 decay 0.75 平滑且与 24 份无差别）；成片初版三元素全用默认 16 份，静帧抓到标题与小字露出离散重影——副本步长按像素随离焦距离增大，标题（240px）改 64 份 decay 0.92、小字（170px）改 48 份 decay 0.9 后平滑，规则已写入原语注释。',
+  },
 ];

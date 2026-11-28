@@ -2,6 +2,63 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.86.0] — 2026-11-28
+
+### Added — `radialBlur` primitive + `radialblur` composition
+
+- **`radialBlur(frame, { html, at?, dur?, mode?, cx?, cy?, copies?, maxScale?, decay?, x?, y?, w?, h?, fn? })`** —
+  CC Radial Blur (zoom) over wrapped HTML: the content is repeated
+  as `copies` (default 16) copies scaled about the focal point
+  (`cx`/`cy`, default the region centre), each fainter than the
+  last — copy i sits at `decay`^i opacity (`decay` default 0.75) —
+  with the sharp original drawn last on top, so the streaks radiate
+  outward from the point while the centre stays sharp: the
+  zoom-blur burst of @sonduckfilm's Cine Techniques reel (CC Radial
+  Blur, amount animated by expression). `mode:'in'` (default)
+  bursts the blur in over `dur`, eased on `fn` (cubicOut default);
+  `mode:'out'` collapses a standing blur back to sharp;
+  `mode:'sustain'` holds the full blur permanently (`at`/`dur`
+  ignored). `maxScale` (default 1.45) is the outermost copy's
+  scale at full amount. The fake is the echo trick with scaling
+  instead of translation, and the Photoshop recipe is the same
+  stack (duplicate layers, Radial Blur Zoom, mask the centre
+  sharp, falling opacity). Source: @sonduckfilm's Cine Techniques
+  (https://www.instagram.com/reel/DcOm2jGTkHP/), corroborated
+  2026-11-28 by @the.motionmagic's CC RADIAL FAST BLUR zoom-burst
+  transition (https://www.instagram.com/reel/Df4uZhQqCqo/ — "1
+  effect. 0 plugins."), @jamovfx's "easy impact zoom"
+  (https://www.instagram.com/reel/DZNO9NluV50/), @themotionpulse's
+  F1 radial shutter blur (https://www.instagram.com/reel/DVoWS7cE5VB/)
+  and the Photoshop zoom-blur recipe (@gfx.flexart
+  https://www.instagram.com/reel/DdsqvuBs46M/, @hasan.nerabi
+  https://www.facebook.com/reel/1488956469642681/). Distinct from
+  `echo` (copies translate, no scaling), from `smear` (ghosts
+  along a motion path) and from `frost` (a uniform blur, no radial
+  direction).
+- Research spike (the backlog entry's open question — copy count /
+  opacity falloff that reads as blur rather than discrete ghosts),
+  two stills: round 1 at decay 0.6, maxScale 1.45 — 6 copies shows
+  discrete ghost outlines on the word's edge, 12 reads as streaks
+  with faint stepping, 24 is a smooth continuous blur; round 2 —
+  16 copies at decay 0.75 is smooth with longer, brighter streaks,
+  indistinguishable from 24 at the same decay, while 24 at decay
+  0.6 is shorter and softer. Defaults are the round-2 winner
+  (copies 16, decay 0.75, maxScale 1.45).
+- Demo card (hero word bursting in + sub-line with a gentler
+  burst) + `radialblur` composition (150 f, coral hero bursts in
+  10–55 from one focal point, cream sub-line bursts 60–100, the
+  title sharpens out of its standing blur 110–150) + Prompt
+  Gallery entry. With this, the remaining backlog is `hueCycle` /
+  `hudTrack`.
+- Fixed during verification: the composition's first cut used the
+  16-copy default for all three elements, and the stills caught
+  discrete ghost outlines on the title and the sub-line — the copy
+  step in px grows with distance from the focal point, so the
+  title (240 px away) now runs at copies 64 / decay 0.92 and the
+  sub-line (170 px away) at copies 48 / decay 0.9; the hero at the
+  focal point keeps the default 16. The rule is recorded in the
+  implementation comment.
+
 ## [0.85.0] — 2026-11-27
 
 ### Added — `gooey` primitive + `gooey` composition

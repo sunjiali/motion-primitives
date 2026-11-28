@@ -719,6 +719,18 @@
       },
     },
     {
+      name: 'radialBlur', desc: 'CC Radial Blur (zoom) — the content is repeated as scaled copies radiating from a focal point at falling opacity, the sharp original on top, so the streaks read as a zoom-blur burst while the centre stays sharp; `mode` bursts it in, collapses it back, or holds the blur standing.',
+      code: 'M.radialBlur(frame, { html, copies, maxScale, decay })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const word = '<div style="position:absolute;left:280px;top:125px;transform:translate(-50%,-50%);font:800 46px system-ui;color:#FF6B81;white-space:nowrap;">ZOOM</div>';
+        const sub = '<div style="position:absolute;left:280px;top:205px;transform:translate(-50%,-50%);font:500 20px system-ui;color:#FBF6EC;white-space:nowrap;">streaks from a single point</div>';
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' +
+          M.radialBlur(lf, { html: word, at: 30, dur: 45, cx: 280, cy: 125, w: 560, h: 260 }) +
+          M.radialBlur(lf, { html: sub, at: 85, dur: 40, maxScale: 1.25, cx: 280, cy: 125, w: 560, h: 260 });
+      },
+    },
+    {
       name: 'dotText', desc: 'Halftone dot-filled text — the letterforms are a field of dots clipped by a text mask, so the word reads as a printed poster; `mode` grows the dots in on a hash stagger, breathes them on a pulse, or shrinks them away.',
       code: 'M.dotText(frame, { text, mode, gap, dot })', cycle: 150,
       draw(f) {

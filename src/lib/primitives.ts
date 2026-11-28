@@ -506,6 +506,49 @@ interface GooeyOpts {
   cx?: number; cy?: number;
   x?: number; y?: number; w?: number; h?: number; fn?: EasingName;
 }
+// RadialBlurOpts: CC Radial Blur (zoom) over wrapped HTML — the
+// zoom-blur burst: scaled copies of the content radiating from a
+// focal point at falling opacity, the sharp original on top, so the
+// streaks read as a radial blur instead of discrete ghosts (the echo
+// trick, but scaling from the centre instead of translating — the
+// Photoshop recipe in the sources below is exactly this: duplicate
+// layers, Radial Blur Zoom, mask the centre sharp, falling opacity).
+// `mode:'in'` (default) bursts the blur in over `dur`, eased on `fn`
+// (cubicOut default); `mode:'out'` collapses a standing blur back to
+// sharp; `mode:'sustain'` holds the full blur permanently
+// (`at`/`dur` ignored). `cx`/`cy` is the blur centre (default the
+// region centre) — one centre for the whole frame is the honest CC
+// Radial Blur behaviour. `copies` (default 16) is the scaled-copy
+// count — the spike in this round (see the implementation comment)
+// found 6 shows discrete ghost outlines, 12 reads as streaks with
+// faint stepping, and 16 at `decay` 0.75 is smooth and
+// indistinguishable from 24; `maxScale` (default 1.45) is the
+// outermost copy's scale at full amount; `decay` (default 0.75) is
+// the opacity falloff per copy (copy i sits at decay^i). `x`/`y`/`w`/`h` confines
+// the blur to a region (default the whole stage); the wrapped html
+// keeps its stage coordinates, and the copies may paint outside the
+// region (the streaks radiate outward — like echo's translate, no
+// clipping). Distinct from `echo` (copies translate, no scaling),
+// from `smear` (ghosts along a motion path) and from `frost` (a
+// uniform blur, no radial direction). From the 2026-11-25 sweep:
+// @sonduckfilm's Cine Techniques
+// (https://www.instagram.com/reel/DcOm2jGTkHP/ — CC Radial Blur,
+// amount animated by expression), corroborated 2026-11-28 by
+// @the.motionmagic's CC RADIAL FAST BLUR zoom-burst transition
+// (https://www.instagram.com/reel/Df4uZhQqCqo/), @jamovfx's "easy
+// impact zoom" (https://www.instagram.com/reel/DZNO9NluV50/),
+// @themotionpulse's F1 radial shutter blur
+// (https://www.instagram.com/reel/DVoWS7cE5VB/) and the Photoshop
+// zoom-blur recipe (@gfx.flexart
+// https://www.instagram.com/reel/DdsqvuBs46M/, @hasan.nerabi
+// https://www.facebook.com/reel/1488956469642681/).
+interface RadialBlurOpts {
+  html: string; at?: number; dur?: number;
+  mode?: 'in' | 'out' | 'sustain';
+  cx?: number; cy?: number;
+  copies?: number; maxScale?: number; decay?: number;
+  x?: number; y?: number; w?: number; h?: number; fn?: EasingName;
+}
 interface DotTextOpts {
   text?: string; x?: number; y?: number; w?: number; h?: number;
   size?: number; weight?: number; fontFamily?: string;
@@ -3936,6 +3979,91 @@ __root.Motion = (function () {
       '<div style="position:absolute;left:0;top:0;width:' + w + 'px;height:' + h + 'px;filter:url(#' + id + ');">' + blobs + '</div></div>';
   }
 
+  // radialBlur — CC Radial Blur (zoom) over wrapped HTML: the content
+  // is repeated as N copies scaled about a focal point (cx, cy), each
+  // fainter than the last (opacity decay^i), the sharp original drawn
+  // last on top — so the streaks radiate outward from the point while
+  // the centre stays sharp, the zoom-blur burst of @sonduckfilm's Cine
+  // Techniques reel (CC Radial Blur, amount animated by expression).
+  // The fake is the echo trick with scaling instead of translation,
+  // and the Photoshop recipe is the same stack (duplicate layers,
+  // Radial Blur Zoom, mask the centre sharp, falling opacity). The
+  // spike for this round: two stills. Round 1 (decay 0.6,
+  // maxScale 1.45) — 6 copies shows discrete ghost outlines on the
+  // word's edge, 12 reads as streaks with faint stepping, 24 is a
+  // smooth continuous blur. Round 2 — 16 copies at decay 0.75 is
+  // smooth with longer, brighter streaks, indistinguishable from 24
+  // at the same decay, while 24 at decay 0.6 is shorter and softer;
+  // so the default is copies 16, decay 0.75 (fewer DOM nodes than
+  // 24, same read). The smoothness comes from the scale step between
+  // the visible copies, which is why a slower decay (more copies
+  // above the opacity floor) reads smoother at the same count.
+  // Composing note (caught on the composition stills, not by any
+  // test): the copy step in px grows with the content's distance
+  // from the focal point, so an element far from (cx, cy) needs
+  // more copies than the default — the composition's title, 240 px
+  // from the focal point, showed discrete ghost outlines at 16
+  // copies and reads smooth at 64 (decay 0.92); the sub-line at
+  // 170 px takes 48 (decay 0.9). Near the focal point the default
+  // 16 is smooth (the spike's centred word).
+  // `mode:'in'` (default) bursts the blur in over the window, eased
+  // on `fn` (cubicOut default): before `at` the html passes through
+  // untouched, after `at + dur` the full blur stands. `mode:'out'`
+  // is the mirror — the full blur stands before `at` and collapses
+  // back to sharp, so after the window the html is clean again.
+  // `mode:'sustain'` holds the full blur permanently (`at`/`dur`
+  // ignored). Copy i sits at scale 1 + (i/copies)·(maxScale−1)·amt
+  // about (cx, cy) — the displacement of a pixel grows with its
+  // distance from the centre, which is what makes the streaks radial
+  // instead of uniform (near the centre the copies nearly coincide,
+  // so the focal point stays readable). The copies may paint outside
+  // the region (no clipping — the streaks radiate outward). Distinct
+  // from `echo` (copies translate, no scaling), from `smear`
+  // (ghosts along a motion path) and from `frost` (a uniform blur,
+  // no radial direction). From the 2026-11-25 sweep, corroborated
+  // 2026-11-28 by @the.motionmagic's CC RADIAL FAST BLUR
+  // (https://www.instagram.com/reel/Df4uZhQqCqo/), @jamovfx's
+  // "easy impact zoom"
+  // (https://www.instagram.com/reel/DZNO9NluV50/) and @themotionpulse's
+  // F1 radial shutter blur
+  // (https://www.instagram.com/reel/DVoWS7cE5VB/).
+  function radialBlur(frame: number, o: RadialBlurOpts): string {
+    o = o || ({} as RadialBlurOpts);
+    const html = o.html || '';
+    if (!html) return '';
+    const mode = o.mode || 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 30);
+    const w = o.w || 1280, h = o.h || 720;
+    const x = o.x || 0, y = o.y || 0;
+    const cx = o.cx == null ? x + w / 2 : o.cx;
+    const cy = o.cy == null ? y + h / 2 : o.cy;
+    const n = Math.max(0, Math.round(o.copies == null ? 16 : o.copies));
+    const maxScale = Math.max(1, o.maxScale == null ? 1.45 : o.maxScale);
+    const decay = Math.min(1, Math.max(0, o.decay == null ? 0.75 : o.decay));
+    const ease = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    let amt: number;
+    if (mode === 'sustain') {
+      amt = 1;
+    } else if (mode === 'out') {
+      if (frame >= at + dur) return html;
+      amt = frame <= at ? 1 : 1 - ease(clamp01((frame - at) / dur));
+    } else {
+      if (frame <= at) return html;
+      amt = frame >= at + dur ? 1 : ease(clamp01((frame - at) / dur));
+    }
+    if (n === 0 || amt <= 0 || maxScale <= 1) return html;
+    const ox = (cx - x).toFixed(1), oy = (cy - y).toFixed(1);
+    let out = '<div style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;">';
+    for (let i = n; i >= 1; i--) {
+      const s = 1 + (i / n) * (maxScale - 1) * amt;
+      out += '<div style="position:absolute;inset:0;transform:scale(' + s.toFixed(4) +
+        ');transform-origin:' + ox + 'px ' + oy + 'px;opacity:' +
+        Math.pow(decay, i).toFixed(3) + ';">' + html + '</div>';
+    }
+    out += '<div style="position:absolute;inset:0;">' + html + '</div></div>';
+    return out;
+  }
+
   // dotText — halftone dot-filled text: the letterforms are a field of
   // dots, not a solid fill. An SVG dot grid over the stage is clipped
   // by a text mask, so the word reads as a printed halftone poster.
@@ -4504,7 +4632,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

@@ -6,6 +6,58 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.86)
+- `radialBlur` — CC Radial Blur (zoom) over wrapped HTML: the
+  content is repeated as `copies` (default 16) copies scaled about
+  the focal point (`cx`/`cy`, default the region centre), each
+  fainter than the last — copy i sits at `decay`^i opacity
+  (`decay` default 0.75) — with the sharp original drawn last on
+  top, so the streaks radiate outward from the point while the
+  centre stays sharp: the zoom-blur burst of @sonduckfilm's Cine
+  Techniques reel (CC Radial Blur, amount animated by
+  expression). The fake is the echo trick with scaling instead of
+  translation, and the Photoshop recipe is the same stack
+  (duplicate layers, Radial Blur Zoom, mask the centre sharp,
+  falling opacity). `mode:'in'` (default) bursts the blur in over
+  the window, eased on `fn` (cubicOut default); `mode:'out'`
+  collapses a standing blur back to sharp; `mode:'sustain'` holds
+  the full blur permanently (`at`/`dur` ignored). `maxScale`
+  (default 1.45) is the outermost copy's scale at full amount.
+  Copy i sits at scale 1 + (i/copies)·(maxScale−1)·amt about the
+  focal point — the displacement of a pixel grows with its
+  distance from the centre, which is what makes the streaks radial
+  instead of uniform (near the centre the copies nearly coincide,
+  so the focal point stays readable). The copies may paint outside
+  the region (no clipping — the streaks radiate outward).
+  Research spike (the backlog entry's open question — the copy
+  count / opacity falloff that reads as blur rather than discrete
+  ghosts), two stills: round 1 at decay 0.6, maxScale 1.45 — 6
+  copies shows discrete ghost outlines on the word's edge, 12
+  reads as streaks with faint stepping, 24 is a smooth continuous
+  blur; round 2 — 16 copies at decay 0.75 is smooth with longer,
+  brighter streaks, indistinguishable from 24 at the same decay,
+  while 24 at decay 0.6 is shorter and softer; defaults are the
+  round-2 winner (copies 16, decay 0.75, maxScale 1.45). Source:
+  @sonduckfilm's Cine Techniques
+  (https://www.instagram.com/reel/DcOm2jGTkHP/), corroborated
+  2026-11-28 by @the.motionmagic's CC RADIAL FAST BLUR zoom-burst
+  transition (https://www.instagram.com/reel/Df4uZhQqCqo/),
+  @jamovfx's "easy impact zoom"
+  (https://www.instagram.com/reel/DZNO9NluV50/), @themotionpulse's
+  F1 radial shutter blur
+  (https://www.instagram.com/reel/DVoWS7cE5VB/) and the Photoshop
+  zoom-blur recipe (@gfx.flexart
+  https://www.instagram.com/reel/DdsqvuBs46M/, @hasan.nerabi
+  https://www.facebook.com/reel/1488956469642681/). Distinct from
+  `echo` (copies translate, no scaling), from `smear` (ghosts
+  along a motion path) and from `frost` (a uniform blur, no radial
+  direction). Demo card (hero word bursting in + sub-line with a
+  gentler burst) + `radialblur` composition (150 f, coral hero
+  bursts in 10–55 from one focal point, cream sub-line bursts
+  60–100, the title sharpens out of its standing blur 110–150) +
+  Prompt Gallery entry. With this, the remaining backlog is
+  `hueCycle` / `hudTrack`.
+
 ### FX (v0.85)
 - `gooey` — liquid blobs that melt into one mass: N circles inside a
   region, passed through one SVG filter — feGaussianBlur softens
@@ -1731,15 +1783,18 @@ across 2 calls; + GitHub skills sweep)
   Liquid Spheres, sunsided's Gooey and Hamza Syrage's Gooey Cursor
   (links in the Implemented entry). With this, the remaining backlog
   is `radialBlur` / `hueCycle` / `hudTrack`.
-- `radialBlur` — @sonduckfilm's Cine Techniques
-  (https://www.instagram.com/reel/DcOm2jGTkHP/): CC Radial Blur
-  centred on a point, amount animated by expression — a zoom-blur
-  burst from a focal point. No radial blur exists in the API;
-  the fake is a stack of scaled copies of the content at falling
-  opacity (the echo trick, but scaling from the centre instead of
-  translating); a research spike before building, to check the
-  copy count / opacity falloff that reads as blur rather than
-  discrete ghosts.
+- ~~`radialBlur`~~ — shipped in v0.86.0: CC Radial Blur (zoom)
+  over wrapped HTML — a stack of scaled copies of the content at
+  falling opacity about a focal point, the sharp original on top
+  (see Implemented). The research spike closed the open question
+  in-round: two stills, defaults copies 16 / decay 0.75 /
+  maxScale 1.45 (6 shows discrete ghosts, 12 faint stepping, 16
+  at decay 0.75 smooth and indistinguishable from 24). Source:
+  @sonduckfilm's Cine Techniques
+  (https://www.instagram.com/reel/DcOm2jGTkHP/), corroborated
+  2026-11-28 by @the.motionmagic, @jamovfx, @themotionpulse and
+  the Photoshop zoom-blur recipe (links in the Implemented
+  entry).
 - `hueCycle` — LottieFiles' "12 Principles of UI in Motion"
   (https://www.instagram.com/p/DQRfo65j3nm/): the "Value Change"
   panel — a multicolour ring cycling through hues. A hue-rotate

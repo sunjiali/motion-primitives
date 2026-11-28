@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (115 functions)
+# motion-primitives API — the full catalog (116 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -753,6 +753,14 @@ M.gooey(frame: number, o: { at?: number; dur?: number; mode?: 'merge' | 'split' 
 ```
 
 Liquid blobs that melt into one mass — the classic gooey / metaball look: circles passed through an SVG blur + alpha-threshold filter (feGaussianBlur, then feColorMatrix with the alpha row `0 0 0 k -b`), so overlapping halos fuse into one continuous membrane with a curved neck. `mode:'merge'` (default) pulls the blobs from a spread ring into one fused mass over `dur`, eased on `fn`; `mode:'split'` is the mirror (one mass breaks apart); `mode:'orbit'` keeps the blobs circling the centre forever, merging and splitting as they pass (`at`/`dur` ignored). `blobs` (default 5) is the blob count, `r` (default 46) the base radius in px, `spread` (default 150) the ring radius the blobs start on, `blur` (default 12) the Gaussian stdDeviation in px, `k` (default 20) the threshold steepness and `b` (default 9) its offset — the alpha cut sits at b/k, so b ≈ k/2 keeps blobs at their drawn size. `speed` (default 0.02) is the orbit angular speed in rad/frame, `seed` (default 1) the deterministic layout seed. `color` (default '#FF6B81') is the blob colour, `colors` a per-blob palette. `cx`/`cy` is the cluster centre (default the region centre); `x`/`y`/`w`/`h` confines the cluster to a region (default the whole stage). The fused mass keeps breathing after the window. `blur` 0 skips the filter and returns plain circles.
+
+### `radialBlur`
+
+```ts
+M.radialBlur(frame: number, o: { html: string; at?: number; dur?: number; mode?: 'in' | 'out' | 'sustain'; cx?: number; cy?: number; copies?: number; maxScale?: number; decay?: number; x?: number; y?: number; w?: number; h?: number; fn?: string }): string
+```
+
+CC Radial Blur (zoom) over wrapped HTML — the zoom-blur burst: the content is repeated as `copies` (default 16) copies scaled about the focal point (`cx`/`cy`, default the region centre), each fainter than the last (copy i sits at `decay`^i opacity, `decay` default 0.75), the sharp original drawn last on top — so the streaks radiate outward from the point while the centre stays sharp. `mode:'in'` (default) bursts the blur in over `dur`, eased on `fn`; `mode:'out'` collapses a standing blur back to sharp; `mode:'sustain'` holds the full blur permanently (`at`/`dur` ignored). `maxScale` (default 1.45) is the outermost copy's scale at full amount. `x`/`y`/`w`/`h` confines the blur to a region (default the whole stage); the wrapped html keeps its stage coordinates, and the copies may paint outside the region (the streaks radiate outward). Before `at` an 'in' radialBlur passes the input HTML through untouched; after `at + dur` an 'out' radialBlur does the same.
 
 ### `spotlight`
 

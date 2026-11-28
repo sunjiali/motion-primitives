@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -749,6 +749,40 @@ test('echo: AE Echo-style ghost stack — N copies at fixed offsets along an ang
   assert.equal(M.echo(25, o), M.echo(25, o)); // determinism
 });
 
+test('radialBlur: CC Radial Blur (zoom) \u2014 N copies scaled about a focal point at falling opacity, sharp original on top; in bursts in, out collapses, sustain stands', () => {
+  const o = { at: 10, dur: 30, html: '<b>X</b>', copies: 3, maxScale: 1.3, decay: 0.5 };
+  const count = (h, s) => (h.match(new RegExp(s, 'g')) || []).length;
+  assert.equal(M.radialBlur(10, { html: '' }), '');
+  // before at the html passes through untouched \u2014 no copy divs at all
+  assert.equal(M.radialBlur(10, o), '<b>X</b>');
+  assert.equal(M.radialBlur(0, o), '<b>X</b>');
+  // settled (frame 40, past the window): 3 copies + the original on top,
+  // farthest first; copy i sits at scale 1 + (i/3)*0.3, opacity decay^i,
+  // all about the default centre (640, 360)
+  const settled = M.radialBlur(40, o);
+  assert.equal(count(settled, 'transform:scale\\('), 3, 'three blur copies, got: ' + settled.slice(0, 300));
+  assert.ok(settled.includes('transform:scale(1.3000);transform-origin:640.0px 360.0px;opacity:0.125'), 'farthest copy at maxScale, decay^3, got: ' + settled.slice(0, 300));
+  assert.ok(settled.includes('transform:scale(1.2000);transform-origin:640.0px 360.0px;opacity:0.250'), 'middle copy at 1 + (2/3)*0.3, decay^2');
+  assert.ok(settled.includes('transform:scale(1.1000);transform-origin:640.0px 360.0px;opacity:0.500'), 'nearest copy at 1 + (1/3)*0.3, decay^1');
+  assert.equal(M.radialBlur(41, o), settled, 'settled exactly at at + dur');
+  // mid-window the burst rides the cubicOut ease: frame 25 is p=0.5 ->
+  // ease 0.875, so the farthest copy sits at 1 + 0.3*0.875 = 1.2625
+  assert.ok(M.radialBlur(25, o).includes('transform:scale(1.2625)'), 'mid-window burst scaled by the ease, got: ' + M.radialBlur(25, o).slice(0, 200));
+  // custom centre moves the transform origin
+  const off = M.radialBlur(40, { ...o, cx: 100, cy: 200 });
+  assert.ok(off.includes('transform-origin:100.0px 200.0px'), 'custom cx/cy is the scale origin, got: ' + off.slice(0, 200));
+  // out: full blur before at, collapsed (clean html) after the window
+  assert.equal(M.radialBlur(9, { ...o, mode: 'out' }), settled, 'out starts with the full blur');
+  assert.equal(M.radialBlur(40, { ...o, mode: 'out' }), '<b>X</b>', 'out ends clean');
+  assert.ok(M.radialBlur(25, { ...o, mode: 'out' }).includes('transform:scale(1.0375)'), 'out mid-window collapsed to 1 + 0.3*(1-0.875)');
+  // sustain: full blur at every frame, at/dur ignored
+  assert.equal(M.radialBlur(0, { ...o, mode: 'sustain' }), settled, 'sustain ignores at');
+  assert.equal(M.radialBlur(100, { ...o, mode: 'sustain' }), settled, 'sustain never settles away');
+  // copies 0 / maxScale 1 are no-op passthroughs
+  assert.equal(M.radialBlur(40, { ...o, copies: 0 }), '<b>X</b>');
+  assert.equal(M.radialBlur(40, { ...o, maxScale: 1 }), '<b>X</b>');
+  assert.equal(M.radialBlur(25, o), M.radialBlur(25, o)); // determinism
+});
 test('fisheye: radial lens distortion — feDisplacementMap with a procedurally generated PNG map; in bends in, out unbends, sustain holds; negative strength is pincushion', () => {
   const o = { at: 10, dur: 30, html: '<b>X</b>', strength: 0.6 };
   const scaleOf = (h) => parseFloat(h.match(/scale="([\d.]+)"/)[1]);
