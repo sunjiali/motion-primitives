@@ -587,4 +587,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.86.0 发布（radialBlur 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题扇形放射模糊站立、hero 与小字平直、代码行在位 / 30 帧 hero 爆发中、放射条纹平滑 / 55 帧 hero 完整放射模糊站立、标题扇形站立 / 80 帧小字放射爆发中、hero 完整模糊站立 / 120 帧标题回正中、仍带轻微放射残影 / 149 帧标题平直、hero 与小字放射站立）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.77 与 1.76（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 31.2 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：84 卡、radialBlur 卡滚入视口后在动（900ms 内 stage 内容变化）、真鼠标 hover 重播后 stage 变化、0 控制台报错。研发手记：spike 两轮静帧定默认（6 份露离散重影、12 份有轻微台阶、16 份 decay 0.75 平滑且与 24 份无差别）；成片初版三元素全用默认 16 份，静帧抓到标题与小字露出离散重影——副本步长按像素随离焦距离增大，标题（240px）改 64 份 decay 0.92、小字（170px）改 48 份 decay 0.9 后平滑，规则已写入原语注释。',
   },
+  {
+    id: 'huecycle',
+    title: 'Hue Cycle — One Filter, Every Colour',
+    blurb: 'The hero word sweeps once through the whole spectrum and lands back on its own colour, while a rainbow ring cycles forever underneath — one filter, every colour.',
+    video: 'videos/huecycle.mp4',
+    tags: ['fx', 'hue', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.87',
+    prompt:
+`用 motion-primitives 做一条 5 秒的色相循环展示片，composition 名 huecycle，核心只用一个新原语 M.hueCycle。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、珊瑚色 #FF6B81、蓝色 #3FB6FF；画面上方一行大字「HUE CYCLE」（64px，800 字重，奶油色）全程在位；中央一个珊瑚色大字「SPECTRUM」（110px，800 字重，中心 640,300），在 10–55 帧以 'in' 模式扫过一整圈色谱——珊瑚 → 紫 → 绿 → 蓝一路转过去、55 帧后落回原来的珊瑚色；画面中下方一个 160px 的彩虹环（conic-gradient 七色环、中心留 100px 深墨圆孔，中心 640,470），全程以 'cycle' 模式、speed 2 度/帧不停地转——环上的红色一直在绕圈走；下方一行蓝色小字「one filter, every colour」（32px，500 字重，中心 640,610），在 60–100 帧以 'in' 模式转到 180°——蓝色变成橙色、100 帧后橙色站立；左下角一行等宽小字「M.hueCycle(frame, { mode: 'cycle', speed: 2 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：色相是圆的——360° 一整圈等于原色，所以 'in' 默认 to=360 扫完落回原色、不是 bug；'cycle' 按 speed 度/帧一直转、不停；效果只在有色内容上可见——纯灰、近白的奶油色转 180° 也几乎不变，这是预期、不是失效，小字必须用饱和色（本片用蓝色）才看得出 180° 偏移；除标题、hero 大字、彩虹环、小字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.87.0 发布（hueCycle 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧 hero 珊瑚色、环顶红色、小字蓝色、标题与代码行在位 / 30 帧 hero 转紫（扫过约 298°）、环上红色移位 / 55 帧 hero 落回珊瑚色、环转 110° / 80 帧小字转到鲑红（进行中 157.5°）、环转 160° / 120 帧 hero 珊瑚色、环转 240° / 149 帧 hero 珊瑚色、环转 298°、小字橙色站立 180°）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 2.06 与 1.82（H.264 压缩噪声级；30 帧超 100 差值的像素全部落在彩虹环与小字带、是高饱和渐变处的 yuv420p 色度渗色，hero 字带零超标），ffprobe 150 帧 = durationInFrames，整片渲染 12.2 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：85 卡、hueCycle 卡滚入视口后在动（900ms 内 stage 内容变化）、真鼠标 hover 重播 150ms 内 stage 变化、0 控制台报错。研发手记：小字初版是奶油色 #FBF6EC（近白、低饱和），180° 色相偏移在静帧上完全看不出来——色相只在有色内容上可见是原语的诚实限制，不是 bug；小字改蓝色 #3FB6FF 后 80/149 帧重渲确认偏移可见，限制已写入原语注释。',
+  },
 ];

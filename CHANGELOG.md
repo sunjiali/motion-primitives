@@ -2,6 +2,45 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.87.0] — 2026-11-29
+
+### Added — `hueCycle` primitive + `huecycle` composition
+
+- **`hueCycle(frame, { html, at?, dur?, mode?, from?, to?, speed?, fn? })`** —
+  CSS hue-rotate colour cycle over wrapped HTML: the "Value Change"
+  panel of LottieFiles' "12 Principles of UI in Motion" (a
+  multicolour ring cycling through hues). `mode:'in'` (default)
+  rotates the hue from `from` (default 0) to `to` (default 360 — a
+  full turn through the spectrum, landing back on the original
+  colours) over `dur`, eased on `fn` (cubicOut default);
+  `mode:'out'` unwinds a standing rotation back to `from`;
+  `mode:'sustain'` holds a fixed hue offset of `to` permanently
+  (`at`/`dur` ignored); `mode:'cycle'` rotates the hue forever at
+  `speed` deg/frame (default 2 — one full turn in 180 frames at
+  30 fps) from `from` (`at`/`dur` ignored). The angle is
+  normalised to [0, 360), so a 0° / 360° result passes the input
+  HTML through untouched — a full turn is the identity. Hue is
+  circular, so the effect reads on coloured content and does
+  nothing visible on pure greys: cycle a coloured word or a
+  rainbow ring, not a monochrome title. Source: LottieFiles' "12
+  Principles of UI in Motion"
+  (https://www.instagram.com/p/DQRfo65j3nm/ — the "Value Change"
+  panel). Distinct from `chroma` (splits the RGB channels apart,
+  no hue rotation) and from `frost` (a blur, no colour change).
+- Demo card (rainbow ring cycling + hero word sweeping + sub-line
+  shifting to 180°) + `huecycle` composition (150 f, coral hero
+  sweeps the full spectrum 10–55 and lands back on coral, rainbow
+  ring cycles all film at speed 2, blue sub-line shifts to orange
+  60–100) + Prompt Gallery entry. With this, the remaining backlog
+  is `hudTrack`.
+- Fixed during verification: the composition's sub-line was cream
+  (#FBF6EC, near-white, low saturation), so its 180° hue shift
+  was invisible on the stills — the sub-line is now blue
+  (#3FB6FF) and the 80/149 stills were re-rendered to confirm the
+  shift reads (salmon mid-window, orange settled). The honest
+  limit (hue only reads on coloured content) is recorded in the
+  implementation comment.
+
 ## [0.86.0] — 2026-11-28
 
 ### Added — `radialBlur` primitive + `radialblur` composition

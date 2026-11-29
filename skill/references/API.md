@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (116 functions)
+# motion-primitives API — the full catalog (117 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -761,6 +761,14 @@ M.radialBlur(frame: number, o: { html: string; at?: number; dur?: number; mode?:
 ```
 
 CC Radial Blur (zoom) over wrapped HTML — the zoom-blur burst: the content is repeated as `copies` (default 16) copies scaled about the focal point (`cx`/`cy`, default the region centre), each fainter than the last (copy i sits at `decay`^i opacity, `decay` default 0.75), the sharp original drawn last on top — so the streaks radiate outward from the point while the centre stays sharp. `mode:'in'` (default) bursts the blur in over `dur`, eased on `fn`; `mode:'out'` collapses a standing blur back to sharp; `mode:'sustain'` holds the full blur permanently (`at`/`dur` ignored). `maxScale` (default 1.45) is the outermost copy's scale at full amount. `x`/`y`/`w`/`h` confines the blur to a region (default the whole stage); the wrapped html keeps its stage coordinates, and the copies may paint outside the region (the streaks radiate outward). Before `at` an 'in' radialBlur passes the input HTML through untouched; after `at + dur` an 'out' radialBlur does the same.
+
+### `hueCycle`
+
+```ts
+M.hueCycle(frame: number, o: { html: string; at?: number; dur?: number; mode?: 'in' | 'out' | 'sustain' | 'cycle'; from?: number; to?: number; speed?: number; fn?: string }): string
+```
+
+Hue-rotate colour cycle over wrapped HTML — the CSS `filter: hue-rotate()` sweep, the "Value Change" panel of LottieFiles' "12 Principles of UI in Motion" (a multicolour ring cycling through hues). `mode:'in'` (default) rotates the hue from `from` (default 0) to `to` (default 360 — a full turn through the spectrum, landing back on the original colours) over `dur`, eased on `fn`; `mode:'out'` unwinds a standing rotation back to `from`; `mode:'sustain'` holds a fixed hue offset of `to` permanently (`at`/`dur` ignored); `mode:'cycle'` rotates the hue forever at `speed` deg/frame (default 2 — one full turn in 180 frames at 30 fps) from `from` (`at`/`dur` ignored). The angle is normalised to [0, 360), so a 0° / 360° result passes the input HTML through untouched — a full turn is the identity. Hue is circular, so the effect reads on coloured content and does nothing visible on pure greys. Before `at` an 'in' hueCycle passes the input HTML through untouched; after `at + dur` an 'out' hueCycle does the same.
 
 ### `spotlight`
 

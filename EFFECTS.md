@@ -6,6 +6,39 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.87)
+- `hueCycle` — CSS hue-rotate colour cycle over wrapped HTML: the
+  "Value Change" panel of LottieFiles' "12 Principles of UI in
+  Motion" (a multicolour ring cycling through hues). A single
+  `filter: hue-rotate()` on the wrapper div — no copies, no SVG
+  filter, the cheapest FX primitive in the library. `mode:'in'`
+  (default) rotates the hue from `from` (default 0) to `to`
+  (default 360 — a full turn through the spectrum, landing back on
+  the original colours) over the window, eased on `fn` (cubicOut
+  default); `mode:'out'` unwinds a standing rotation back to
+  `from`; `mode:'sustain'` holds a fixed hue offset of `to`
+  permanently (`at`/`dur` ignored); `mode:'cycle'` rotates the hue
+  forever at `speed` deg/frame (default 2 — one full turn in 180
+  frames at 30 fps) from `from` (`at`/`dur` ignored). The angle is
+  normalised to [0, 360), so a 0° / 360° result passes the html
+  through untouched — a full turn is the identity, which is why an
+  'in' sweep with the default `to` ends exactly where it started.
+  Hue is circular, so the effect reads on any coloured content and
+  does nothing visible on pure greys — that is the honest limit,
+  not a bug: cycle a coloured word or a rainbow ring, not a
+  monochrome title (caught on the composition stills: the
+  sub-line was cream #FBF6EC and its 180° shift was invisible, so
+  it is now blue #3FB6FF). Source: LottieFiles' "12 Principles of
+  UI in Motion" (https://www.instagram.com/p/DQRfo65j3nm/).
+  Distinct from `chroma` (splits the RGB channels apart, no hue
+  rotation) and from `frost` (a blur, no colour change). Demo card
+  (rainbow ring cycling + hero word sweeping + sub-line shifting
+  to 180°) + `huecycle` composition (150 f, coral hero sweeps the
+  full spectrum 10–55 and lands back on coral, rainbow ring cycles
+  all film at speed 2, blue sub-line shifts to orange 60–100) +
+  Prompt Gallery entry. With this, the remaining backlog is
+  `hudTrack`.
+
 ### FX (v0.86)
 - `radialBlur` — CC Radial Blur (zoom) over wrapped HTML: the
   content is repeated as `copies` (default 16) copies scaled about
@@ -1795,16 +1828,19 @@ across 2 calls; + GitHub skills sweep)
   2026-11-28 by @the.motionmagic, @jamovfx, @themotionpulse and
   the Photoshop zoom-blur recipe (links in the Implemented
   entry).
-- `hueCycle` — LottieFiles' "12 Principles of UI in Motion"
-  (https://www.instagram.com/p/DQRfo65j3nm/): the "Value Change"
-  panel — a multicolour ring cycling through hues. A hue-rotate
-  animation over wrapped HTML (CSS filter hue-rotate), mode
-  in/out/sustain; the rest of that carousel dedupes (Offset & Delay
-  → stagger, Dolly & Zoom → kenBurns, Parallax → parallax,
+- ~~`hueCycle`~~ — shipped in v0.87.0: CSS hue-rotate colour cycle
+  over wrapped HTML — `mode:'in'` sweeps `from` → `to` (default
+  0 → 360, a full turn landing back on the original colours),
+  `mode:'out'` unwinds, `mode:'sustain'` holds a fixed offset,
+  `mode:'cycle'` spins forever at `speed` deg/frame (see
+  Implemented above). Source: LottieFiles' "12 Principles of UI
+  in Motion" (https://www.instagram.com/p/DQRfo65j3nm/ — the
+  "Value Change" panel). The rest of that carousel dedupes (Offset
+  & Delay → stagger, Dolly & Zoom → kenBurns, Parallax → parallax,
   Transformation → morphShape/morphPoly, Obscuration → noiseGlow,
   Masking → maskReveal, Easing → fn system, Parenting → relay,
   Dimensionality → flipIn/orbit, Overlay → wipeReveal, Cloning →
-  echo).
+  echo). With this, the remaining backlog is `hudTrack`.
 - `hudTrack` — Magnific's "Motion Trends with move"
   (https://www.instagram.com/p/DfVKp0uiK8P/): the Tracking Effect
   panel — HUD corner brackets + a label that follows a subject

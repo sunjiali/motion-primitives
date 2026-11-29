@@ -731,6 +731,20 @@
       },
     },
     {
+      name: 'hueCycle', desc: 'CSS hue-rotate colour cycle — the wrapped content sweeps through the spectrum and lands back on its own colours; `mode` sweeps it in, unwinds it, holds a fixed offset, or spins it forever.',
+      code: 'M.hueCycle(frame, { html, mode, speed })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const ring = '<div style="position:absolute;left:85px;top:75px;width:110px;height:110px;border-radius:50%;background:conic-gradient(from 0deg,#FF0000,#FFFF00,#00FF00,#00FFFF,#0000FF,#FF00FF,#FF0000);"><div style="position:absolute;left:20px;top:20px;width:70px;height:70px;border-radius:50%;background:#26221F;"></div></div>';
+        const word = '<div style="position:absolute;left:350px;top:110px;transform:translate(-50%,-50%);font:800 46px system-ui;color:#FF6B81;white-space:nowrap;">HUE</div>';
+        const sub = '<div style="position:absolute;left:350px;top:185px;transform:translate(-50%,-50%);font:500 20px system-ui;color:#3FB6FF;white-space:nowrap;">one filter, every colour</div>';
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' +
+          M.hueCycle(lf, { html: ring, mode: 'cycle', speed: 3 }) +
+          M.hueCycle(lf, { html: word, at: 30, dur: 45 }) +
+          M.hueCycle(lf, { html: sub, at: 85, dur: 40, to: 180 });
+      },
+    },
+    {
       name: 'dotText', desc: 'Halftone dot-filled text — the letterforms are a field of dots clipped by a text mask, so the word reads as a printed poster; `mode` grows the dots in on a hash stagger, breathes them on a pulse, or shrinks them away.',
       code: 'M.dotText(frame, { text, mode, gap, dot })', cycle: 150,
       draw(f) {

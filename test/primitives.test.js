@@ -783,6 +783,39 @@ test('radialBlur: CC Radial Blur (zoom) \u2014 N copies scaled about a focal poi
   assert.equal(M.radialBlur(40, { ...o, maxScale: 1 }), '<b>X</b>');
   assert.equal(M.radialBlur(25, o), M.radialBlur(25, o)); // determinism
 });
+test('hueCycle: CSS hue-rotate colour cycle over wrapped HTML — in sweeps from->to, out unwinds, sustain holds a fixed offset, cycle spins forever at speed; a full 360 turn is the identity', () => {
+  const o = { at: 10, dur: 30, html: '<b>X</b>', to: 180 };
+  assert.equal(M.hueCycle(10, { html: '' }), '');
+  // before at the html passes through untouched
+  assert.equal(M.hueCycle(10, o), '<b>X</b>');
+  assert.equal(M.hueCycle(0, o), '<b>X</b>');
+  // mid-window rides the cubicOut ease: frame 25 is p=0.5 -> 0.875,
+  // so 0 + 180*0.875 = 157.50deg
+  assert.ok(M.hueCycle(25, o).includes('filter:hue-rotate(157.50deg)'), 'mid-window sweep eased, got: ' + M.hueCycle(25, o));
+  // settled (frame 40, past the window): the full 180deg offset stands
+  const settled = M.hueCycle(40, o);
+  assert.ok(settled.includes('filter:hue-rotate(180.00deg)'), 'settled at to, got: ' + settled);
+  assert.equal(M.hueCycle(41, o), settled, 'settled exactly at at + dur');
+  // custom from/to: 90 + (270-90)*0.875 = 247.50deg mid-window
+  assert.ok(M.hueCycle(25, { ...o, from: 90, to: 270 }).includes('filter:hue-rotate(247.50deg)'), 'custom from/to eased');
+  // default to is a full 360 turn: settled is the identity, so the
+  // html passes through untouched (a full turn lands back on the
+  // original colours)
+  assert.equal(M.hueCycle(40, { at: 10, dur: 30, html: '<b>X</b>' }), '<b>X</b>', 'default to=360 settles to the identity');
+  // out: full offset before at, clean after the window
+  assert.equal(M.hueCycle(9, { ...o, mode: 'out' }), settled, 'out starts with the full offset');
+  assert.equal(M.hueCycle(40, { ...o, mode: 'out' }), '<b>X</b>', 'out ends clean');
+  assert.ok(M.hueCycle(25, { ...o, mode: 'out' }).includes('filter:hue-rotate(22.50deg)'), 'out mid-window unwound to 180*(1-0.875)');
+  // sustain: the fixed offset at every frame, at/dur ignored
+  assert.equal(M.hueCycle(0, { ...o, mode: 'sustain' }), settled, 'sustain ignores at');
+  assert.equal(M.hueCycle(100, { ...o, mode: 'sustain' }), settled, 'sustain never settles away');
+  // cycle: spins at speed deg/frame from `from`, wraps at 360, ignores at/dur
+  assert.ok(M.hueCycle(10, { html: '<b>X</b>', mode: 'cycle' }).includes('filter:hue-rotate(20.00deg)'), 'cycle at speed 2, frame 10 = 20deg');
+  assert.ok(M.hueCycle(190, { html: '<b>X</b>', mode: 'cycle' }).includes('filter:hue-rotate(20.00deg)'), 'cycle wraps: 380deg normalises to 20deg');
+  assert.equal(M.hueCycle(0, { html: '<b>X</b>', mode: 'cycle' }), '<b>X</b>', 'cycle at 0deg is the identity passthrough');
+  assert.equal(M.hueCycle(10, { html: '<b>X</b>', mode: 'cycle', at: 99, dur: 99 }), M.hueCycle(10, { html: '<b>X</b>', mode: 'cycle' }), 'cycle ignores at/dur');
+  assert.equal(M.hueCycle(25, o), M.hueCycle(25, o)); // determinism
+});
 test('fisheye: radial lens distortion — feDisplacementMap with a procedurally generated PNG map; in bends in, out unbends, sustain holds; negative strength is pincushion', () => {
   const o = { at: 10, dur: 30, html: '<b>X</b>', strength: 0.6 };
   const scaleOf = (h) => parseFloat(h.match(/scale="([\d.]+)"/)[1]);

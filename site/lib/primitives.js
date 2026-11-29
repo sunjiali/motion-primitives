@@ -3638,6 +3638,64 @@ __root.Motion = (function () {
         out += '<div style="position:absolute;inset:0;">' + html + '</div></div>';
         return out;
     }
+    // hueCycle — a hue-rotate sweep over wrapped HTML: the CSS
+    // `filter: hue-rotate()` colour cycle, the "Value Change" panel of
+    // LottieFiles' "12 Principles of UI in Motion" (a multicolour ring
+    // cycling through hues). `mode:'in'` (default) rotates the hue from
+    // `from` (default 0) to `to` (default 360 — a full turn through the
+    // spectrum, landing back on the original colours) over the window,
+    // eased on `fn` (cubicOut default): before `at` the html passes
+    // through untouched, after `at + dur` the full rotation stands.
+    // `mode:'out'` is the mirror — the full rotation stands before
+    // `at` and unwinds to `from`, so after the window the html is clean
+    // again. `mode:'sustain'` holds a fixed hue offset of `to`
+    // permanently (`at`/`dur` ignored). `mode:'cycle'` rotates the hue
+    // forever at `speed` deg/frame (default 2 — one full turn in 180
+    // frames at 30 fps) from `from`, also ignoring `at`/`dur` — the
+    // LottieFiles ring look. The angle is normalised to [0, 360), so a
+    // 0° / 360° result passes the html through untouched: a full turn
+    // is the identity. Hue is circular, so the effect reads on any
+    // coloured content and does nothing visible on pure greys — cycle a
+    // coloured word or a rainbow ring, not a monochrome title.
+    // Distinct from `chroma` (splits the RGB channels apart, no hue
+    // rotation) and from `frost` (a blur, no colour change). From the
+    // 2026-11-25 sweep (LottieFiles' "12 Principles of UI in Motion",
+    // https://www.instagram.com/p/DQRfo65j3nm/).
+    function hueCycle(frame, o) {
+        o = o || {};
+        const html = o.html || '';
+        if (!html)
+            return '';
+        const mode = o.mode || 'in';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 30);
+        const from = o.from == null ? 0 : o.from;
+        const to = o.to == null ? 360 : o.to;
+        const speed = o.speed == null ? 2 : o.speed;
+        const ease = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        let deg;
+        if (mode === 'cycle') {
+            deg = from + speed * frame;
+        }
+        else if (mode === 'sustain') {
+            deg = to;
+        }
+        else if (mode === 'out') {
+            if (frame >= at + dur)
+                return html;
+            deg = frame <= at ? to : to + (from - to) * ease(clamp01((frame - at) / dur));
+        }
+        else {
+            if (frame <= at)
+                return html;
+            deg = frame >= at + dur ? to : from + (to - from) * ease(clamp01((frame - at) / dur));
+        }
+        // Hue is circular: normalise to [0, 360) so the string stays
+        // tidy and a full turn (0° / 360°) is the passthrough identity.
+        deg = ((deg % 360) + 360) % 360;
+        if (deg === 0)
+            return html;
+        return '<div style="position:absolute;inset:0;filter:hue-rotate(' + deg.toFixed(2) + 'deg);">' + html + '</div>';
+    }
     // dotText — halftone dot-filled text: the letterforms are a field of
     // dots, not a solid fill. An SVG dot grid over the stage is clipped
     // by a text mask, so the word reads as a printed halftone poster.
@@ -4208,7 +4266,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,
