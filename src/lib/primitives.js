@@ -3696,6 +3696,162 @@ __root.Motion = (function () {
             return html;
         return '<div style="position:absolute;inset:0;filter:hue-rotate(' + deg.toFixed(2) + 'deg);">' + html + '</div>';
     }
+    // hudTrack — a HUD tracking overlay: corner brackets + a label riding a
+    // keyframed path, the "Tracking Effect" panel of Magnific's "Motion
+    // Trends with move" (https://www.instagram.com/p/DfVKp0uiK8P/ — HUD
+    // corner brackets + a label that follows a subject across the frame).
+    // `mode:'track'` (default) follows `pts` over `dur` on the same
+    // arc-length walk as pathFly — a subject placed with pathFly on the
+    // same pts/at/dur stays exactly inside the brackets — drawing a dotted
+    // trace of the travelled path behind the box (the @shcreativedept
+    // "Trace Overlays" beat: red tracking boxes + dotted trace paths +
+    // coordinate readouts) and a live `x,y` readout in the label; after
+    // the window the box holds locked on the last point. `mode:'lock'`
+    // snaps the brackets onto the first point at `at` with a pop
+    // (1.25 → 1 over 8 frames) and a blinking reticle (the velements HUD
+    // beat: "the reticle blinks locked") that settles solid after `dur`
+    // (default 24), the label gaining a '· LOCKED' tag. The box carries a
+    // faint full-rect outline and a centre crosshair (the OVN Trace /
+    // Tracery 2 look: corner-bracket focus rectangles + crosshairs), and a
+    // seeded jitter (default 1 px — the runcomfy HUD node's seeded
+    // jitter/flicker) keeps the track alive; `jitter:0` pins the box
+    // exactly on the path. The label sits above the box, or below it when
+    // the box rides too close to the top edge. No wrapped html: this is a
+    // drawn overlay, like `cursor` and `rings`. Before `at` it returns ''
+    // in both modes; with no `pts` it returns ''. Distinct from `cursor`
+    // (a mouse pointer on a path, no brackets/trace/telemetry) and from
+    // `rings` (ambient rings around a fixed point, no tracking). From the
+    // 2026-11-25 sweep (Magnific, corroborated 2026-11-26 by
+    // @mehulsen.in's glowing HUD circle tracked onto a moving watch,
+    // @oblivixn.studios' OVN Trace, @shcreativedept's Trace Overlays,
+    // @lottie.files' Heatmap HUD plugin, @brokemypencils' motion-analysis
+    // tracker and aescripts' Tracery 2).
+    function hudTrack(frame, o) {
+        o = o || {};
+        const pts = o.pts || [];
+        if (pts.length === 0)
+            return '';
+        const mode = o.mode || 'track';
+        const at = o.at || 0, dur = Math.max(1, o.dur || (mode === 'lock' ? 24 : 90));
+        if (frame < at)
+            return '';
+        const w = Math.max(20, o.w == null ? 180 : o.w);
+        const h = Math.max(20, o.h == null ? 120 : o.h);
+        const color = o.color || '#3FB6FF';
+        const label = o.label == null ? 'TRACK 01' : o.label;
+        const bracket = Math.max(6, o.bracket == null ? 22 : o.bracket);
+        const weight = Math.max(1, o.weight == null ? 3 : o.weight);
+        const blink = Math.max(2, o.blink == null ? 12 : o.blink);
+        const jitter = o.jitter == null ? 1 : o.jitter;
+        const seed = o.seed == null ? 1 : o.seed;
+        const ease = Easing[o.fn || 'cubicInOut'] || Easing.cubicInOut;
+        // Arc-length walk along the path — the same math as pathFly.
+        let x = pts[0][0], y = pts[0][1];
+        let travelled = 0;
+        if (mode === 'track' && pts.length >= 2) {
+            const segs = [];
+            let total = 0;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+                segs.push(len);
+                total += len;
+            }
+            const p = ease(clamp01((frame - at) / dur));
+            travelled = p * total;
+            let d = travelled;
+            for (let i = 0; i < segs.length; i++) {
+                const a = pts[i], b = pts[i + 1];
+                if (d <= segs[i] || i === segs.length - 1) {
+                    const t = segs[i] === 0 ? 0 : Math.min(d / segs[i], 1);
+                    x = a[0] + (b[0] - a[0]) * t;
+                    y = a[1] + (b[1] - a[1]) * t;
+                    break;
+                }
+                d -= segs[i];
+            }
+        }
+        // Seeded tracking wobble on the box only — the readout reports the
+        // true path position, the box hunts around it like a real tracker.
+        const jx = (hash(seed * 31 + frame * 7 + 1) - 0.5) * 2 * jitter;
+        const jy = (hash(seed * 31 + frame * 7 + 2) - 0.5) * 2 * jitter;
+        const cx = x + jx, cy = y + jy;
+        const bx = cx - w / 2, by = cy - h / 2;
+        // Lock mode: pop in over 8 frames, fade in over 4, corners blink on
+        // a square wave of period `blink` until `at + dur`, then solid.
+        let boxOpacity = 1, cornerOpacity = 1, scale = 1;
+        if (mode === 'lock') {
+            const popT = clamp01((frame - at) / 8);
+            scale = 1.25 - 0.25 * Easing.cubicOut(popT);
+            boxOpacity = clamp01((frame - at) / 4);
+            if (frame < at + dur)
+                cornerOpacity = Math.floor((frame - at) / (blink / 2)) % 2 === 0 ? 1 : 0;
+        }
+        // Dotted trace of the travelled path, over the path's bounding box.
+        let trace = '';
+        if (o.trace !== false && mode === 'track' && pts.length >= 2) {
+            let minX = pts[0][0], maxX = pts[0][0], minY = pts[0][1], maxY = pts[0][1];
+            for (let i = 1; i < pts.length; i++) {
+                minX = Math.min(minX, pts[i][0]);
+                maxX = Math.max(maxX, pts[i][0]);
+                minY = Math.min(minY, pts[i][1]);
+                maxY = Math.max(maxY, pts[i][1]);
+            }
+            const pad = 24;
+            const ox = minX - pad, oy = minY - pad;
+            const sw = maxX - minX + pad * 2, sh = maxY - minY + pad * 2;
+            // Walk the travelled distance, emitting each vertex passed plus
+            // the interpolated point where the travel stops.
+            const done = [];
+            let d = travelled;
+            for (let i = 0; i < pts.length; i++) {
+                const px = pts[i][0] - ox, py = pts[i][1] - oy;
+                if (i === 0) {
+                    done.push(px.toFixed(1) + ',' + py.toFixed(1));
+                    continue;
+                }
+                const segLen = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+                if (d >= segLen) {
+                    done.push(px.toFixed(1) + ',' + py.toFixed(1));
+                    d -= segLen;
+                    continue;
+                }
+                const t = segLen === 0 ? 0 : d / segLen;
+                if (t === 0)
+                    break; // exactly on a vertex — it was just emitted
+                const ix = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t - ox;
+                const iy = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t - oy;
+                done.push(ix.toFixed(1) + ',' + iy.toFixed(1));
+                break;
+            }
+            trace = '<svg style="position:absolute;left:' + ox.toFixed(1) + 'px;top:' + oy.toFixed(1) +
+                'px;" width="' + sw.toFixed(1) + '" height="' + sh.toFixed(1) + '" viewBox="0 0 ' +
+                sw.toFixed(1) + ' ' + sh.toFixed(1) + '"><polyline points="' + done.join(' ') +
+                '" fill="none" stroke="' + color + '" stroke-width="' + weight + '" stroke-dasharray="0.1 7" stroke-linecap="round" opacity="0.8"/></svg>';
+        }
+        const corner = (pos, borders) => '<div style="position:absolute;' + pos + ';width:' + bracket + 'px;height:' + bracket +
+            'px;border:0 solid ' + color + ';' + borders + ';opacity:' + cornerOpacity + ';"></div>';
+        const text = label + (o.readout !== false ? ' · ' + Math.round(x) + ',' + Math.round(y) : '') +
+            (mode === 'lock' ? ' · LOCKED' : '');
+        const labelTop = by - 26 < 4 ? by + h + 8 : by - 26;
+        const boxStyle = 'position:absolute;left:' + bx.toFixed(1) + 'px;top:' + by.toFixed(1) +
+            'px;width:' + w + 'px;height:' + h + 'px;opacity:' + boxOpacity.toFixed(2) +
+            (scale !== 1 ? ';transform:scale(' + scale.toFixed(3) + ')' : '') + ';';
+        return '<div style="position:absolute;left:0;top:0;">' + trace +
+            '<div style="' + boxStyle + '">' +
+            '<div style="position:absolute;inset:0;border:1px solid ' + color + ';opacity:0.25;"></div>' +
+            corner('left:0;top:0', 'border-top-width:' + weight + 'px;border-left-width:' + weight + 'px') +
+            corner('right:0;top:0', 'border-top-width:' + weight + 'px;border-right-width:' + weight + 'px') +
+            corner('right:0;bottom:0', 'border-bottom-width:' + weight + 'px;border-right-width:' + weight + 'px') +
+            corner('left:0;bottom:0', 'border-bottom-width:' + weight + 'px;border-left-width:' + weight + 'px') +
+            '<div style="position:absolute;left:50%;top:50%;width:14px;height:2px;transform:translate(-50%,-50%);background:' + color + ';opacity:0.7;"></div>' +
+            '<div style="position:absolute;left:50%;top:50%;width:2px;height:14px;transform:translate(-50%,-50%);background:' + color + ';opacity:0.7;"></div>' +
+            '</div>' +
+            '<div style="position:absolute;left:' + bx.toFixed(1) + 'px;top:' + labelTop.toFixed(1) +
+            'px;font:600 15px ui-monospace,Menlo,monospace;color:' + color + ';white-space:nowrap;opacity:' +
+            boxOpacity.toFixed(2) + ';"><span style="display:inline-block;width:8px;height:8px;background:' +
+            color + ';margin-right:6px;"></span>' + text + '</div>' +
+            '</div>';
+    }
     // dotText — halftone dot-filled text: the letterforms are a field of
     // dots, not a solid fill. An SVG dot grid over the stage is clipped
     // by a text mask, so the word reads as a printed halftone poster.
@@ -4266,7 +4422,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle, hudTrack,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

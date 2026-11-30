@@ -2,6 +2,48 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.88.0] — 2026-11-30
+
+### Added — `hudTrack` primitive + `hudtrack` composition
+
+- **`hudTrack(frame, { pts, at?, dur?, mode?, w?, h?, label?, color?, trace?, readout?, bracket?, weight?, blink?, jitter?, seed?, fn? })`** —
+  HUD tracking overlay: corner brackets + a live label ride a keyframed
+  path, the "Tracking Effect" panel of Magnific's "Motion Trends with
+  move" (https://www.instagram.com/p/DfVKp0uiK8P/ — HUD corner brackets
+  + a label that follows a subject across the frame).
+  `mode:'track'` (default) follows `pts` ([[x, y], ...]) over `dur` on
+  the same arc-length walk as `pathFly` — a subject placed with
+  `pathFly` on the same pts/at/dur stays exactly inside the brackets —
+  drawing a dotted trace of the travelled path behind the box (the
+  @shcreativedept "Trace Overlays" beat) and a live `x,y` readout in
+  the label, then holds locked on the last point after the window.
+  `mode:'lock'` snaps the brackets onto the first point at `at` with a
+  pop (1.25 → 1 over 8 frames) and a blinking reticle (the velements
+  HUD beat: "the reticle blinks locked") that settles solid after
+  `dur` (default 24), the label gaining a '· LOCKED' tag. `w`/`h` is
+  the tracked box (default 180×120), `label` the status text (default
+  'TRACK 01'), `color` the HUD colour (default '#3FB6FF'), `bracket`
+  the corner-arm length in px (default 22), `weight` the line thickness
+  in px (default 3), `blink` the lock blink period in frames (default
+  12), `jitter` the seeded tracking wobble in px (default 1 — the
+  runcomfy HUD node's seeded jitter/flicker; 0 pins the box exactly on
+  the path). The box carries a faint full-rect outline and a centre
+  crosshair (the OVN Trace / Tracery 2 look); the label sits above the
+  box, or below it when the box rides too close to the top edge. No
+  wrapped html: a drawn overlay, like `cursor` and `rings`. Before
+  `at` it returns ''. Distinct from `cursor` (a mouse pointer on a
+  path, no brackets/trace/telemetry) and from `rings` (ambient rings
+  around a fixed point, no tracking).
+- Demo card (dot travelling a 3-point path, cyan brackets + trace +
+  live readout riding it) + `hudtrack` composition (150 f, coral dot
+  tracked 10–55 with a dotted trace, teal square tracked 60–100 in
+  amber, title locked on 110–134 with the blinking reticle) + Prompt
+  Gallery entry. With this, the backlog is empty again.
+- Fixed during verification: the trace polyline emitted the corner
+  vertex twice when the travel stopped exactly on a vertex (a
+  zero-length segment in the points string); the walk now skips the
+  duplicate.
+
 ## [0.87.0] — 2026-11-29
 
 ### Added — `hueCycle` primitive + `huecycle` composition

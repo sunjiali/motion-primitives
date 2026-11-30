@@ -603,4 +603,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.87.0 发布（hueCycle 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧 hero 珊瑚色、环顶红色、小字蓝色、标题与代码行在位 / 30 帧 hero 转紫（扫过约 298°）、环上红色移位 / 55 帧 hero 落回珊瑚色、环转 110° / 80 帧小字转到鲑红（进行中 157.5°）、环转 160° / 120 帧 hero 珊瑚色、环转 240° / 149 帧 hero 珊瑚色、环转 298°、小字橙色站立 180°）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 2.06 与 1.82（H.264 压缩噪声级；30 帧超 100 差值的像素全部落在彩虹环与小字带、是高饱和渐变处的 yuv420p 色度渗色，hero 字带零超标），ffprobe 150 帧 = durationInFrames，整片渲染 12.2 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：85 卡、hueCycle 卡滚入视口后在动（900ms 内 stage 内容变化）、真鼠标 hover 重播 150ms 内 stage 变化、0 控制台报错。研发手记：小字初版是奶油色 #FBF6EC（近白、低饱和），180° 色相偏移在静帧上完全看不出来——色相只在有色内容上可见是原语的诚实限制，不是 bug；小字改蓝色 #3FB6FF 后 80/149 帧重渲确认偏移可见，限制已写入原语注释。',
   },
+  {
+    id: 'hudtrack',
+    title: 'HUD Track — Brackets That Follow',
+    blurb: 'Corner brackets + a live label ride two travelling subjects across the frame, then the reticle snaps locked onto the title — the tracking overlay, not the footage, does the following.',
+    video: 'videos/hudtrack.mp4',
+    tags: ['fx', 'hud', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.88',
+    prompt:
+`用 motion-primitives 做一条 5 秒的 HUD 跟踪展示片，composition 名 hudtrack，核心只用一个新原语 M.hudTrack。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、珊瑚色 #FF6B81、青色 #3FB6FF、薄荷绿 #2FD6A3、琥珀色 #FFB020；画面上方一行大字「HUD TRACK」（64px，800 字重，奶油色）全程在位；一个 36px 珊瑚圆点沿三点路径 [240,300] → [640,260] → [1040,420] 走（M.pathFly，10–55 帧），青色 HUD 框（150×110）以 'track' 模式跟在它身上、标签「SUBJECT 01」带实时 x,y 读数、身后留一条青色虚线轨迹，55 帧后框锁定在终点；一个 40px 薄荷方块沿三点路径 [1040,540] → [640,580] → [240,500] 走（60–100 帧），琥珀色 HUD 框（150×110）以 'track' 模式跟它、标签「TARGET 02」带读数；110–134 帧一个青色 'lock' 模式框（560×110）扣在标题上、标签「TITLE · 640,152 · LOCKED」，角框先闪烁再实线站立；左下角一行等宽小字「M.hudTrack(frame, { pts, label: 'SUBJECT 01' })」（22px，奶油 55% 透明）全程静止。
+
+纪律：框跟的是点、不是画面——主体必须用 M.pathFly 在同一 pts/at/dur 上走，框与点才严丝合缝；'track' 窗口前框不存在、窗口后框锁定在终点不动；'lock' 的闪烁是设计（灭相时角框隐去、只剩淡框与十字准星与标签）、不是丢失；读数报的是路径真值、框带 1px 种子抖动所以框会轻微 hunting；除标题、圆点、方块、三个 HUD 框、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.88.0 发布（hudTrack 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题与两主体在起点、无 HUD、代码行在位 / 30 帧 SUBJECT 01 跟踪中、读数 531,271、虚线轨迹已起 / 55 帧 SUBJECT 01 锁定终点 1040,420、轨迹完整 / 80 帧 TARGET 02 琥珀框跟踪中 637,579、SUBJECT 01 锁定站立 / 120 帧 TITLE 锁定中、角框处在闪烁灭相（只剩淡框、十字准星与 LOCKED 标签）/ 149 帧 TITLE 锁定框实线站立、两轨迹完整）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.76 与 1.86（H.264 压缩噪声级；80 帧超 100 差值的 15 个像素全部落在 TARGET 02 琥珀框/标签带、是高对比边缘的 yuv420p 色度渗色，30 帧零超标），ffprobe 150 帧 = durationInFrames，整片渲染 12.4 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：86 卡、hudTrack 卡滚入视口后在动（真鼠标 hover 重播后 stage 变化）、0 控制台报错。研发手记：demo 卡路径终点初版 470，标签「TRACK 01 · 470,160」在卡边被截成「470,1」——标签从框左起、终点太靠右就会出界，终点改 430 后标签完整；120 帧角框隐去是 lock 闪烁的灭相、不是 bug（149 帧实线站立）；headless shell 的 rAF 只在合成器出帧时推进，无输入时卡片看着像静止、截图或鼠标输入即唤醒——站点卡片的 rAF 循环与其它 85 张卡相同，不是本卡独有的问题。',
+  },
 ];

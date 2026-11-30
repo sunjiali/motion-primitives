@@ -816,6 +816,46 @@ test('hueCycle: CSS hue-rotate colour cycle over wrapped HTML — in sweeps from
   assert.equal(M.hueCycle(10, { html: '<b>X</b>', mode: 'cycle', at: 99, dur: 99 }), M.hueCycle(10, { html: '<b>X</b>', mode: 'cycle' }), 'cycle ignores at/dur');
   assert.equal(M.hueCycle(25, o), M.hueCycle(25, o)); // determinism
 });
+test('hudTrack: HUD tracking overlay — corner brackets + label ride a keyframed path on the pathFly arc-length walk, with a dotted trace and a live x,y readout; lock mode snaps on with a pop and a blinking reticle', () => {
+  const o = { pts: [[100, 100], [300, 100], [300, 300]], at: 10, dur: 40, jitter: 0 };
+  assert.equal(M.hudTrack(10, { pts: [] }), '');
+  assert.equal(M.hudTrack(9, o), '', 'nothing tracked before at');
+  // Mid-window: cubicInOut(0.5) = 0.5, so 200 of 400 px travelled — the
+  // box sits exactly on the corner (300,100), centred: 300-90, 100-60
+  const mid = M.hudTrack(30, o);
+  assert.ok(mid.includes('left:210.0px'), 'box on the path corner, got: ' + mid.slice(0, 300));
+  assert.ok(mid.includes('top:40.0px'), 'box centred vertically on the point');
+  assert.ok(mid.includes('TRACK 01 · 300,100'), 'label carries the live readout');
+  assert.ok(mid.includes('points="24.0,24.0 224.0,24.0"'), 'trace covers only the travelled leg, got: ' + mid.match(/points="([^"]+)"/)[1]);
+  assert.ok(mid.includes('stroke-dasharray="0.1 7"'), 'trace is dotted');
+  assert.ok(mid.includes('border-top-width:3px;border-left-width:3px'), 'corner brackets drawn');
+  // Settled (frame 60, past the window): locked on the last point, full trace
+  const end = M.hudTrack(60, o);
+  assert.ok(end.includes('left:210.0px') && end.includes('top:240.0px'), 'holds on the last point');
+  assert.ok(end.includes('TRACK 01 · 300,300'), 'readout follows to the end');
+  assert.ok(end.includes('points="24.0,24.0 224.0,24.0 224.0,224.0"'), 'trace complete at the end');
+  assert.equal(M.hudTrack(61, o), end, 'settled exactly at at + dur');
+  // A single point is a static track (no trace — it needs two points)
+  const one = M.hudTrack(20, { pts: [[200, 200]], at: 10, dur: 40, jitter: 0 });
+  assert.ok(one.includes('left:110.0px'), 'single point centres the box');
+  assert.ok(!one.includes('<polyline'), 'no trace for a single point');
+  // readout off, custom label and colour
+  assert.ok(M.hudTrack(30, { ...o, label: 'WATCH', readout: false, color: '#FFB020' }).includes('WATCH</div>'), 'label without readout');
+  assert.ok(M.hudTrack(30, { ...o, color: '#FFB020' }).includes("stroke=\"#FFB020\""), 'colour rides the trace');
+  // Lock mode: nothing before at, pop + blink on, solid after dur
+  const lock = { pts: [[640, 150]], mode: 'lock', at: 10, jitter: 0 };
+  assert.equal(M.hudTrack(9, lock), '');
+  const f16 = M.hudTrack(16, lock);
+  assert.ok(f16.includes('border-top-width:3px;border-left-width:3px;opacity:0'), 'corners blink off in the second half of the first blink period');
+  assert.ok(f16.includes('transform:scale(1.004)'), 'pop nearly settled at frame 16');
+  assert.ok(M.hudTrack(23, lock).includes('border-top-width:3px;border-left-width:3px;opacity:1'), 'corners blink back on');
+  assert.ok(M.hudTrack(20, lock).includes('TRACK 01 · 640,150 · LOCKED'), 'lock tag in the label');
+  const settled = M.hudTrack(40, lock);
+  assert.ok(settled.includes('opacity:1.00') && !settled.includes('transform:scale'), 'solid and unscaled after at + dur');
+  // Jitter on by default: the box hunts around the path point
+  assert.notEqual(M.hudTrack(30, { pts: [[100, 100], [300, 100], [300, 300]], at: 10, dur: 40 }), mid, 'default jitter moves the box off the exact path point');
+  assert.equal(M.hudTrack(30, o), mid, 'determinism');
+});
 test('fisheye: radial lens distortion — feDisplacementMap with a procedurally generated PNG map; in bends in, out unbends, sustain holds; negative strength is pincushion', () => {
   const o = { at: 10, dur: 30, html: '<b>X</b>', strength: 0.6 };
   const scaleOf = (h) => parseFloat(h.match(/scale="([\d.]+)"/)[1]);

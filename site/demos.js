@@ -731,6 +731,19 @@
       },
     },
     {
+      name: 'hudTrack', desc: 'HUD tracking overlay — corner brackets + a live label ride a keyframed path, a dotted trace marking where the subject has been; `mode` follows the path (`track`) or snaps the reticle locked onto one point (`lock`).',
+      code: 'M.hudTrack(frame, { pts, label })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const pts = [[90, 130], [280, 100], [430, 160]];
+        const p = M.pathFly(lf, { pts, at: 30, dur: 60 });
+        const dot = '<div style="position:absolute;left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px;width:26px;height:26px;transform:translate(-50%,-50%);border-radius:50%;background:#FF6B81;"></div>';
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' +
+          dot +
+          M.hudTrack(lf, { pts, at: 30, dur: 60, label: 'TRACK 01', w: 130, h: 90 });
+      },
+    },
+    {
       name: 'hueCycle', desc: 'CSS hue-rotate colour cycle — the wrapped content sweeps through the spectrum and lands back on its own colours; `mode` sweeps it in, unwinds it, holds a fixed offset, or spins it forever.',
       code: 'M.hueCycle(frame, { html, mode, speed })', cycle: 150,
       draw(f) {

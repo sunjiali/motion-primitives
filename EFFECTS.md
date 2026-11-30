@@ -6,6 +6,54 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.88)
+- `hudTrack` — HUD tracking overlay: corner brackets + a live label
+  riding a keyframed path, the "Tracking Effect" panel of Magnific's
+  "Motion Trends with move"
+  (https://www.instagram.com/p/DfVKp0uiK8P/ — HUD corner brackets +
+  a label that follows a subject across the frame). `mode:'track'`
+  (default) follows `pts` ([[x, y], ...]) over `dur` on the same
+  arc-length walk as `pathFly` — a subject placed with `pathFly` on
+  the same pts/at/dur stays exactly inside the brackets — drawing a
+  dotted trace of the travelled path behind the box (the
+  @shcreativedept "Trace Overlays" beat: red tracking boxes +
+  dotted trace paths + coordinate readouts) and a live `x,y` readout
+  in the label, then holds locked on the last point after the window.
+  `mode:'lock'` snaps the brackets onto the first point at `at`
+  with a pop (1.25 → 1 over 8 frames) and a blinking reticle (the
+  velements HUD beat: "the reticle blinks locked") that settles
+  solid after `dur` (default 24), the label gaining a '· LOCKED'
+  tag. `w`/`h` is the tracked box (default 180×120), `label` the
+  status text (default 'TRACK 01'), `color` the HUD colour (default
+  '#3FB6FF'), `bracket` the corner-arm length in px (default 22),
+  `weight` the line thickness in px (default 3), `blink` the lock
+  blink period in frames (default 12), `jitter` the seeded tracking
+  wobble in px (default 1 — the runcomfy HUD node's seeded
+  jitter/flicker; 0 pins the box exactly on the path). The box
+  carries a faint full-rect outline and a centre crosshair (the OVN
+  Trace / Tracery 2 look: corner-bracket focus rectangles +
+  crosshairs); the label sits above the box, or below it when the
+  box rides too close to the top edge. No wrapped html: a drawn
+  overlay, like `cursor` and `rings`. Before `at` it returns ''.
+  Distinct from `cursor` (a mouse pointer on a path, no
+  brackets/trace/telemetry) and from `rings` (ambient rings around
+  a fixed point, no tracking). Corroborated 2026-11-26 by
+  @mehulsen.in's glowing HUD circle tracked onto a moving watch
+  (https://www.instagram.com/reel/DSKdaS_iIbl/), @oblivixn.studios'
+  OVN Trace auto colour-tracking HUD
+  (https://www.instagram.com/reel/DaaKN6piKkT/), @shcreativedept's
+  "Trace Overlays" (https://www.instagram.com/reel/DUleg-NkW1K/),
+  @lottie.files' Heatmap HUD plugin
+  (https://www.instagram.com/p/DeJ2T8Xj9oz/), @brokemypencils'
+  motion-analysis tracker
+  (https://www.instagram.com/reel/DboVYecugbU/) and aescripts'
+  Tracery 2 (https://www.facebook.com/reel/1029709906624353/).
+  Demo card (dot travelling a 3-point path, cyan brackets + trace +
+  live readout riding it) + `hudtrack` composition (150 f, coral
+  dot tracked 10–55 with a dotted trace, teal square tracked 60–100
+  in amber, title locked on 110–134 with the blinking reticle) +
+  Prompt Gallery entry. With this, the backlog is empty again.
+
 ### FX (v0.87)
 - `hueCycle` — CSS hue-rotate colour cycle over wrapped HTML: the
   "Value Change" panel of LottieFiles' "12 Principles of UI in
@@ -1841,18 +1889,18 @@ across 2 calls; + GitHub skills sweep)
   Masking → maskReveal, Easing → fn system, Parenting → relay,
   Dimensionality → flipIn/orbit, Overlay → wipeReveal, Cloning →
   echo). With this, the remaining backlog is `hudTrack`.
-- `hudTrack` — Magnific's "Motion Trends with move"
-  (https://www.instagram.com/p/DfVKp0uiK8P/): the Tracking Effect
-  panel — HUD corner brackets + a label that follows a subject
-  across the frame. Corner-bracket overlay + label riding a
-  keyframed path (pathFly); the rest of that listicle dedupes
-  (Paper Echo → echo, Focus Reveal → frost/iris, 3D Text → flipIn,
-  Kinetic Typography → the text kit, Reality Split / Pop
-  Silhouette / Window Cascade are compositing, out of scope).
-  Corroborated 2026-11-26: @mehulsen.in's glowing HUD circle
-  tracked onto a moving watch
-  (https://www.instagram.com/reel/DSKdaS_iIbl/ — Track Motion →
-  null → HUD overlay parented, Screen blend, Deep Glow),
+- ~~`hudTrack`~~ — shipped in v0.88.0: HUD tracking overlay —
+  corner brackets + a live label riding a keyframed path on the
+  pathFly arc-length walk, with a dotted trace of the travelled path
+  and a live `x,y` readout in the label; `mode:'lock'` snaps the
+  reticle onto one point with a pop and a blinking reticle (see
+  Implemented above). The rest of that listicle dedupes (Paper Echo
+  → echo, Focus Reveal → frost/iris, 3D Text → flipIn, Kinetic
+  Typography → the text kit, Reality Split / Pop Silhouette /
+  Window Cascade are compositing, out of scope). Corroborated
+  2026-11-26: @mehulsen.in's glowing HUD circle tracked onto a
+  moving watch (https://www.instagram.com/reel/DSKdaS_iIbl/ — Track
+  Motion → null → HUD overlay parented, Screen blend, Deep Glow),
   @oblivixn.studios' OVN Trace auto colour-tracking HUD
   (https://www.instagram.com/reel/DaaKN6piKkT/ — corner-bracket
   focus rectangles + dashed lines follow the subject, no
