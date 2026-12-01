@@ -3852,6 +3852,119 @@ __root.Motion = (function () {
             color + ';margin-right:6px;"></span>' + text + '</div>' +
             '</div>';
     }
+    // cursorReveal — a cursor-driven progressive reveal: the wrapped
+    // content is hidden, and a brush of radius `r` (default 48) travels
+    // the keyframed polyline `pts` over `dur` on the same arc-length
+    // walk as `pathFly` — a subject placed with `pathFly` on the same
+    // pts/at/dur rides exactly at the head of the revealed trail —
+    // uncovering the content only where it has passed, the revealed
+    // region persisting. The mask is an SVG mask (a white stroked path
+    // of the travelled portion, round caps/joins, over a black field)
+    // applied with `mask:url(#id)` — the portalWipe bloom-clip pattern.
+    // Before `at` it returns '' and after `at + dur` it passes the html
+    // through untouched, so the reveal always completes. `cursor`
+    // (default true) draws the same arrow SVG as `cursor` at the head.
+    // A single point is a disc growing in place. Source: Editory's
+    // cursor-reveal text animation
+    // (https://www.instagram.com/reel/DaSmOkXDHUb/ — a stroke-only
+    // rectangle swapped for a solid fill and set as an alpha matte, so
+    // the text appears only where the cursor passes). Distinct from
+    // `spotlight` (a dimmed stage with a lit hole that travels — nothing
+    // is ever revealed and kept), from `maskReveal` (one growing blob
+    // hole from a fixed centre) and from `iris` (a growing circle, no
+    // path, no persistence along a trail). From the 2026-12-01 sweep.
+    function cursorReveal(frame, o) {
+        o = o || {};
+        const html = o.html || '';
+        if (!html)
+            return '';
+        const pts = o.pts || [];
+        if (pts.length === 0)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+        if (frame < at)
+            return '';
+        if (frame >= at + dur)
+            return html;
+        const w = o.w || 1280, h = o.h || 720;
+        const r = Math.max(1, o.r == null ? 48 : o.r);
+        const ease = Easing[o.fn || 'cubicInOut'] || Easing.cubicInOut;
+        const p = ease(clamp01((frame - at) / dur));
+        if (p <= 0)
+            return '';
+        // Arc-length walk — the same math as pathFly, so the cursor arrow
+        // and any pathFly subject on the same pts/at/dur sit exactly on
+        // the head of the revealed trail.
+        let headX = pts[0][0], headY = pts[0][1];
+        let shape = '';
+        if (pts.length === 1) {
+            shape = '<circle cx="' + headX.toFixed(1) + '" cy="' + headY.toFixed(1) +
+                '" r="' + (r * p).toFixed(1) + '" fill="#fff"/>';
+        }
+        else {
+            const segs = [];
+            let total = 0;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+                segs.push(len);
+                total += len;
+            }
+            // Walk the travelled distance, emitting each vertex passed plus
+            // the interpolated point where the travel stops (the hudTrack
+            // trace walk).
+            const done = [];
+            let d = p * total;
+            for (let i = 0; i < pts.length; i++) {
+                const px = pts[i][0], py = pts[i][1];
+                if (i === 0) {
+                    done.push(px.toFixed(1) + ' ' + py.toFixed(1));
+                    continue;
+                }
+                const segLen = segs[i - 1];
+                if (d >= segLen) {
+                    done.push(px.toFixed(1) + ' ' + py.toFixed(1));
+                    d -= segLen;
+                    continue;
+                }
+                const t = segLen === 0 ? 0 : d / segLen;
+                if (t === 0)
+                    break; // exactly on a vertex — it was just emitted
+                const ix = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t;
+                const iy = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t;
+                done.push(ix.toFixed(1) + ' ' + iy.toFixed(1));
+                break;
+            }
+            const last = done[done.length - 1].split(' ');
+            headX = parseFloat(last[0]);
+            headY = parseFloat(last[1]);
+            shape = '<path d="M ' + done.join(' L ') + '" fill="none" stroke="#fff" stroke-width="' +
+                (2 * r).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+        }
+        // The id carries the geometry, the brush, and the window, so two
+        // reveals that differ in anything affecting the mask at a given
+        // frame never share one definition (the fisheye lesson).
+        let hid = 7;
+        for (const q of pts)
+            hid = (hid * 31 + Math.round(q[0]) * 7 + Math.round(q[1]) * 13) % 1000003;
+        hid = (hid * 31 + Math.round(r) * 17 + at * 5 + dur * 3) % 1000003;
+        const id = 'cr' + hid;
+        const masked = '<div style="position:absolute;inset:0;pointer-events:none;">' +
+            '<svg width="0" height="0"><defs><mask id="' + id + '">' +
+            '<rect width="' + w + '" height="' + h + '" fill="#000"/>' + shape +
+            '</mask></defs></svg>' +
+            '<div style="position:absolute;inset:0;-webkit-mask:url(#' + id + ');mask:url(#' + id + ');">' +
+            html + '</div></div>';
+        if (o.cursor === false)
+            return masked;
+        // The same arrow SVG as `cursor`, hotspot at the wrapper origin,
+        // riding the head of the trail.
+        const size = 30;
+        const svg = '<svg width="' + size + '" height="' + Math.round(size * 27 / 20) + '" viewBox="0 0 20 27">' +
+            '<path d="M1 1 L1 20.5 L6.2 16.4 L9.8 25.4 L12.9 24.1 L9.2 15.6 L16.8 15.6 Z" fill="' + (o.color || '#FFFFFF') +
+            '" stroke="#26221F" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+        return masked + '<div style="position:absolute;left:' + headX.toFixed(1) + 'px;top:' + headY.toFixed(1) +
+            'px;pointer-events:none;">' + svg + '</div>';
+    }
     // dotText — halftone dot-filled text: the letterforms are a field of
     // dots, not a solid fill. An SVG dot grid over the stage is clipped
     // by a text mask, so the word reads as a printed halftone poster.
@@ -4422,7 +4535,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle, hudTrack,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle, hudTrack, cursorReveal,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

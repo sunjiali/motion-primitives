@@ -744,6 +744,17 @@
       },
     },
     {
+      name: 'cursorReveal', desc: 'Cursor-driven progressive reveal — a brush travels a keyframed path and uncovers the wrapped content only where it has passed, the revealed region persisting; the cursor arrow rides the head of the trail.',
+      code: 'M.cursorReveal(frame, { html, pts, r })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const pts = [[90, 130], [190, 112], [280, 130], [370, 148], [470, 130]];
+        const word = '<div style="position:absolute;left:280px;top:130px;transform:translate(-50%,-50%);font:800 56px system-ui;color:#FF6B81;white-space:nowrap;">REVEAL</div>';
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' +
+          M.cursorReveal(lf, { html: word, pts, at: 30, dur: 60, r: 34, w: 560, h: 260 });
+      },
+    },
+    {
       name: 'hueCycle', desc: 'CSS hue-rotate colour cycle — the wrapped content sweeps through the spectrum and lands back on its own colours; `mode` sweeps it in, unwinds it, holds a fixed offset, or spins it forever.',
       code: 'M.hueCycle(frame, { html, mode, speed })', cycle: 150,
       draw(f) {

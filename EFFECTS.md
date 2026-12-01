@@ -6,6 +6,40 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Reveal (v0.89)
+- `cursorReveal` — cursor-driven progressive reveal: the wrapped
+  content is hidden, and a brush of radius `r` (default 48) travels
+  the keyframed polyline `pts` over `dur` on the same arc-length walk
+  as `pathFly` — a subject placed with `pathFly` on the same
+  pts/at/dur rides exactly at the head of the revealed trail —
+  uncovering the content only where it has passed, the revealed region
+  persisting (an SVG mask: a white stroked path of the travelled
+  portion, round caps/joins, over a black field, applied with
+  `mask:url(#id)`, the `portalWipe` bloom-clip pattern). Before `at`
+  it returns '' and after `at + dur` it passes the html through
+  untouched, so the reveal always completes. `cursor` (default true)
+  draws the same arrow SVG as `cursor` at the head of the trail. A
+  single point is a disc growing in place. `w`/`h` is the stage the
+  mask covers (default 1280×720 — pass the demo card's 560×260 there).
+  The mask id carries the geometry, the brush, and the window, so two
+  reveals that differ in anything affecting the mask at a given frame
+  never share one definition (the fisheye lesson). Source: Editory's
+  cursor-reveal text animation
+  (https://www.instagram.com/reel/DaSmOkXDHUb/ — a stroke-only
+  rectangle swapped for a solid fill and set as an alpha matte, so the
+  text appears only where the cursor passes; framed as the retention
+  hack top creators use), corroborated by the track-matte reveal
+  tradition (Skillshare / Noble Desktop / Medium AE track-matte
+  tutorials). Distinct from `spotlight` (a dimmed stage with a lit
+  hole that travels — nothing is ever revealed and kept), from
+  `maskReveal` (one growing blob hole from a fixed centre) and from
+  `iris` (a growing circle, no path, no persistence along a trail).
+  Demo card (hero word revealed by a cursor sweeping a five-point
+  path) + `cursorreveal` composition (150 f, coral REVEAL revealed
+  10–55 by a wide brush, blue sub-line revealed 60–100, teal AGAIN
+  re-revealed 110–145 by a small zigzag brush) + Prompt Gallery entry.
+  With this, the backlog is empty again.
+
 ### FX (v0.88)
 - `hudTrack` — HUD tracking overlay: corner brackets + a live label
   riding a keyframed path, the "Tracking Effect" panel of Magnific's
@@ -1994,3 +2028,32 @@ research/x-motion-sweep-log.md.
   web instead of the social corpus — no genuine X post was retrieved
   tonight. With this, the remaining backlog is `radialBlur` /
   `hueCycle` / `hudTrack`.
+
+## Backlog — 2026-12-01 sweep (motion graphics techniques / animation breakdown / spring physics UI animation / text animation / Remotion)
+
+Backlog was empty after hudTrack shipped (v0.88.0); this round's fresh
+sweep (rotated social.search, 50 results) filed 1 new buildable
+primitive. Sources and dedup notes in research/x-motion-sweep-log.md.
+
+- ~~`cursorReveal`~~ — shipped in v0.89.0: cursor-driven progressive
+  reveal — a brush of radius `r` (default 48) travels a keyframed
+  polyline `pts` over `dur` on the same arc-length walk as `pathFly`,
+  uncovering the content only where it has passed, the revealed region
+  persisting (an SVG mask: a white stroked path of the travelled
+  portion, round caps/joins, over a black field, applied with
+  `mask:url(#id)` like `portalWipe`'s bloom clip). Before `at` it
+  returns '' and after `at + dur` it passes the html through untouched,
+  so the reveal always completes. `cursor` (default true) draws the
+  same arrow SVG as `cursor` at the head. `w`/`h` is the stage the mask
+  covers (default 1280×720 — pass the demo card's 560×260 there).
+  Source: Editory's cursor-reveal text animation
+  (https://www.instagram.com/reel/DaSmOkXDHUb/ — a stroke-only
+  rectangle swapped for a solid fill and set as an alpha matte, so the
+  text appears only where the cursor passes; framed as the retention
+  hack top creators use), corroborated by the track-matte reveal
+  tradition (Skillshare / Noble Desktop / Medium AE track-matte
+  tutorials). Distinct from `spotlight` (a dimmed stage with a lit
+  hole that travels — nothing is ever revealed and kept), from
+  `maskReveal` (one growing blob hole from a fixed centre) and from
+  `iris` (a growing circle, no path, no persistence along a trail).
+  With this, the backlog is empty again.

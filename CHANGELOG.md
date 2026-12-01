@@ -2,6 +2,37 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.89.0] — 2026-12-01
+
+### Added — `cursorReveal` primitive + `cursorreveal` composition
+
+- **`cursorReveal(frame, { html, pts, at?, dur?, r?, cursor?, color?, w?, h?, fn? })`** —
+  cursor-driven progressive reveal: the wrapped content is hidden, and
+  a brush of radius `r` (default 48) travels the keyframed polyline
+  `pts` ([[x, y], ...]) over `dur` on the same arc-length walk as
+  `pathFly` — a subject placed with `pathFly` on the same pts/at/dur
+  rides exactly at the head of the revealed trail — uncovering the
+  content only where it has passed, the revealed region persisting (an
+  SVG mask: a white stroked path of the travelled portion, round
+  caps/joins, over a black field, applied with `mask:url(#id)`, the
+  `portalWipe` bloom-clip pattern). `cursor` (default true) draws the
+  same arrow SVG as `cursor` at the head of the trail. A single point
+  is a disc growing in place. `w`/`h` is the stage the mask covers
+  (default 1280×720). Before `at` it returns '' and after `at + dur`
+  it passes the html through untouched, so the reveal always
+  completes. Source: Editory's cursor-reveal text animation
+  (https://www.instagram.com/reel/DaSmOkXDHUb/ — a stroke-only
+  rectangle swapped for a solid fill and set as an alpha matte, so the
+  text appears only where the cursor passes). Distinct from
+  `spotlight` (a dimmed stage with a lit hole that travels — nothing is
+  ever revealed and kept), from `maskReveal` (one growing blob hole
+  from a fixed centre) and from `iris` (a growing circle, no path, no
+  persistence along a trail).
+- Demo card (hero word revealed by a cursor sweeping a five-point
+  path) + `cursorreveal` composition (150 f, coral REVEAL revealed
+  10–55 by a wide brush, blue sub-line revealed 60–100, teal AGAIN
+  re-revealed 110–145 by a small zigzag brush) + Prompt Gallery entry.
+
 ## [0.88.0] — 2026-11-30
 
 ### Added — `hudTrack` primitive + `hudtrack` composition

@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -855,6 +855,48 @@ test('hudTrack: HUD tracking overlay — corner brackets + label ride a keyframe
   // Jitter on by default: the box hunts around the path point
   assert.notEqual(M.hudTrack(30, { pts: [[100, 100], [300, 100], [300, 300]], at: 10, dur: 40 }), mid, 'default jitter moves the box off the exact path point');
   assert.equal(M.hudTrack(30, o), mid, 'determinism');
+});
+test('cursorReveal: cursor-driven progressive reveal — a brush travels the keyframed path on the pathFly arc-length walk, uncovering the wrapped content only where it has passed, the revealed region persisting; the cursor arrow rides the head of the trail', () => {
+  const o = { html: '<b>REVEAL</b>', pts: [[100, 100], [300, 100], [300, 300]], at: 10, dur: 40 };
+  assert.equal(M.cursorReveal(10, { html: '', pts: [[100, 100]] }), '', 'empty html returns empty');
+  assert.equal(M.cursorReveal(20, { html: '<b>X</b>', pts: [] }), '', 'no path reveals nothing');
+  assert.equal(M.cursorReveal(9, o), '', 'nothing revealed before at');
+  assert.equal(M.cursorReveal(10, o), '', 'at the start frame the brush has travelled nothing yet');
+  // Mid-window: cubicInOut(0.5) = 0.5, so 200 of 400 px travelled — the
+  // head sits exactly on the corner (300,100) and the mask path runs
+  // from the start vertex to that corner, stroked at twice the brush.
+  const mid = M.cursorReveal(30, o);
+  assert.ok(mid.includes('d="M 100.0 100.0 L 300.0 100.0"'), 'mask path covers only the travelled leg, got: ' + mid.match(/d="([^"]+)"/)[1]);
+  assert.ok(mid.includes('stroke-width="96.0"'), 'brush is twice the default r=48');
+  assert.ok(mid.includes('stroke-linecap="round"'), 'round caps so the trail starts as a disc');
+  assert.ok(mid.includes('<mask id="cr'), 'SVG mask with a geometry-derived id');
+  assert.ok(mid.includes('mask:url(#cr'), 'mask applied to the wrapper div');
+  assert.ok(mid.includes('<b>REVEAL</b>'), 'wrapped html rides inside the masked div');
+  // The cursor arrow rides the head: pathFly on the same pts/at/dur
+  // lands on the same point.
+  const fly = M.pathFly(30, { pts: o.pts, at: 10, dur: 40 });
+  assert.equal(fly.x, 300, 'pathFly head x');
+  assert.equal(fly.y, 100, 'pathFly head y');
+  assert.ok(mid.includes('left:300.0px;top:100.0px'), 'arrow at the head of the trail, got: ' + mid.slice(mid.indexOf('viewBox')));
+  assert.ok(mid.includes('viewBox="0 0 20 27"'), 'the cursor arrow SVG');
+  // cursor:false drops the arrow but keeps the mask
+  const nocursor = M.cursorReveal(30, { ...o, cursor: false });
+  assert.ok(!nocursor.includes('viewBox="0 0 20 27"'), 'no arrow when cursor:false');
+  assert.ok(nocursor.includes('mask:url(#cr'), 'mask still applied');
+  // Custom brush radius
+  assert.ok(M.cursorReveal(30, { ...o, r: 24 }).includes('stroke-width="48.0"'), 'stroke is twice r');
+  // Settled (frame 50, past the window): the html passes through untouched
+  assert.equal(M.cursorReveal(50, o), '<b>REVEAL</b>', 'reveal always completes');
+  assert.equal(M.cursorReveal(51, o), '<b>REVEAL</b>', 'settled exactly at at + dur');
+  // Single point: a disc growing in place — radius r*p, p=0.5 mid-window
+  const one = M.cursorReveal(30, { html: '<b>X</b>', pts: [[200, 200]], at: 10, dur: 40 });
+  assert.ok(one.includes('<circle cx="200.0" cy="200.0" r="24.0"'), 'single point grows a disc, got: ' + one.match(/<circle[^>]+>/)[0]);
+  assert.ok(one.includes('left:200.0px;top:200.0px'), 'arrow sits on the single point');
+  // Two reveals on different paths never share a mask id
+  const idA = M.cursorReveal(30, o).match(/mask id="(cr\d+)"/)[1];
+  const idB = M.cursorReveal(30, { ...o, pts: [[100, 100], [300, 100], [300, 200]] }).match(/mask id="(cr\d+)"/)[1];
+  assert.notEqual(idA, idB, 'mask ids differ across paths');
+  assert.equal(M.cursorReveal(30, o), mid, 'determinism');
 });
 test('fisheye: radial lens distortion — feDisplacementMap with a procedurally generated PNG map; in bends in, out unbends, sustain holds; negative strength is pincushion', () => {
   const o = { at: 10, dur: 30, html: '<b>X</b>', strength: 0.6 };

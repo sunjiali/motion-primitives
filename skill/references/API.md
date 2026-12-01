@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (118 functions)
+# motion-primitives API — the full catalog (119 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -777,6 +777,14 @@ M.hudTrack(frame: number, o: { pts: [number, number][]; at?: number; dur?: numbe
 ```
 
 HUD tracking overlay — corner brackets + a label riding a keyframed path, the "Tracking Effect" panel of Magnific's "Motion Trends with move". `mode:'track'` (default) follows `pts` ([[x, y], ...]) over `dur` on the same arc-length walk as pathFly — a subject placed with pathFly on the same pts/at/dur stays exactly inside the brackets — drawing a dotted trace of the travelled path behind the box and a live `x,y` readout in the label, then holds locked on the last point; `mode:'lock'` snaps the brackets onto the first point at `at` with a pop and a blinking reticle that settles solid after `dur` (default 24), the label gaining a '· LOCKED' tag. `w`/`h` is the tracked box (default 180×120), `label` the status text (default 'TRACK 01'), `color` the HUD colour (default '#3FB6FF'), `bracket` the corner-arm length in px (default 22), `weight` the line thickness in px (default 3), `blink` the lock blink period in frames (default 12), `jitter` the seeded tracking wobble in px (default 1; 0 pins the box exactly on the path). No wrapped html: this is a drawn overlay, like `cursor` and `rings`. Before `at` it returns ''.
+
+### `cursorReveal`
+
+```ts
+M.cursorReveal(frame: number, o: { html: string; pts: [number, number][]; at?: number; dur?: number; r?: number; cursor?: boolean; color?: string; w?: number; h?: number; fn?: string }): string
+```
+
+Cursor-driven progressive reveal — the wrapped content is hidden, and a brush of radius `r` (default 48) travels the keyframed polyline `pts` over `dur` on the same arc-length walk as `pathFly` (a subject placed with `pathFly` on the same pts/at/dur rides exactly at the head of the revealed trail), uncovering the content only where it has passed, the revealed region persisting — an SVG mask (a white stroked path of the travelled portion, round caps/joins, over a black field) applied with `mask:url(#id)`, the `portalWipe` bloom-clip pattern. `cursor` (default true) draws the same arrow SVG as `cursor` at the head of the trail. A single point is a disc growing in place. `w`/`h` is the stage the mask covers (default 1280×720). Before `at` it returns '' and after `at + dur` it passes the input HTML through untouched, so the reveal always completes. Source: Editory's cursor-reveal text animation (https://www.instagram.com/reel/DaSmOkXDHUb/ — text appears only where the cursor passes, an alpha matte swept along a keyframed path). Distinct from `spotlight` (a dimmed stage with a lit hole that travels — nothing is ever revealed and kept), from `maskReveal` (one growing blob hole from a fixed centre) and from `iris` (a growing circle, no path, no persistence along a trail).
 
 ### `spotlight`
 

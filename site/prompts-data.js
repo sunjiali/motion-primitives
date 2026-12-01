@@ -619,4 +619,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.88.0 发布（hudTrack 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题与两主体在起点、无 HUD、代码行在位 / 30 帧 SUBJECT 01 跟踪中、读数 531,271、虚线轨迹已起 / 55 帧 SUBJECT 01 锁定终点 1040,420、轨迹完整 / 80 帧 TARGET 02 琥珀框跟踪中 637,579、SUBJECT 01 锁定站立 / 120 帧 TITLE 锁定中、角框处在闪烁灭相（只剩淡框、十字准星与 LOCKED 标签）/ 149 帧 TITLE 锁定框实线站立、两轨迹完整）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.76 与 1.86（H.264 压缩噪声级；80 帧超 100 差值的 15 个像素全部落在 TARGET 02 琥珀框/标签带、是高对比边缘的 yuv420p 色度渗色，30 帧零超标），ffprobe 150 帧 = durationInFrames，整片渲染 12.4 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：86 卡、hudTrack 卡滚入视口后在动（真鼠标 hover 重播后 stage 变化）、0 控制台报错。研发手记：demo 卡路径终点初版 470，标签「TRACK 01 · 470,160」在卡边被截成「470,1」——标签从框左起、终点太靠右就会出界，终点改 430 后标签完整；120 帧角框隐去是 lock 闪烁的灭相、不是 bug（149 帧实线站立）；headless shell 的 rAF 只在合成器出帧时推进，无输入时卡片看着像静止、截图或鼠标输入即唤醒——站点卡片的 rAF 循环与其它 85 张卡相同，不是本卡独有的问题。',
   },
+  {
+    id: 'cursorreveal',
+    title: 'Cursor Reveal — Only Where the Cursor Has Been',
+    blurb: 'The text is hidden until the brush passes over it — what the cursor has uncovered stays uncovered; the reveal is written by the cursor itself.',
+    video: 'videos/cursorreveal.mp4',
+    tags: ['fx', 'reveal', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.89',
+    prompt:
+`用 motion-primitives 做一条 5 秒的逐字揭示展示片，composition 名 cursorreveal，核心只用一个新原语 M.cursorReveal。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、珊瑚色 #FF6B81、蓝色 #3FB6FF、薄荷绿 #2FD6A3；画面上方一行大字「CURSOR REVEAL」（64px，800 字重，奶油色）全程在位；中央一个珊瑚色大字「REVEAL」（110px，800 字重，中心 640,300），在 10–55 帧被一支画笔沿五点路径 [380,300] → [520,268] → [640,300] → [760,332] → [900,300] 扫过、r=56，字只在画笔走过的地方出现、走过的地方一直留着，画笔头上画着白色鼠标箭头；下方一行蓝色小字「only where the cursor has been」（32px，500 字重，中心 640,610），在 60–100 帧被画笔沿直线 [400,610] → [560,610] → [720,610] → [880,610] 扫过、r=36，同样只在走过处显现；110–145 帧一个薄荷绿大字「AGAIN」（72px，800 字重，中心 640,470）被画笔沿之字路径 [460,470] → [560,440] → [640,470] → [720,500] → [820,470] 以小画笔 r=24 再揭示一次；左下角一行等宽小字「M.cursorReveal(frame, { pts, r: 48 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：揭示是画笔走过的轨迹、不是从一边推过来的整片——窗口前字完全不可见、窗口后字完整站立；画笔头上的鼠标箭头必须跟画笔走过的轨迹末端严丝合缝；三段揭示的画笔大小各不相同（56 / 36 / 24），不要统一；除标题、三个揭示的字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.89.0 发布（cursorReveal 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题与代码行在位、三字全隐 / 30 帧 REVEAL 揭示过半、画笔在字头 / 55 帧 REVEAL 完整站立 / 80 帧小字揭示过半、画笔在行中 / 120 帧 AGAIN 未现、画笔在之字路径前段（493.9,459.8，与 pathFly 同帧同 pts 算出的头位置逐像素一致）/ 149 帧三字全站立）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.69 与 1.78（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 11.5 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：87 卡、cursorReveal 卡真鼠标 hover 后 stage 变化且含 mask + 箭头、0 控制台报错。研发手记：headless shell 的 rAF 只在合成器出帧时推进，无输入时卡片看着像静止、真鼠标移入即唤醒——站点卡片的 rAF 循环与其它 86 张卡相同，不是本卡独有的问题。',
+  },
 ];
