@@ -2,6 +2,44 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.90.0] — 2026-12-02
+
+### Added — `pixelate` primitive + `pixelate` composition
+
+- **`pixelate(frame, { html, at?, dur?, mode?, size?, fn? })`** —
+  retro pixelation resolve: the wrapped content is rendered as chunky
+  square pixels that refine to sharp (or the reverse), via the classic
+  SVG pixelate filter (a 2×2 `feFlood` sample at the centre of each
+  cell, tiled over the frame with `feTile`, composited with the source,
+  then dilated with `feMorphology` to fill each cell — the Taylor Hunt
+  recipe). `mode:'in'` (default) resolves chunky → sharp over the
+  window, eased on `fn` (cubicOut default); `mode:'out'` pixelates
+  sharp → chunky; `mode:'sustain'` holds a fixed pixel size
+  permanently (`at`/`dur` ignored). `size` (default 24) is the chunky
+  pixel size in px at full amount, quantised to whole px per frame so
+  the refinement steps down in visible stairs. Before `at` an 'in'
+  pixelate shows the fully pixelated content and after `at + dur` it
+  passes the html through untouched, so the resolve always completes;
+  'out' is the exact mirror. At size 1 the filter is the identity.
+  Source: @type01's "FAST CAR" pixelated kinetic type
+  (https://www.instagram.com/p/DHIvkg-MsV8/ — text morphs from
+  distorted blue stripes into pixelated block letters), corroborated
+  by Fancy Components' Pixelate SVG Filter
+  (https://www.fancycomponents.dev/docs/components/filter/pixelate-svg-filter)
+  and the Hacker News "Pixelating Live with SVG" thread
+  (https://news.ycombinator.com/item?id=38752693). Research spike
+  (headless Chrome stills, sizes 32/24/16/8/4): 32px is abstract bars,
+  16px the legible chunky read, 4px nearly sharp — defaults from the
+  spike. Distinct from `mosaic` (tiles flip A→B, no pixelation), from
+  `pixelDissolve` (cells flip away, no refinement) and from `dotText`
+  (a dot field, not square pixels). Caveats: thin strokes can drop out
+  at large sizes (by construction — one 2×2 sample per cell), and
+  Safari does not support this filter recipe.
+- Demo card (hero word resolving in + sub-line pixelating out) +
+  `pixelate` composition (150 f, coral PIXEL resolving 10–55 from
+  32px blocks, blue sub-line resolving 60–100, teal SHARP pixelating
+  out 110–145 to 20px blocks) + Prompt Gallery entry.
+
 ## [0.89.0] — 2026-12-01
 
 ### Added — `cursorReveal` primitive + `cursorreveal` composition

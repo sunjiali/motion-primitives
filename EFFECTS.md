@@ -6,6 +6,50 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.90)
+- `pixelate` — retro pixelation resolve over wrapped HTML: the
+  content is rendered as chunky square pixels that refine to sharp
+  (or the reverse), via the classic SVG pixelate filter — a 2×2
+  feFlood sample at the centre of each cell, tiled over the frame
+  with feTile, composited with the source (operator="in" keeps only
+  the sample points), then dilated with feMorphology to fill each
+  cell with its sample's colour (the Taylor Hunt recipe).
+  `mode:'in'` (default) resolves chunky → sharp over the window,
+  eased on `fn` (cubicOut default); `mode:'out'` pixelates sharp →
+  chunky; `mode:'sustain'` holds a fixed pixel size of `size`
+  permanently (`at`/`dur` ignored). `size` (default 24) is the chunky
+  pixel size in px at full amount. The size is quantised to whole px
+  per frame, so the refinement steps down in visible stairs — the
+  retro read, not a bug. The filter id carries the pixel size, so two
+  pixelates at different sizes never share one definition (the
+  fisheye lesson); at size 1 the filter is the identity, so the html
+  passes through untouched. Before `at` an 'in' pixelate shows the
+  fully pixelated content and after `at + dur` it passes the html
+  through untouched, so the resolve always completes; 'out' is the
+  exact mirror. Research spike (headless Chrome stills, sizes
+  32/24/16/8/4): 32px is abstract bars, 16px the legible chunky read,
+  4px nearly sharp — defaults from the spike. Caveats: the sample is
+  a single 2×2 point per cell, so thin strokes can drop out at large
+  sizes (caught on the composition still: the closing SHARP at size
+  28 was two bars, dropped to 20 after the still caught it); like
+  every SVG-filter primitive the first filtered frame flips text
+  antialiasing from subpixel to grayscale; Safari does not support
+  this filter recipe (Fancy Components). Source: @type01's "FAST CAR"
+  pixelated kinetic type
+  (https://www.instagram.com/p/DHIvkg-MsV8/ — text morphs from
+  distorted blue stripes into pixelated block letters), corroborated
+  by Fancy Components' Pixelate SVG Filter
+  (https://www.fancycomponents.dev/docs/components/filter/pixelate-svg-filter)
+  and the Hacker News "Pixelating Live with SVG" thread
+  (https://news.ycombinator.com/item?id=38752693). Distinct from
+  `mosaic` (tiles flip A→B, no pixelation), from `pixelDissolve`
+  (cells flip away, no refinement) and from `dotText` (a dot field,
+  not square pixels). Demo card (hero word resolving in + sub-line
+  pixelating out) + `pixelate` composition (150 f, coral PIXEL
+  resolving 10–55 from 32px blocks, blue sub-line resolving 60–100,
+  teal SHARP pixelating out 110–145 to 20px blocks) + Prompt Gallery
+  entry. With this, the backlog is empty again.
+
 ### Reveal (v0.89)
 - `cursorReveal` — cursor-driven progressive reveal: the wrapped
   content is hidden, and a brush of radius `r` (default 48) travels
@@ -2057,3 +2101,45 @@ primitive. Sources and dedup notes in research/x-motion-sweep-log.md.
   `maskReveal` (one growing blob hole from a fixed centre) and from
   `iris` (a growing circle, no path, no persistence along a trail).
   With this, the backlog is empty again.
+
+## Backlog — 2026-12-02 sweep (GSAP tips / isometric / easing / Lottie + kinetic typography / logo reveal / UI micro-interaction / AE transitions)
+
+Backlog was empty after cursorReveal shipped (v0.89.0); this round's
+fresh sweep (rotated social.search, 96 results in 2 calls, plus 2 web
+searches for GitHub Remotion skills and the pixelate SVG-filter
+recipe) filed 1 new buildable primitive. Sources and dedup notes in
+research/x-motion-sweep-log.md.
+
+- ~~`pixelate`~~ — shipped in v0.90.0: retro pixelation resolve over
+  wrapped HTML (chunky → sharp, or the reverse) via the classic SVG
+  pixelate filter (feFlood 2×2 sample + feComposite cell + feTile +
+  feComposite in + feMorphology dilate — the Taylor Hunt recipe);
+  `mode:'in'` (default) resolves over the window, eased on `fn`
+  (cubicOut default), `mode:'out'` pixelates sharp → chunky,
+  `mode:'sustain'` holds a fixed pixel size permanently
+  (`at`/`dur` ignored); `size` (default 24) is the chunky pixel size
+  in px at full amount. Research spike (headless Chrome stills, sizes
+  32/24/16/8/4): 32px is abstract bars, 16px the legible chunky read,
+  4px nearly sharp — defaults from the spike. Source: @type01's "FAST
+  CAR" pixelated kinetic type
+  (https://www.instagram.com/p/DHIvkg-MsV8/ — text morphs from distorted
+  blue stripes into pixelated block letters), corroborated by Fancy
+  Components' Pixelate SVG Filter
+  (https://www.fancycomponents.dev/docs/components/filter/pixelate-svg-filter)
+  and the Hacker News "Pixelating Live with SVG" thread
+  (https://news.ycombinator.com/item?id=38752693). Distinct from
+  `mosaic` (tiles flip A→B, no pixelation), from `pixelDissolve` (cells
+  flip away, no refinement) and from `dotText` (a dot field, not square
+  pixels). Demo card (hero word resolving in + sub-line pixelating
+  out) + `pixelate` composition (150 f, coral PIXEL resolving 10–55
+  from 32px blocks, blue sub-line resolving 60–100, teal SHARP
+  pixelating out 110–145 to 20px blocks) + Prompt Gallery entry.
+  With this, the backlog is empty again.
+
+GitHub skill leads (not implemented, noted for later):
+phamthanhnghia/remotion-agent-skills (remotion-animation —
+rules/blueprints/transitions/techniques);
+Vibha-Ramprakash/remotion-cinematic-skill (cinematic product-video
+skill, 10 primitives incl. FluidGradientBg / SlidingSentence /
+GlassCard); av/remotion-bits (Remotion Bits catalog);
+iart-ai/motion-design-skills (Remotion video skill).

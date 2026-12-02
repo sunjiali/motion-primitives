@@ -755,6 +755,18 @@
       },
     },
     {
+      name: 'pixelate', desc: 'Retro pixelation resolve — the wrapped content is rendered as chunky square pixels that refine to sharp (or pixelate back out to blocks); `mode` resolves it in, pixelates it out, or holds a fixed pixel size.',
+      code: 'M.pixelate(frame, { html, mode, size })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const word = '<div style="position:absolute;left:280px;top:120px;transform:translate(-50%,-50%);font:800 56px system-ui;color:#FF6B81;white-space:nowrap;">PIXEL</div>';
+        const sub = '<div style="position:absolute;left:280px;top:195px;transform:translate(-50%,-50%);font:500 20px system-ui;color:#3FB6FF;white-space:nowrap;">chunky pixels, then sharp</div>';
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' +
+          M.pixelate(lf, { html: word, at: 30, dur: 60, size: 24 }) +
+          M.pixelate(lf, { html: sub, at: 95, dur: 40, mode: 'out', size: 16 });
+      },
+    },
+    {
       name: 'hueCycle', desc: 'CSS hue-rotate colour cycle — the wrapped content sweeps through the spectrum and lands back on its own colours; `mode` sweeps it in, unwinds it, holds a fixed offset, or spins it forever.',
       code: 'M.hueCycle(frame, { html, mode, speed })', cycle: 150,
       draw(f) {

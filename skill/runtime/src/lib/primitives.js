@@ -3965,6 +3965,83 @@ __root.Motion = (function () {
         return masked + '<div style="position:absolute;left:' + headX.toFixed(1) + 'px;top:' + headY.toFixed(1) +
             'px;pointer-events:none;">' + svg + '</div>';
     }
+    // pixelate — a retro pixelation resolve over wrapped HTML: the
+    // content is rendered as chunky square pixels that refine to sharp
+    // (or the reverse), the classic SVG pixelate filter — a 2x2 feFlood
+    // sample at the centre of each cell, tiled over the frame with
+    // feTile, composited with the source (operator="in" keeps only the
+    // sample points), then dilated with feMorphology to fill each cell
+    // with its sample's colour (the Taylor Hunt recipe, corroborated by
+    // Fancy Components' Pixelate SVG Filter and the Hacker News
+    // "Pixelating Live with SVG" thread). `mode:'in'` (default) resolves
+    // chunky → sharp over the window, eased on `fn` (cubicOut default):
+    // before `at` the content is fully pixelated at `size`, after
+    // `at + dur` the html passes through untouched, so the resolve always
+    // completes. `mode:'out'` is the exact mirror — sharp before `at`,
+    // fully pixelated after the window. `mode:'sustain'` holds a fixed
+    // pixel size of `size` permanently (`at`/`dur` ignored) — the retro
+    // grade. `size` (default 24) is the chunky pixel size in px at full
+    // amount. The size is quantised to whole px per frame, so the
+    // refinement steps down in visible stairs — the retro read, not a
+    // bug. The filter id carries the pixel size, so two pixelates at
+    // different sizes never share one definition (the fisheye lesson);
+    // same size shares one identical definition, which is correct. At
+    // size 1 the filter is the identity, so the html passes through
+    // untouched. Caveats, both honest limits: the sample is a single 2x2
+    // point per cell, so thin strokes can drop out at large sizes — at
+    // size 32 a word is abstract bars (a valid opening state), at 16 it
+    // is the legible chunky read (research spike, headless Chrome
+    // stills at 32/24/16/8/4); and like every SVG-filter primitive the
+    // first filtered frame flips text antialiasing from subpixel to
+    // grayscale. Safari does not support this filter recipe (Fancy
+    // Components) — the renderer is Chrome, so verification is
+    // unaffected, but a Safari-targeted composition should not rely on
+    // it. Distinct from `mosaic` (tiles flip A→B, no pixelation), from
+    // `pixelDissolve` (cells flip away, no refinement) and from `dotText`
+    // (a dot field, not square pixels). From the 2026-12-02 sweep
+    // (@type01's "FAST CAR" pixelated kinetic type,
+    // https://www.instagram.com/p/DHIvkg-MsV8/).
+    function pixelate(frame, o) {
+        o = o || {};
+        const html = o.html || '';
+        if (!html)
+            return '';
+        const mode = o.mode || 'in';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+        const maxSize = Math.max(1, Math.round(o.size == null ? 24 : o.size));
+        const ease = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        let size;
+        if (mode === 'sustain') {
+            size = maxSize;
+        }
+        else if (mode === 'out') {
+            if (frame <= at)
+                return html;
+            size = frame >= at + dur ? maxSize : 1 + (maxSize - 1) * ease(clamp01((frame - at) / dur));
+        }
+        else {
+            if (frame >= at + dur)
+                return html;
+            size = frame <= at ? maxSize : maxSize - (maxSize - 1) * ease(clamp01((frame - at) / dur));
+        }
+        const px = Math.max(1, Math.round(size));
+        if (px <= 1)
+            return html;
+        // The 2x2 sample sits at the centre of the px-sized cell; the
+        // dilate radius is half the cell, so each sample fills its cell.
+        const off = ((px - 2) / 2).toFixed(1);
+        const rad = (px / 2).toFixed(1);
+        const id = 'px' + px;
+        return '<div style="position:absolute;inset:0;">' +
+            '<svg width="0" height="0" style="position:absolute;"><defs>' +
+            '<filter id="' + id + '" x="0%" y="0%" width="100%" height="100%">' +
+            '<feFlood x="' + off + '" y="' + off + '" width="2" height="2"/>' +
+            '<feComposite width="' + px + '" height="' + px + '"/>' +
+            '<feTile result="t"/>' +
+            '<feComposite in="SourceGraphic" in2="t" operator="in"/>' +
+            '<feMorphology operator="dilate" radius="' + rad + '"/></filter></defs></svg>' +
+            '<div style="position:absolute;inset:0;filter:url(#' + id + ');">' + html + '</div></div>';
+    }
     // dotText — halftone dot-filled text: the letterforms are a field of
     // dots, not a solid fill. An SVG dot grid over the stage is clipped
     // by a text mask, so the word reads as a printed halftone poster.
@@ -4535,7 +4612,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle, hudTrack, cursorReveal,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

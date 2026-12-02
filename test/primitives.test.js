@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -897,6 +897,36 @@ test('cursorReveal: cursor-driven progressive reveal — a brush travels the key
   const idB = M.cursorReveal(30, { ...o, pts: [[100, 100], [300, 100], [300, 200]] }).match(/mask id="(cr\d+)"/)[1];
   assert.notEqual(idA, idB, 'mask ids differ across paths');
   assert.equal(M.cursorReveal(30, o), mid, 'determinism');
+});
+test('pixelate: retro pixelation resolve — chunky square pixels refine to sharp over the window (in), pixelate sharp to chunky (out), or hold a fixed pixel size (sustain); the SVG filter is feFlood sample + feTile + feComposite in + feMorphology dilate', () => {
+  const o = { html: '<b>X</b>', at: 10, dur: 40 };
+  assert.equal(M.pixelate(10, { html: '' }), '', 'empty html returns empty');
+  // 'in': before at the content is fully pixelated at the default size 24
+  assert.ok(M.pixelate(9, o).includes('filter:url(#px24)'), 'in shows full pixels before at');
+  // Mid-window: cubicOut(0.5) = 0.875, so size = 24 - 23*0.875 = 3.875 -> 4
+  const mid = M.pixelate(30, o);
+  assert.ok(mid.includes('filter:url(#px4)'), 'mid-window resolves to 4px, got: ' + mid.match(/filter:url\(#(px\d+)\)/)[1]);
+  assert.ok(mid.includes('<feFlood x="1.0" y="1.0" width="2" height="2"/>'), '2x2 sample centred in the 4px cell');
+  assert.ok(mid.includes('<feMorphology operator="dilate" radius="2.0"/>'), 'dilate radius is half the cell');
+  assert.ok(mid.includes('<b>X</b>'), 'wrapped html rides inside the filtered div');
+  // Settled (frame 50, past the window): the html passes through untouched
+  assert.equal(M.pixelate(50, o), '<b>X</b>', 'resolve always completes');
+  assert.equal(M.pixelate(51, o), '<b>X</b>', 'settled exactly at at + dur');
+  // 'out': sharp before at, fully pixelated after the window; mid-window
+  // size = 1 + 23*0.875 = 21.125 -> 21
+  assert.equal(M.pixelate(9, { ...o, mode: 'out' }), '<b>X</b>', 'out is sharp before at');
+  assert.ok(M.pixelate(30, { ...o, mode: 'out' }).includes('filter:url(#px21)'), 'out mid-window at 21px');
+  assert.ok(M.pixelate(50, { ...o, mode: 'out' }).includes('filter:url(#px24)'), 'out ends fully pixelated');
+  // 'sustain': fixed size, ignores at/dur
+  assert.ok(M.pixelate(0, { ...o, mode: 'sustain' }).includes('filter:url(#px24)'), 'sustain holds the size from frame 0');
+  assert.equal(M.pixelate(0, { ...o, mode: 'sustain' }), M.pixelate(200, { ...o, mode: 'sustain' }), 'sustain never changes');
+  assert.ok(M.pixelate(30, { ...o, mode: 'sustain', at: 99, dur: 99 }).includes('filter:url(#px24)'), 'sustain ignores at/dur');
+  // Custom size
+  assert.ok(M.pixelate(9, { ...o, size: 16 }).includes('filter:url(#px16)'), 'custom size 16');
+  assert.ok(M.pixelate(9, { ...o, size: 32 }).includes('<feMorphology operator="dilate" radius="16.0"/>'), 'radius tracks size');
+  // Size 1 is the identity passthrough
+  assert.equal(M.pixelate(9, { ...o, size: 1 }), '<b>X</b>', 'size 1 passes through untouched');
+  assert.equal(M.pixelate(30, o), mid, 'determinism');
 });
 test('fisheye: radial lens distortion — feDisplacementMap with a procedurally generated PNG map; in bends in, out unbends, sustain holds; negative strength is pincushion', () => {
   const o = { at: 10, dur: 30, html: '<b>X</b>', strength: 0.6 };

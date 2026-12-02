@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (119 functions)
+# motion-primitives API — the full catalog (120 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -785,6 +785,14 @@ M.cursorReveal(frame: number, o: { html: string; pts: [number, number][]; at?: n
 ```
 
 Cursor-driven progressive reveal — the wrapped content is hidden, and a brush of radius `r` (default 48) travels the keyframed polyline `pts` over `dur` on the same arc-length walk as `pathFly` (a subject placed with `pathFly` on the same pts/at/dur rides exactly at the head of the revealed trail), uncovering the content only where it has passed, the revealed region persisting — an SVG mask (a white stroked path of the travelled portion, round caps/joins, over a black field) applied with `mask:url(#id)`, the `portalWipe` bloom-clip pattern. `cursor` (default true) draws the same arrow SVG as `cursor` at the head of the trail. A single point is a disc growing in place. `w`/`h` is the stage the mask covers (default 1280×720). Before `at` it returns '' and after `at + dur` it passes the input HTML through untouched, so the reveal always completes. Source: Editory's cursor-reveal text animation (https://www.instagram.com/reel/DaSmOkXDHUb/ — text appears only where the cursor passes, an alpha matte swept along a keyframed path). Distinct from `spotlight` (a dimmed stage with a lit hole that travels — nothing is ever revealed and kept), from `maskReveal` (one growing blob hole from a fixed centre) and from `iris` (a growing circle, no path, no persistence along a trail).
+
+### `pixelate`
+
+```ts
+M.pixelate(frame: number, o: { html: string; at?: number; dur?: number; mode?: 'in' | 'out' | 'sustain'; size?: number; fn?: string }): string
+```
+
+Retro pixelation resolve over wrapped HTML — the content is rendered as chunky square pixels that refine to sharp (or the reverse), via the classic SVG pixelate filter (a 2×2 feFlood sample tiled over the frame, composited with the source, then dilated to fill each cell — the Taylor Hunt recipe). `mode:'in'` (default) resolves chunky → sharp over `dur`, eased on `fn` (cubicOut default); `mode:'out'` pixelates sharp → chunky; `mode:'sustain'` holds a fixed pixel size permanently (`at`/`dur` ignored). `size` (default 24) is the chunky pixel size in px at full amount. The pixel size is quantised to whole px per frame, so the refinement steps down in visible stairs. Before `at` an 'in' pixelate shows the fully pixelated content and after `at + dur` it passes the input HTML through untouched, so the resolve always completes; 'out' is the exact mirror. At size 1 the filter is the identity, so the html passes through untouched. Thin strokes can drop out at large sizes (at size 32 a word is abstract bars, at 16 the legible chunky read); Safari does not support this filter recipe. Distinct from `mosaic` (tiles flip A→B, no pixelation), from `pixelDissolve` (cells flip away, no refinement) and from `dotText` (a dot field, not square pixels).
 
 ### `spotlight`
 

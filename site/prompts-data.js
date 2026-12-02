@@ -635,4 +635,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.89.0 发布（cursorReveal 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题与代码行在位、三字全隐 / 30 帧 REVEAL 揭示过半、画笔在字头 / 55 帧 REVEAL 完整站立 / 80 帧小字揭示过半、画笔在行中 / 120 帧 AGAIN 未现、画笔在之字路径前段（493.9,459.8，与 pathFly 同帧同 pts 算出的头位置逐像素一致）/ 149 帧三字全站立）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.69 与 1.78（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 11.5 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：87 卡、cursorReveal 卡真鼠标 hover 后 stage 变化且含 mask + 箭头、0 控制台报错。研发手记：headless shell 的 rAF 只在合成器出帧时推进，无输入时卡片看着像静止、真鼠标移入即唤醒——站点卡片的 rAF 循环与其它 86 张卡相同，不是本卡独有的问题。',
   },
+  {
+    id: 'pixelate',
+    title: 'Pixelate — Chunky Pixels, Then Sharp',
+    blurb: 'The word arrives as abstract blocks and refines to sharp type — the retro pixelation resolve, then one word pixelates back out to blocks.',
+    video: 'videos/pixelate.mp4',
+    tags: ['fx', 'reveal', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.90',
+    prompt:
+`用 motion-primitives 做一条 5 秒的像素化解像展示片，composition 名 pixelate，核心只用一个新原语 M.pixelate。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、珊瑚色 #FF6B81、蓝色 #3FB6FF、薄荷绿 #2FD6A3；画面上方一行大字「PIXELATE」（64px，800 字重，奶油色）全程在位；中央一个珊瑚色大字「PIXEL」（110px，800 字重，中心 640,300），在 10–55 帧从 32px 方块像素化解像到清晰锐利；下方一行蓝色小字「chunky pixels, then sharp」（32px，500 字重，中心 640,610），在 60–100 帧从 24px 方块像素化解像到清晰；110–145 帧一个薄荷绿大字「SHARP」（72px，800 字重，中心 640,470）以 'out' 模式从清晰反向像素化到 20px 方块、收尾停在一团像素块上；左下角一行等宽小字「M.pixelate(frame, { mode: 'in', size: 24 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：'in' 是方块像素化解像、不是淡入——窗口前字已经是满格像素块、窗口后字完整锐利；'out' 是清晰反向像素化、窗口后字停在像素块上；像素格按整像素逐帧收细、收细过程有可见台阶；除标题、三个字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.90.0 发布（pixelate 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题与代码行在位、三字全是像素块 / 10 帧 PIXEL 为 32px 抽象色块、SHARP 清晰、副行 4 个蓝块 / 30 帧 PIXEL 约 6px 方块字正在解像 / 55 帧 PIXEL 完整锐利站立 / 80 帧副行约 4px 方块字正在解像 / 120 帧 SHARP 正在像素化 / 149 帧 SHARP 停在 20px 像素块上）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.82 与 1.86（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 53.7 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：88 卡、pixelate 卡真鼠标 hover 后 stage 变化（2577 变化像素、均值通道差 1.99）、0 控制台报错。研发手记：收尾 SHARP 的「out」尺寸初版 28——静帧上只剩两根色条（28px 格采样点打中笔画太少），改 20 后收尾是一团可辨的像素块；细笔画在大格下会掉格是这个滤镜的固有行为、不是 bug（32px 下单词本就是抽象色块，16px 才是可读的方块字——研发 spike 实测 32/24/16/8/4 五档）；headless shell 的 rAF 只在合成器出帧时推进，无输入时卡片看着像静止、真鼠标移入即唤醒——站点卡片的 rAF 循环与其它 87 张卡相同，不是本卡独有的问题。',
+  },
 ];
