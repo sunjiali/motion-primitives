@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -927,6 +927,35 @@ test('pixelate: retro pixelation resolve — chunky square pixels refine to shar
   // Size 1 is the identity passthrough
   assert.equal(M.pixelate(9, { ...o, size: 1 }), '<b>X</b>', 'size 1 passes through untouched');
   assert.equal(M.pixelate(30, o), mid, 'determinism');
+});
+test('pillSlide: two-spring stretching tab pill — the leading edge rides a fast spring (omegaF 19), the trailing edge a slow one (omegaB 11), so the pill elongates mid-transit and snaps back to its rest width as the slow edge catches up', () => {
+  const o = { x0: 100, x1: 300, y: 130, at: 10, dur: 30 };
+  const leftOf = (h) => parseFloat(h.match(/left:(-?[\d.]+)px/)[1]);
+  const widthOf = (h) => parseFloat(h.match(/width:([\d.]+)px/)[1]);
+  // Resting before at: centred on x0 at the rest width 72
+  assert.equal(leftOf(M.pillSlide(9, o)), 64, 'rests at x0 before at');
+  assert.equal(widthOf(M.pillSlide(9, o)), 72, 'rest width before at');
+  assert.equal(M.pillSlide(10, o), M.pillSlide(9, o), 'still at rest on the at frame');
+  // Peak stretch: frame 14 is 4 frames in, 0.36x the 200px travel of
+  // stretch on top of the 72px rest width -> 144.3px wide
+  assert.equal(widthOf(M.pillSlide(14, o)), 144.3, 'peak stretch mid-transit');
+  assert.equal(leftOf(M.pillSlide(14, o)), 167.4, 'leading edge has pulled ahead');
+  // Settled (frame 40, at + dur): centred on x1 at the rest width
+  assert.equal(leftOf(M.pillSlide(40, o)), 264, 'rests at x1 after the window');
+  assert.equal(widthOf(M.pillSlide(40, o)), 72, 'back to rest width');
+  assert.equal(M.pillSlide(41, o), M.pillSlide(40, o), 'settled exactly at at + dur');
+  // Leftward slide stretches left, symmetric to the rightward hop
+  const back = M.pillSlide(14, { x0: 300, x1: 100, y: 130, at: 10, dur: 30 });
+  assert.equal(widthOf(back), 144.3, 'leftward hop stretches the same');
+  assert.equal(leftOf(back), 88.3, 'leftward stretch extends left');
+  // A critically damped pair (zeta 1) stretches visibly less
+  assert.ok(widthOf(M.pillSlide(14, { ...o, zeta: 1 })) < 120, 'zeta 1 stretches less than zeta 0.7');
+  // Shape: fully rounded pill, default blue, custom colour honoured
+  const pill = M.pillSlide(14, o);
+  assert.ok(pill.includes('border-radius:18px'), 'fully rounded at h/2');
+  assert.ok(pill.includes('background:#3FB6FF'), 'default pill colour is blue');
+  assert.ok(M.pillSlide(14, { ...o, color: '#FF6B81' }).includes('background:#FF6B81'), 'custom colour');
+  assert.equal(M.pillSlide(14, o), pill, 'determinism');
 });
 test('fisheye: radial lens distortion — feDisplacementMap with a procedurally generated PNG map; in bends in, out unbends, sustain holds; negative strength is pincushion', () => {
   const o = { at: 10, dur: 30, html: '<b>X</b>', strength: 0.6 };

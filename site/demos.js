@@ -767,6 +767,23 @@
       },
     },
     {
+      name: 'pillSlide', desc: 'Two-spring stretching tab pill — the pill slides between slots and stretches mid-hop, because its leading edge rides a fast spring and its trailing edge a slow one; `omegaF` / `omegaB` set the two edge frequencies.',
+      code: 'M.pillSlide(frame, { x0, x1, omegaF, omegaB })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const slots = [146, 280, 413];
+        const labels = ['Overview', 'Analytics', 'Reports'];
+        const hop = lf < 75 ? [0, 1, 30] : lf < 120 ? [1, 2, 75] : [2, 0, 120];
+        const bar = '<div style="position:absolute;left:80px;top:98px;width:400px;height:64px;background:rgba(251,246,236,0.07);border-radius:32px;"></div>';
+        const tabs = labels.map((t, i) =>
+          '<div style="position:absolute;left:' + slots[i] + 'px;top:130px;transform:translate(-50%,-50%);font:500 20px system-ui;color:#FBF6EC;white-space:nowrap;">' + t + '</div>').join('');
+        const sub = '<div style="position:absolute;left:280px;top:205px;transform:translate(-50%,-50%);font:500 20px system-ui;color:#2FD6A3;white-space:nowrap;">two springs, not one</div>';
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' + bar +
+          M.pillSlide(lf, { x0: slots[hop[0]], x1: slots[hop[1]], y: 130, w: 110, h: 48, at: hop[2], dur: 30, color: '#3FB6FF' }) +
+          tabs + sub;
+      },
+    },
+    {
       name: 'hueCycle', desc: 'CSS hue-rotate colour cycle — the wrapped content sweeps through the spectrum and lands back on its own colours; `mode` sweeps it in, unwinds it, holds a fixed offset, or spins it forever.',
       code: 'M.hueCycle(frame, { html, mode, speed })', cycle: 150,
       draw(f) {

@@ -645,6 +645,35 @@ interface PixelateOpts {
   mode?: 'in' | 'out' | 'sustain';
   size?: number; fn?: EasingName;
 }
+// PillSlideOpts: a tab pill that slides between slots and stretches
+// while it travels, because its leading and trailing edges ride two
+// different damped springs — the front edge on `omegaF` (default 19),
+// the back edge on `omegaB` (default 11) — so the pill elongates
+// mid-transit and snaps back to its rest width as the slow edge
+// catches up (the "Two springs, not one" mechanism). `x0` / `x1` are
+// the pill centre positions at rest, `y` its centre line, `w`
+// (default 72) the rest width, `h` (default 36) the height (the pill
+// is fully rounded, radius h/2). Before `at` the pill rests at `x0`,
+// after `at + dur` (default 30) it rests exactly at `x1` — both edges
+// settled by then. `zeta` (default 0.7) is the shared damping ratio
+// (a little overshoot, the snap-into-place read). Both edges use the
+// library's analytic `spring()` (frame-pure, deterministic — the same
+// closed form `pop` / `springSheet` ride). Research spike (node,
+// closed-form response): with the defaults the stretch peaks at
+// 0.36x travel on frame 4 and both edges settle under 1% by frame 16
+// — a 160px hop stretches ~58px mid-flight. Direction-agnostic: the
+// leading edge is whichever edge travels first, so a leftward slide
+// stretches left. Distinct from `travel` (a rigid A→B glide, no
+// deformation), from `springSheet` (a sheet that springs open, not a
+// pill that stretches in transit) and from `gooey` (blobs that fuse,
+// no directed travel). From the 2026-12-03 sweep (@ui_motion_prompts'
+// "Tab Bar - Under the Hood", corroborated by @sagarsolves' Tab
+// Switcher Motion tip and @instagramsandeep's "Liquid Pill Nav").
+interface PillSlideOpts {
+  x0: number; x1: number; y?: number;
+  w?: number; h?: number; at?: number; dur?: number;
+  omegaF?: number; omegaB?: number; zeta?: number; color?: string;
+}
 interface DotTextOpts {
   text?: string; x?: number; y?: number; w?: number; h?: number;
   size?: number; weight?: number; fontFamily?: string;
@@ -4523,6 +4552,51 @@ __root.Motion = (function () {
       '<div style="position:absolute;inset:0;filter:url(#' + id + ');">' + html + '</div></div>';
   }
 
+  // pillSlide — a tab pill that slides between slots and stretches
+  // while it travels, because its leading and trailing edges ride two
+  // different damped springs: the front edge on omegaF (default 19),
+  // the back edge on omegaB (default 11). The pill is the span between
+  // the two edge centres, so it elongates mid-transit (the fast edge
+  // pulls away) and snaps back to its rest width `w` as the slow edge
+  // catches up — the "Two springs, not one" mechanism of the
+  // @ui_motion_prompts tab-bar breakdown (Rigid +0px / Stretchy +147px
+  // / Gummy +280px are the same mechanism with different back-edge
+  // stiffness). Both edges ride the library's analytic `spring()`
+  // (frame-pure, deterministic), so the pill is a pure function of the
+  // frame. Before `at` the pill rests at `x0`; after `at + dur` it
+  // rests exactly at `x1` (both edges settled by then — with the
+  // defaults the stretch peaks at 0.36x travel on frame 4 and both
+  // edges settle under 1% by frame 16, so a 30-frame window never
+  // snaps mid-oscillation). Direction-agnostic: the leading edge is
+  // whichever edge travels first, so a leftward slide stretches left.
+  // A drawn overlay (no wrapped html), like `cursor` and `rings`.
+  function pillSlide(frame: number, o: PillSlideOpts): string {
+    o = o || ({} as PillSlideOpts);
+    const x0 = o.x0 == null ? 0 : o.x0;
+    const x1 = o.x1 == null ? x0 : o.x1;
+    const y = o.y == null ? 360 : o.y;
+    const w = o.w == null ? 72 : o.w;
+    const h = o.h == null ? 36 : o.h;
+    const at = o.at || 0, dur = Math.max(1, o.dur || 30);
+    const omegaF = Math.max(1, o.omegaF == null ? 19 : o.omegaF);
+    const omegaB = Math.max(1, o.omegaB == null ? 11 : o.omegaB);
+    const zeta = o.zeta == null ? 0.7 : o.zeta;
+    const color = o.color || '#3FB6FF';
+    let cF: number, cB: number;
+    if (frame <= at) {
+      cF = x0; cB = x0;
+    } else if (frame >= at + dur) {
+      cF = x1; cB = x1;
+    } else {
+      const t = frame - at;
+      cF = spring({ frame: t, fps: FPS, from: x0, to: x1, stiffness: omegaF * omegaF, damping: 2 * zeta * omegaF });
+      cB = spring({ frame: t, fps: FPS, from: x0, to: x1, stiffness: omegaB * omegaB, damping: 2 * zeta * omegaB });
+    }
+    const lo = Math.min(cF, cB), hi = Math.max(cF, cB);
+    const left = lo - w / 2, width = (hi - lo) + w;
+    return '<div style="position:absolute;left:' + left.toFixed(1) + 'px;top:' + (y - h / 2).toFixed(1) + 'px;width:' + width.toFixed(1) + 'px;height:' + h + 'px;background:' + color + ';border-radius:' + (h / 2) + 'px;"></div>';
+  }
+
   // dotText — halftone dot-filled text: the letterforms are a field of
   // dots, not a solid fill. An SVG dot grid over the stage is clipped
   // by a text mask, so the word reads as a printed halftone poster.
@@ -5091,7 +5165,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

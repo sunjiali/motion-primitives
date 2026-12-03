@@ -6,6 +6,44 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Interface (v0.91)
+- `pillSlide` — a tab pill that slides between slots and stretches
+  while it travels, because its leading and trailing edges ride two
+  different damped springs: the front edge on `omegaF` (default 19),
+  the back edge on `omegaB` (default 11), so the pill elongates
+  mid-transit and snaps back to its rest width as the slow edge
+  catches up (the "Two springs, not one" mechanism). `x0` / `x1`
+  are the pill centre positions at rest, `y` its centre line, `w`
+  (default 72) the rest width, `h` (default 36) the height (the
+  pill is fully rounded, radius h/2). Before `at` the pill rests at
+  `x0`, after `at + dur` (default 30) it rests exactly at `x1`
+  (both edges settled by then); `zeta` (default 0.7) is the shared
+  damping ratio (a little overshoot, the snap-into-place read).
+  Both edges use the library's analytic `spring()` (frame-pure,
+  deterministic — the same closed form `pop` / `springSheet`
+  ride), so the pill is a pure function of the frame. Research
+  spike (node, closed-form damped-spring response): with the
+  defaults the stretch peaks at 0.36× travel on frame 4 and both
+  edges settle under 1% by frame 16 — a 160px hop stretches ~58px
+  mid-flight. Direction-agnostic: the leading edge is whichever
+  edge travels first, so a leftward slide stretches left. A drawn
+  overlay (no wrapped html), like `cursor` and `rings`. Source:
+  @ui_motion_prompts' "Tab Bar - Under the Hood"
+  (https://www.instagram.com/reel/DfqnvAxSEZD/ — front ω₀ 19 vs
+  back ω₀ 11, Rigid +0px / Stretchy +147px / Gummy +280px
+  presets), corroborated by @sagarsolves' Tab Switcher Motion tip
+  (https://www.instagram.com/reel/Df8mCv3yRSr/) and
+  @instagramsandeep's "Liquid Pill Nav"
+  (https://www.threads.com/@instagramsandeep/post/DfQ-_-fid4n).
+  Distinct from `travel` (a rigid A→B glide, no deformation),
+  from `springSheet` (a sheet that springs open, not a pill that
+  stretches in transit) and from `gooey` (blobs that fuse, no
+  directed travel). Demo card (pill hopping between three tab
+  slots, stretching mid-hop) + `pillslide` composition (150 f,
+  pill hopping Overview → Analytics → Reports and back, the 450px
+  return hop stretching to ~333px wide at its peak) + Prompt
+  Gallery entry. With this, the remaining backlog is `bend`.
+
 ### FX (v0.90)
 - `pixelate` — retro pixelation resolve over wrapped HTML: the
   content is rendered as chunky square pixels that refine to sharp
@@ -2143,3 +2181,72 @@ Vibha-Ramprakash/remotion-cinematic-skill (cinematic product-video
 skill, 10 primitives incl. FluidGradientBg / SlidingSentence /
 GlassCard); av/remotion-bits (Remotion Bits catalog);
 iart-ai/motion-design-skills (Remotion video skill).
+
+## Backlog — 2026-12-03 sweep (motion graphics techniques / animation breakdown / Remotion transitions / kinetic typography + spring physics UI animation / isometric animation / text reveal / logo reveal)
+
+Backlog was empty after pixelate shipped (v0.90.0); this round's
+fresh sweep (rotated social.search, 96 results in 2 calls, plus 1
+web search for the KINETICS library) filed 2 new buildable
+primitives. Sources and dedup notes in
+research/x-motion-sweep-log.md.
+
+- ~~`pillSlide`~~ — shipped in v0.91.0: a tab pill that slides
+  between slots and stretches while it travels, because its leading
+  and trailing edges ride two different damped springs: the front
+  edge on ω₀ 19, the back edge on ω₀ 11, so the pill elongates
+  mid-transit and snaps back to its rest width as the slow edge
+  catches up (the "Two springs, not one" mechanism). `x0` / `x1`
+  are the pill centre positions at rest, `y` its centre line, `w`
+  (default 72) the rest width, `h` (default 36) the height (the
+  pill is fully rounded, radius h/2), `at` / `dur` (default 30)
+  the slide window — before `at` the pill rests at `x0`, after
+  `at + dur` it rests exactly at `x1` (both edges settled by
+  then); `omegaF` (default 19) / `omegaB` (default 11) are the
+  two edge frequencies, `zeta` (default 0.7) the shared damping
+  ratio (a little overshoot, the snap-into-place read), `color`
+  (default '#3FB6FF') the pill colour. Both edges use the
+  library's analytic `spring()` (frame-pure, deterministic — the
+  same closed form `pop` / `springSheet` ride), so the pill is a
+  pure function of the frame. Research spike (node, closed-form
+  response): with the defaults the stretch peaks at 0.36× travel
+  on frame 4 and both edges settle under 1% by frame 16 — a 160px
+  hop stretches ~58px mid-flight. Direction-agnostic: the leading
+  edge is whichever edge travels first, so a leftward slide
+  stretches left. Source: @ui_motion_prompts' "Tab Bar - Under
+  the Hood" (https://www.instagram.com/reel/DfqnvAxSEZD/ —
+  front ω₀ 19 vs back ω₀ 11, Rigid +0px / Stretchy +147px /
+  Gummy +280px presets), corroborated by @sagarsolves' Tab
+  Switcher Motion tip
+  (https://www.instagram.com/reel/Df8mCv3yRSr/ — "linear robotic
+  snap vs fluid elastic spring stretch", 280 Hz spring with
+  kinetic stretch) and @instagramsandeep's "Liquid Pill Nav"
+  (https://www.threads.com/@instagramsandeep/post/DfQ-_-fid4n —
+  a lime pill that stretches, overshoots and snaps into the next
+  slot). Distinct from `travel` (a rigid A→B glide, no
+  deformation), from `springSheet` (a sheet that springs open,
+  not a pill that stretches in transit) and from `gooey` (blobs
+  that fuse, no directed travel). Demo card (pill sliding between
+  three tab slots, stretching mid-hop) + `pillslide` composition
+  (150 f, pill hopping Overview → Analytics → Reports and back)
+  + Prompt Gallery entry. With this, the remaining backlog is
+  `bend`.
+- `bend` — arc-bend displacement over wrapped HTML: the whole
+  picture curves into an arc (a parabolic displacement field,
+  the Alight Motion Bend tool), so a straight banner smiles or
+  frowns — the static-arc cousin of `waveWarp`'s travelling sine
+  and `fisheye`'s radial bulge, built on the same
+  feDisplacementMap PNG-map machinery. `amp` is the peak bend in
+  px at the arc ends, `axis` picks the bend direction;
+  `mode:'in'` / `'out'` / `'sustain'` follow the family
+  convention. Source: @yune75's Alight Motion techniques reel
+  (https://www.facebook.com/reel/969024968876400/ — a red fish
+  bent with the Bend tool). Distinct from `waveWarp` (a travelling
+  wave, no standing arc), from `textWarp` (text-only arch) and
+  from `fisheye` (a radial lens, not a one-axis arc). Demo card +
+  `bend` composition + Prompt Gallery entry.
+
+GitHub skill lead (not implemented, noted for later): KINETICS, a
+spring-physics interface-animation library — "MOTION THAT HAS
+WEIGHT" (https://www.threads.com/@tab.was.here/post/Datfp9nEeST);
+its GitHub URL is unverified (the web search surfaced only
+unrelated Kinesis/Kinetics products), so no repo link is filed.

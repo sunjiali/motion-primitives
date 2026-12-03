@@ -651,4 +651,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.90.0 发布（pixelate 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题与代码行在位、三字全是像素块 / 10 帧 PIXEL 为 32px 抽象色块、SHARP 清晰、副行 4 个蓝块 / 30 帧 PIXEL 约 6px 方块字正在解像 / 55 帧 PIXEL 完整锐利站立 / 80 帧副行约 4px 方块字正在解像 / 120 帧 SHARP 正在像素化 / 149 帧 SHARP 停在 20px 像素块上）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.82 与 1.86（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 53.7 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：88 卡、pixelate 卡真鼠标 hover 后 stage 变化（2577 变化像素、均值通道差 1.99）、0 控制台报错。研发手记：收尾 SHARP 的「out」尺寸初版 28——静帧上只剩两根色条（28px 格采样点打中笔画太少），改 20 后收尾是一团可辨的像素块；细笔画在大格下会掉格是这个滤镜的固有行为、不是 bug（32px 下单词本就是抽象色块，16px 才是可读的方块字——研发 spike 实测 32/24/16/8/4 五档）；headless shell 的 rAF 只在合成器出帧时推进，无输入时卡片看着像静止、真鼠标移入即唤醒——站点卡片的 rAF 循环与其它 87 张卡相同，不是本卡独有的问题。',
   },
+  {
+    id: 'pillslide',
+    title: 'Pill Slide — Two Springs, One Pill',
+    blurb: 'A tab pill slides between slots and stretches mid-hop — its leading edge rides a fast spring, its trailing edge a slow one — then snaps back to its rest width as it lands.',
+    video: 'videos/pillslide.mp4',
+    tags: ['ui', 'spring', 'interface', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.91',
+    prompt:
+`用 motion-primitives 做一条 5 秒的双弹簧标签药丸滑动展示片，composition 名 pillslide，核心只用一个新原语 M.pillSlide。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、蓝色 #3FB6FF、薄荷绿 #2FD6A3；画面上方一行大字「PILL SLIDE」（64px，800 字重，奶油色）全程在位；中央一条圆角标签栏（900×96，中心 640,300，奶油 7% 透明底、48px 圆角），三个标签 Overview / Analytics / Reports（28px，500 字重，奶油色）分别居中在 x=415 / 640 / 865；一个蓝色药丸（#3FB6FF、静止宽 170、高 64、全圆角）在栏内滑动：10–40 帧从 Overview 滑到 Analytics，55–85 帧从 Analytics 滑到 Reports，100–130 帧从 Reports 长距离滑回 Overview；下方一行薄荷绿小字「two springs, not one — the pill stretches mid-hop」（32px，500 字重，中心 640,470）全程在位；左下角一行等宽小字「M.pillSlide(frame, { x0, x1, omegaF: 19, omegaB: 11 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：药丸不是刚性平移——滑动时药丸必须拉长（前缘弹簧 ω₀=19、后缘弹簧 ω₀=11，拉伸峰值在起跳后第 4 帧、约 0.36 倍行程，落地前收回静止宽度）；每段滑动窗口 30 帧、窗口结束时药丸精确停在目标标签中心、静止宽度 170；回程是 450px 长跳、拉伸最夸张；除标题、标签栏、药丸、副行、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.91.0 发布（pillSlide 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧药丸静止在 Overview 上 / 14 帧药丸拉长横跨 Overview→Analytics / 40 帧药丸静止在 Analytics 上 / 104 帧回程长跳拉伸峰值约 333px 宽、横跨两个标签 / 115 帧回程已近收敛 / 149 帧药丸静止回 Overview、与 0 帧逐字节相同）通过；成片 mp4 抽帧（14 / 104 帧）与静帧像素比对均值通道差均为 1.92（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 10.2 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：89 卡、pillSlide 卡真鼠标 hover 后 stage 变化（1975 变化像素、均值通道差 3.45）、0 控制台报错。研发手记：默认参数来自研发 spike（node 闭式阻尼弹簧响应）：ωF 19 / ωB 11 / ζ 0.7 时拉伸峰值 0.36 倍行程在第 4 帧、双缘 16 帧内收敛到 1% 以内；站点验证初版两次 0 变化像素是量测假象——卡片在折叠线下时 runner 暂停、且 page.screenshot 的 clip 是文档坐标而非视口坐标，改用 element.screenshot + 滚入视口后再真鼠标 hover 即测到变化，不是卡片本身的问题。',
+  },
 ];

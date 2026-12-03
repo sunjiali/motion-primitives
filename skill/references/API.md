@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (120 functions)
+# motion-primitives API — the full catalog (121 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -261,6 +261,14 @@ M.springSheet(frame: number, o: { x?: number; bottom?: number; w?: number; h?: n
 ```
 
 Spring-damped bottom sheet: a dock bar that springs upward to its open height (stiffness 300 / damping 18 by default, overshooting briefly), icons popping in staggered as it opens, collapsing back to the dock at `closeAt`. The sheet is anchored by its bottom edge (`bottom`); before `at` and after the collapse it is just the dock bar. Returns one positioned div.
+
+### `pillSlide`
+
+```ts
+M.pillSlide(frame: number, o: { x0: number; x1: number; y?: number; w?: number; h?: number; at?: number; dur?: number; omegaF?: number; omegaB?: number; zeta?: number; color?: string }): string
+```
+
+Two-spring stretching tab pill — the pill slides between slots and stretches while it travels, because its leading and trailing edges ride two different damped springs: the front edge on `omegaF` (default 19), the back edge on `omegaB` (default 11), so the pill elongates mid-transit and snaps back to its rest width as the slow edge catches up (the "Two springs, not one" mechanism). `x0` / `x1` are the pill centre positions at rest, `y` its centre line, `w` (default 72) the rest width, `h` (default 36) the height (fully rounded, radius h/2). Before `at` the pill rests at `x0`, after `at + dur` (default 30) it rests exactly at `x1` — both edges settled by then. `zeta` (default 0.7) is the shared damping ratio. Both edges use the library's analytic `spring()` (frame-pure, deterministic). Research spike: with the defaults the stretch peaks at 0.36× travel on frame 4 and both edges settle under 1% by frame 16. Direction-agnostic: a leftward slide stretches left. A drawn overlay (no wrapped html), like `cursor` and `rings`. Distinct from `travel` (a rigid A→B glide, no deformation), from `springSheet` (a sheet that springs open) and from `gooey` (blobs that fuse, no directed travel).
 
 ### `speedLines`
 

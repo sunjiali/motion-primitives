@@ -2,6 +2,48 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.91.0] — 2026-12-03
+
+### Added — `pillSlide` primitive + `pillslide` composition
+
+- **`pillSlide(frame, { x0, x1, y?, w?, h?, at?, dur?, omegaF?, omegaB?, zeta?, color? })`** —
+  two-spring stretching tab pill: the pill slides between slots and
+  stretches while it travels, because its leading and trailing edges
+  ride two different damped springs — the front edge on `omegaF`
+  (default 19), the back edge on `omegaB` (default 11) — so the pill
+  elongates mid-transit and snaps back to its rest width as the slow
+  edge catches up (the "Two springs, not one" mechanism). `x0` /
+  `x1` are the pill centre positions at rest, `y` its centre line,
+  `w` (default 72) the rest width, `h` (default 36) the height
+  (fully rounded, radius h/2). Before `at` the pill rests at `x0`,
+  after `at + dur` (default 30) it rests exactly at `x1` — both
+  edges settled by then. `zeta` (default 0.7) is the shared damping
+  ratio (a little overshoot, the snap-into-place read). Both edges
+  use the library's analytic `spring()` (frame-pure, deterministic —
+  the same closed form `pop` / `springSheet` ride). Research spike
+  (node, closed-form response): with the defaults the stretch peaks
+  at 0.36× travel on frame 4 and both edges settle under 1% by
+  frame 16 — a 160px hop stretches ~58px mid-flight. Direction-
+  agnostic: the leading edge is whichever edge travels first, so a
+  leftward slide stretches left. Source: @ui_motion_prompts' "Tab
+  Bar - Under the Hood"
+  (https://www.instagram.com/reel/DfqnvAxSEZD/ — front ω₀ 19 vs
+  back ω₀ 11, Rigid +0px / Stretchy +147px / Gummy +280px presets),
+  corroborated by @sagarsolves' Tab Switcher Motion tip
+  (https://www.instagram.com/reel/Df8mCv3yRSr/ — "linear robotic
+  snap vs fluid elastic spring stretch") and @instagramsandeep's
+  "Liquid Pill Nav"
+  (https://www.threads.com/@instagramsandeep/post/DfQ-_-fid4n — a
+  lime pill that stretches, overshoots and snaps into the next
+  slot). Distinct from `travel` (a rigid A→B glide, no deformation),
+  from `springSheet` (a sheet that springs open, not a pill that
+  stretches in transit) and from `gooey` (blobs that fuse, no
+  directed travel).
+- Demo card (pill hopping between three tab slots, stretching
+  mid-hop) + `pillslide` composition (150 f, pill hopping Overview
+  → Analytics → Reports and back, the 450px return hop stretching
+  to ~333px wide at its peak) + Prompt Gallery entry.
+
 ## [0.90.0] — 2026-12-02
 
 ### Added — `pixelate` primitive + `pixelate` composition
