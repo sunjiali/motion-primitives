@@ -709,6 +709,18 @@
       },
     },
     {
+      name: 'bend', desc: 'Arc-bend displacement — the whole picture curves into a parabolic arc, so a straight banner smiles or frowns; `mode` bends it in, unbends it back to flat, or holds the arc standing, `axis` picks the bend direction, `amp` the peak bend at the arc ends (positive lifts them, negative droops them).',
+      code: 'M.bend(frame, { html, axis, amp })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const word = '<div style="position:absolute;left:280px;top:125px;transform:translate(-50%,-50%);font:800 46px system-ui;color:#FF6B81;white-space:nowrap;">BEND</div>';
+        const sub = '<div style="position:absolute;left:280px;top:205px;transform:translate(-50%,-50%);font:500 20px system-ui;color:#FBF6EC;white-space:nowrap;">a smile, or a frown</div>';
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' +
+          M.bend(lf, { html: word, at: 30, dur: 45, axis: 'x', amp: 16, x: 205, y: 80, w: 150, h: 90 }) +
+          M.bend(lf, { html: sub, at: 85, dur: 40, axis: 'x', amp: -12, x: 190, y: 175, w: 180, h: 60 });
+      },
+    },
+    {
       name: 'gooey', desc: 'Liquid blobs that melt into one mass — circles passed through an SVG blur + alpha-threshold filter, so overlapping halos fuse into one continuous membrane with a curved neck; `mode` pulls the ring into one breathing mass, breaks it apart, or keeps the blobs orbiting and merging as they pass.',
       code: 'M.gooey(frame, { mode, blobs, r, spread })', cycle: 150,
       draw(f) {

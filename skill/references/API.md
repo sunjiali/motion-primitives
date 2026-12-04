@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (121 functions)
+# motion-primitives API — the full catalog (122 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -753,6 +753,14 @@ M.ribbedGlass(frame: number, o: { html: string; at?: number; dur?: number; mode?
 ```
 
 Ribbed / fluted-glass displacement over wrapped HTML — the picture refracts as if seen through reeded glass, a periodic stripe field (the square-ish-profile cousin of waveWarp's sine). `mode:'in'` (default) ribs the picture in over `dur`, eased on `fn`; `mode:'out'` unribs it back to flat; `mode:'sustain'` holds the full ribbed look permanently (`at`/`dur` ignored). `axis:'x'` (default) is vertical ribs displacing horizontally — the classic reeded look; `axis:'y'` horizontal ribs displacing vertically. `spacing` (default 24) is the rib pitch in px; `amp` (default 24) the peak displacement in px; `soft` (default 0) blends the triangle rib profile toward a sine (1 = fully soft); `scroll` (default 0) slides the ribs along their axis in px per frame. The displacement fades to zero within `amp` px of the region's edges along the displacement axis, so no transparent sliver is ever sampled from outside the region. `x`/`y`/`w`/`h` confines the warp to a region (default the whole stage); the wrapped html keeps its stage coordinates. Before `at` an 'in' ribbedGlass passes the input HTML through untouched; after `at + dur` the full ribbed look stands.
+
+### `bend`
+
+```ts
+M.bend(frame: number, o: { html: string; at?: number; dur?: number; mode?: 'in' | 'out' | 'sustain'; axis?: 'x' | 'y'; amp?: number; x?: number; y?: number; w?: number; h?: number; fn?: string }): string
+```
+
+Arc-bend displacement over wrapped HTML — the whole picture curves into an arc (a parabolic displacement field, the Alight Motion Bend tool), so a straight banner smiles or frowns. `mode:'in'` (default) bends the picture in over `dur`, eased on `fn`; `mode:'out'` unbends it back to flat; `mode:'sustain'` holds the full arc permanently (`at`/`dur` ignored). `axis:'x'` (default) bends along the horizontal axis — positive `amp` lifts the ends (a smile), negative `amp` droops them (a frown); `axis:'y'` bends along the vertical axis, displacing horizontally (positive `amp` pulls the top/bottom ends left). `amp` (default 24) is the peak bend in px at the arc ends. The displacement fades to zero within `amp` px of the region's edges along the displacement axis, so no transparent sliver is ever sampled from outside the region. `x`/`y`/`w`/`h` confines the bend to a region (default the whole stage); the wrapped html keeps its stage coordinates. Confine the region to the element when the arc must read: the parabola is flat at its centre, so a centred element in a full-stage region barely bends — make the region tight on the bend axis and expand it by `amp` on the displacement axis. Before `at` an 'in' bend passes the input HTML through untouched; after `at + dur` the full arc stands.
 
 ### `gooey`
 

@@ -667,4 +667,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.91.0 发布（pillSlide 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧药丸静止在 Overview 上 / 14 帧药丸拉长横跨 Overview→Analytics / 40 帧药丸静止在 Analytics 上 / 104 帧回程长跳拉伸峰值约 333px 宽、横跨两个标签 / 115 帧回程已近收敛 / 149 帧药丸静止回 Overview、与 0 帧逐字节相同）通过；成片 mp4 抽帧（14 / 104 帧）与静帧像素比对均值通道差均为 1.92（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 10.2 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：89 卡、pillSlide 卡真鼠标 hover 后 stage 变化（1975 变化像素、均值通道差 3.45）、0 控制台报错。研发手记：默认参数来自研发 spike（node 闭式阻尼弹簧响应）：ωF 19 / ωB 11 / ζ 0.7 时拉伸峰值 0.36 倍行程在第 4 帧、双缘 16 帧内收敛到 1% 以内；站点验证初版两次 0 变化像素是量测假象——卡片在折叠线下时 runner 暂停、且 page.screenshot 的 clip 是文档坐标而非视口坐标，改用 element.screenshot + 滚入视口后再真鼠标 hover 即测到变化，不是卡片本身的问题。',
   },
+  {
+    id: 'bend',
+    title: 'Bend — Smile or Frown',
+    blurb: 'The whole picture curves into a parabolic arc — the hero word smiles, the sub-line frowns, and the title unbends back to flat.',
+    video: 'videos/bend.mp4',
+    tags: ['fx', 'displacement', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.92',
+    prompt:
+`用 motion-primitives 做一条 5 秒的弧形弯曲展示片，composition 名 bend，核心只用一个新原语 M.bend。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、珊瑚色 #FF6B81；画面上方一行大字「BEND」（64px，800 字重，奶油色，中心 640,164）全程在位；中央一个珊瑚色大字「BEND」（120px，800 字重，中心 640,330），在 10–55 帧以 amp 40 弯入——两端向上抬起成一个笑脸弧；下方一行奶油小字「a smile, or a frown」（36px，500 字重，中心 640,500），在 60–100 帧以 amp -32 弯入——两端向下垂成一个愁脸弧；110–150 帧标题以 axis 'y'、amp 24 的 'out' 模式从侧向弯曲中展平回直；左下角一行等宽小字「M.bend(frame, { axis: 'x', amp: 24 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：弯曲是整幅画面的抛物线位移、不是字母逐个旋转——弯曲只作用在元素自身的包围盒上（hero 包围盒 x=473 y=246 w=337 h=176；副行 x=473 y=450 w=333 h=106；标题 x=517 y=142 w=231 h=46），不要用整幅画面做弯曲区域（抛物线在中心是平的，整幅区域下居中的字几乎看不出弯曲）；正 amp 两端上抬（笑脸）、负 amp 两端下垂（愁脸），不要写反；标题必须用绝对定位的 div，不要用 inset:0 的 flex 居中（flex 会按包围盒排版、字会落在区域外被裁掉）；三段弯曲的 amp 各不相同（40 / -32 / 24），不要统一；除标题、两个字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.92.0 发布（bend 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题侧向弯曲站立（最左墨点 x 538，展平后 x 556）、hero 与副行平直、代码行在位 / 30 帧 hero 弯曲过半 / 55 帧 hero 完全弯成笑脸弧（两端三分区质心上抬约 16px、中间约 2px，峰值约 22px）/ 80 帧副行愁脸弧初现 / 100 帧副行完全垂下（两端三分区质心下沉约 12px）/ 130 帧标题展平过半 / 149 帧标题完全展平、hero 笑脸弧与副行愁脸弧站立）通过；成片 mp4 抽帧（55 / 100 帧）与静帧像素比对均值通道差 1.78 与 1.74（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 14.0 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：90 卡、bend 卡 DOM 探针证实循环在走（滚入视口 2 秒后 stage 含 feDisplacementMap、scale 28.72；hover 后回 0 帧、再 2 秒 scale 28.41）、两次 stage 截图均值通道差 2.18、1534 变化像素、0 控制台报错。研发手记：本轮静帧门连抓两个真问题——①整幅区域下 hero 在 amount 1 时看似未弯（抛物线中心平坦、居中字只跨 u≈0.32–0.68），改按 frame-0 墨点包围盒量出紧贴区域才读出弧线；②标题初版用 inset:0 flex 居中、在紧贴区域里排版错位被 overflow 裁掉整段丢失，改绝对定位 div 后复现；③符号：正 amp 两端上抬是实测（feDisplacementMap 在 +scale·(C−0.5) 处采样、图谱正瓣把内容拉向 −y），文档写的是实测视觉方向、不是场符号；④量测教训：第一版 PNG 包围盒脚本没解行滤镜（filter 1/2/4）读出的是垃圾值，须先正确 unfilter 再量墨点；站点验证初版两次截图 0 变化像素是取样时相撞上循环的平直段（hover 回放起点前后），不是卡片不动——DOM 探针（scale 在变）+ 换时相重测（1534 变化像素）才定论。',
+  },
 ];

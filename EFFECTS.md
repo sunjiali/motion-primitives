@@ -6,6 +6,56 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.92)
+- `bend` — arc-bend displacement over wrapped HTML: the whole
+  picture curves into an arc (a parabolic displacement field, the
+  Alight Motion Bend tool), so a straight banner smiles or frowns —
+  the static-arc cousin of `waveWarp`'s travelling sine and
+  `fisheye`'s radial bulge, built on the same feDisplacementMap
+  PNG-map machinery (a pure-TS encoder, no assets; the map is static
+  per geometry, like fisheye, so only the filter's `scale` rides the
+  envelope). `mode:'in'` (default) bends the picture in over the
+  window, eased on `fn` (cubicOut default); `mode:'out'` unbends it
+  back to flat; `mode:'sustain'` holds the full arc permanently
+  (`at`/`dur` ignored). `axis:'x'` (default) bends along the
+  horizontal axis — positive `amp` lifts the ends (a smile ∪),
+  negative `amp` droops them (a frown ∩); `axis:'y'` bends along
+  the vertical axis, displacing horizontally (positive `amp` pulls
+  the top/bottom ends left). `amp` (default 24) is the peak bend in
+  px at the arc ends. The displacement fades to zero within `amp` px
+  of the region's edges along the displacement axis, so no
+  transparent sliver is ever sampled from outside the region. The
+  visual direction is the opposite of the field's sign —
+  feDisplacementMap samples the source at +scale·(C−0.5), so the
+  map's positive lobe pulls content toward −y — and the docs describe
+  the verified visual. Research spike (node, decoded PNG map): the
+  parabola reads 128 at the centre column and 255 at both ends, the
+  quarter columns at ~0.25 of full, R flat for axis 'x' (and the
+  mirror for axis 'y'); full scale is amp·s0 ≈ 47.4 at amp 24,
+  mid-window 0.875× settled (cubicOut at p=0.5); +amp / −amp share
+  one map with opposite scales. Stills verification (composition
+  frames, ink centroids): amp +40 lifts the hero's end thirds ~16px
+  while the middle moves ~2px; amp −32 drops the sub-line's end
+  thirds ~12px. Composing note: confine the region to the element —
+  the parabola is flat at its centre, so a centred element in a
+  full-stage region barely bends (caught on the first stills: the
+  hero looked unbent at amount 1); make the region tight on the bend
+  axis and expand it by `amp` on the displacement axis so the edge
+  falloff stays at 1 across the ink and the bent ends are never
+  clipped; and lay the wrapped html out with positioned divs, not
+  inset:0 flex (inset:0 lays out against the region box, so the text
+  lands outside the region and clips away — the first stills round
+  lost the title this way). Source: @yune75's Alight Motion
+  techniques reel (https://www.facebook.com/reel/969024968876400/ —
+  a red fish bent with the Bend tool). Distinct from `waveWarp` (a
+  travelling wave, no standing arc), from `textWarp` (text-only arch)
+  and from `fisheye` (a radial lens, not a one-axis arc). Demo card
+  (hero word smiling in + sub-line frowning) + `bend` composition
+  (150 f, coral hero bends in 10–55 at amp 40, cream sub-line bends
+  60–100 at amp −32, title unbends out 110–150 on axis 'y') + Prompt
+  Gallery entry. With this, the remaining backlog is `letterSquash`
+  / `threadPull` (2026-12-04 sweep).
+
 ### Interface (v0.91)
 - `pillSlide` — a tab pill that slides between slots and stretches
   while it travels, because its leading and trailing edges ride two
@@ -2230,23 +2280,54 @@ research/x-motion-sweep-log.md.
   (150 f, pill hopping Overview → Analytics → Reports and back)
   + Prompt Gallery entry. With this, the remaining backlog is
   `bend`.
-- `bend` — arc-bend displacement over wrapped HTML: the whole
-  picture curves into an arc (a parabolic displacement field,
-  the Alight Motion Bend tool), so a straight banner smiles or
-  frowns — the static-arc cousin of `waveWarp`'s travelling sine
-  and `fisheye`'s radial bulge, built on the same
-  feDisplacementMap PNG-map machinery. `amp` is the peak bend in
-  px at the arc ends, `axis` picks the bend direction;
-  `mode:'in'` / `'out'` / `'sustain'` follow the family
-  convention. Source: @yune75's Alight Motion techniques reel
+- ~~`bend`~~ — shipped in v0.92.0: arc-bend displacement over
+  wrapped HTML — the whole picture curves into a parabolic arc (the
+  Alight Motion Bend tool), so a straight banner smiles or frowns;
+  `amp` is the peak bend in px at the arc ends (positive lifts them,
+  negative droops them — the visual direction is the opposite of the
+  field's sign, verified on stills), `axis` picks the bend direction;
+  `mode:'in'` / `'out'` / `'sustain'` follow the family convention.
+  Source: @yune75's Alight Motion techniques reel
   (https://www.facebook.com/reel/969024968876400/ — a red fish
   bent with the Bend tool). Distinct from `waveWarp` (a travelling
-  wave, no standing arc), from `textWarp` (text-only arch) and
-  from `fisheye` (a radial lens, not a one-axis arc). Demo card +
-  `bend` composition + Prompt Gallery entry.
+  wave, no standing arc), from `textWarp` (text-only arch) and from
+  `fisheye` (a radial lens, not a one-axis arc). Demo card +
+  `bend` composition + Prompt Gallery entry. With this, the remaining
+  backlog is `letterSquash` / `threadPull` (2026-12-04 sweep).
 
 GitHub skill lead (not implemented, noted for later): KINETICS, a
 spring-physics interface-animation library — "MOTION THAT HAS
 WEIGHT" (https://www.threads.com/@tab.was.here/post/Datfp9nEeST);
 its GitHub URL is unverified (the web search surfaced only
 unrelated Kinesis/Kinetics products), so no repo link is filed.
+
+## Backlog — 2026-12-04 sweep (GSAP tips / easing / Lottie / isometric + text animation / logo reveal / spring UI / Remotion)
+
+Filed from tonight's rotated social.search (96 results in 2 calls);
+sources and dedup notes in research/x-motion-sweep-log.md. Take
+from the top, one per round, after `bend` ships.
+
+- `letterSquash` — per-letter squash & stretch wave over a typeset
+  string: each glyph scales x/y in opposition as a travelling wave
+  passes (squash one way, stretch the other, volume-preserving
+  like classic squash & stretch), so the word itself flexes instead
+  of the whole element deforming at once. Source: Max Phillips'
+  "Super Duper Quick Tip" text-animation reel
+  (https://www.instagram.com/reel/DVhGwItiG43/ — per-letter
+  squash & stretch via Illustrator Envelope Distort warp on letter
+  paths). Distinct from `squash` (one deformation for the whole
+  element), from `textWarp` (a position/rotation field, no per-glyph
+  scale) and from `waveText` (per-letter drift, no scale change).
+  Demo card + `letter-squash` composition + Prompt Gallery entry.
+- `threadPull` — a thread that pulls through cursive letterforms:
+  a single thread draws the word stroke by stroke, the thread head
+  leading, the finished letters trailing behind it — playable
+  forward and in reverse. Source: @sheikhsohel.in's "Thread
+  Pulling Text Animation"
+  (https://www.instagram.com/reel/DXrOj7XCbGX/ — a golden thread
+  pulled to form 'elise' on a purple ground, forward and reverse,
+  "No Plugins, 100% custom work"). Distinct from `drawOn` (an
+  arbitrary polyline with no letterform path and no leading head)
+  and from `textOnPath` (letters statically placed on a path, no
+  drawing). Demo card + `thread-pull` composition + Prompt Gallery
+  entry.

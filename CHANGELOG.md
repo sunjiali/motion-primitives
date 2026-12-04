@@ -2,6 +2,59 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.92.0] — 2026-12-04
+
+### Added — `bend` primitive + `bend` composition
+
+- **`bend(frame, { html, at?, dur?, mode?, axis?, amp?, x?, y?, w?, h?, fn? })`** —
+  arc-bend displacement over wrapped HTML: the whole picture curves
+  into a parabolic arc (the Alight Motion Bend tool), so a straight
+  banner smiles or frowns — the static-arc cousin of `waveWarp`'s
+  travelling sine and `fisheye`'s radial bulge, built on the same
+  feDisplacementMap PNG-map machinery (a pure-TS encoder, no assets;
+  the map is static per geometry, like fisheye, so only the filter's
+  `scale` rides the envelope). `mode:'in'` (default) bends the
+  picture in over `dur`, eased on `fn` (cubicOut default);
+  `mode:'out'` unbends it back to flat; `mode:'sustain'` holds the
+  full arc permanently (`at`/`dur` ignored). `axis:'x'` (default)
+  bends along the horizontal axis — positive `amp` lifts the ends (a
+  smile ∪), negative `amp` droops them (a frown ∩); `axis:'y'`
+  bends along the vertical axis, displacing horizontally (positive
+  `amp` pulls the top/bottom ends left). `amp` (default 24) is the
+  peak bend in px at the arc ends. The displacement fades to zero
+  within `amp` px of the region's edges along the displacement axis,
+  so no transparent sliver is ever sampled from outside the region.
+  Research spike (node, decoded PNG map): the parabola reads 128 at
+  the centre column and 255 at both ends, the quarter columns at
+  ~0.25 of full, R flat for axis 'x' (and the mirror for axis 'y');
+  full scale is amp·s0 ≈ 47.4 at amp 24, mid-window 0.875× settled
+  (cubicOut at p=0.5); +amp / −amp share one map with opposite
+  scales. Stills verification (composition frames, ink centroids):
+  amp +40 lifts the hero's end thirds ~16px while the middle moves
+  ~2px; amp −32 drops the sub-line's end thirds ~12px. The visual
+  direction is the opposite of the field's sign — feDisplacementMap
+  samples the source at +scale·(C−0.5), so the map's positive lobe
+  pulls content toward −y — and the docs describe the verified
+  visual. Source: @yune75's Alight Motion techniques reel
+  (https://www.facebook.com/reel/969024968876400/ — a red fish bent
+  with the Bend tool). Distinct from `waveWarp` (a travelling wave,
+  no standing arc), from `textWarp` (text-only arch — it moves letter
+  positions, this displaces the whole picture, any HTML) and from
+  `fisheye` (a radial lens, not a one-axis arc). Composing note:
+  confine the region to the element — the parabola is flat at its
+  centre, so a centred element in a full-stage region barely bends
+  (caught on the first stills: the hero looked unbent at amount 1);
+  make the region tight on the bend axis and expand it by `amp` on
+  the displacement axis so the edge falloff stays at 1 across the ink
+  and the bent ends are never clipped; and lay the wrapped html out
+  with positioned divs, not inset:0 flex (inset:0 lays out against
+  the region box, so the text lands outside the region and clips away
+  — the first stills round lost the title this way).
+- Demo card (hero word smiling in + sub-line frowning) + `bend`
+  composition (150 f, coral hero bends in 10–55 at amp 40, cream
+  sub-line bends 60–100 at amp −32, title unbends out 110–150 on
+  axis 'y') + Prompt Gallery entry.
+
 ## [0.91.0] — 2026-12-03
 
 ### Added — `pillSlide` primitive + `pillslide` composition

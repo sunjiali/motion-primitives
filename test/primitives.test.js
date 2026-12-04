@@ -1222,6 +1222,118 @@ test('ribbedGlass: ribbed / fluted-glass displacement — feDisplacementMap with
   assert.equal(M.ribbedGlass(25, o), M.ribbedGlass(25, o)); // determinism
 });
 
+test('bend: arc-bend displacement — feDisplacementMap with a static parabolic PNG map; in bends in, out unbends, sustain holds the arc, negative amp bends the other way', () => {
+  const zlib = require('node:zlib');
+  const o = { at: 10, dur: 30, html: '<b>X</b>', amp: 24 };
+  const scaleOf = (h) => parseFloat(h.match(/scale="([\d.-]+)"/)[1]);
+  const uriOf = (h) => h.match(/href="(data:image\/png;base64,[^"]+)"/)[1];
+  const idOf = (h) => h.match(/filter id="([^"]+)"/)[1];
+  // Decode the stored-block PNG map back to pixels: h rows of
+  // (filter byte 0 + w*3 RGB bytes).
+  const pixelsOf = (h) => {
+    const png = Buffer.from(uriOf(h).slice('data:image/png;base64,'.length), 'base64');
+    let off = 8; const idat = []; let w = 0, hh = 0;
+    while (off < png.length) {
+      const len = png.readUInt32BE(off), type = png.toString('ascii', off + 4, off + 8);
+      if (type === 'IHDR') { w = png.readUInt32BE(off + 8); hh = png.readUInt32BE(off + 12); }
+      if (type === 'IDAT') idat.push(png.subarray(off + 8, off + 8 + len));
+      off += 12 + len;
+    }
+    const raw = zlib.inflateSync(Buffer.concat(idat));
+    return { w, h: hh, at: (x, y) => { const p = y * (1 + w * 3) + 1 + x * 3; return [raw[p], raw[p + 1], raw[p + 2]]; } };
+  };
+  assert.equal(M.bend(10, { html: '' }), '');
+  assert.equal(M.bend(10, o), '<b>X</b>', 'before at: passthrough');
+  assert.equal(M.bend(0, o), '<b>X</b>');
+  assert.equal(M.bend(10, { ...o, at: 10 }), '<b>X</b>', 'window start is amount 0');
+  assert.equal(M.bend(40, { ...o, amp: 0 }), '<b>X</b>', 'amp 0 is a no-op');
+  const settled = M.bend(40, o);
+  assert.ok(settled.includes('<feDisplacementMap'), 'has a displacement map');
+  assert.ok(settled.includes('<feImage'), 'has an feImage map source');
+  assert.ok(settled.includes('color-interpolation-filters="sRGB"'), 'map read in sRGB');
+  assert.ok(settled.includes('primitiveUnits="userSpaceOnUse"'), 'filter region in user space');
+  assert.ok(settled.includes('xChannelSelector="R" yChannelSelector="G"'), 'R=x, G=y displacement');
+  const png = Buffer.from(uriOf(settled).slice('data:image/png;base64,'.length), 'base64');
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'PNG signature');
+  assert.equal(png.readUInt32BE(16), 160, 'map width is w/8');
+  assert.equal(png.readUInt32BE(20), 90, 'map height is h/8');
+  // axis 'x' (default) bends along the horizontal axis, displacing
+  // vertically only: every R channel is the zero-displacement 128,
+  // while G carries the parabola — zero at the centre column, full
+  // at both ends (map pixel centres sit at u ≈ 0.003 / 0.997, so the
+  // ends read 255, not a hair under). NOTE on the visual direction:
+  // the map stores the field (positive lobe at the ends), but
+  // feDisplacementMap samples the source at +scale·(C−0.5), so the
+  // rendered picture moves the OPPOSITE way — positive amp LIFTS
+  // the ends (a smile), negative amp droops them (a frown). Verified
+  // on the `bend` composition stills (frame 55, amp +40: the hero's
+  // end-third centroids rise ~16px, the middle third ~2px; frame
+  // 100, amp −32: the sub-line's end thirds drop ~12px) — the docs
+  // describe the verified visual, not the field sign.
+  const px = pixelsOf(settled);
+  let rDeviates = 0;
+  for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) {
+    if (px.at(x, y)[0] !== 128) rDeviates++;
+  }
+  assert.equal(rDeviates, 0, 'axis x: no horizontal displacement anywhere');
+  assert.equal(px.at(80, 45)[1], 128, 'centre column is undisplaced, got: ' + px.at(80, 45)[1]);
+  assert.ok(px.at(0, 45)[1] > 250, 'left end rides the full bend, got: ' + px.at(0, 45)[1]);
+  assert.ok(px.at(159, 45)[1] > 250, 'right end rides the full bend, got: ' + px.at(159, 45)[1]);
+  // the parabola is symmetric: the two ends read the same, and the
+  // quarter columns sit at (2·0.25−1)² = 0.25 of full — G ≈ 160
+  assert.equal(px.at(0, 45)[1], px.at(159, 45)[1], 'ends are symmetric');
+  assert.ok(px.at(40, 45)[1] > 150 && px.at(40, 45)[1] < 170, 'quarter column is ~0.25 of full, got: ' + px.at(40, 45)[1]);
+  // edge falloff runs along the displacement axis (y): the top map
+  // row (4 px in, inside the amp band) barely moves, the middle row
+  // rides the full arc
+  const rowMean = (y) => { let s = 0; for (let x = 0; x < px.w; x++) s += Math.abs(px.at(x, y)[1] - 128); return s / px.w; };
+  assert.ok(rowMean(0) < 12, 'top row stays near flat, mean dev: ' + rowMean(0));
+  assert.ok(rowMean(45) > 40, 'middle row rides the arc, mean dev: ' + rowMean(45));
+  assert.ok(rowMean(0) < rowMean(45) * 0.5, 'edge falloff is real');
+  // axis 'y' is the mirror: displacement horizontal only — the G
+  // check allows ±1 LSB because (2v−1)² never goes negative, so the
+  // tiny R-side float residue is the only noise
+  const pxY = pixelsOf(M.bend(40, { ...o, axis: 'y' }));
+  let gDeviatesY = 0, rMaxDevY = 0;
+  for (let y = 0; y < pxY.h; y++) for (let x = 0; x < pxY.w; x++) {
+    const [r, g] = pxY.at(x, y);
+    if (Math.abs(g - 128) > 1) gDeviatesY++;
+    rMaxDevY = Math.max(rMaxDevY, Math.abs(r - 128));
+  }
+  assert.equal(gDeviatesY, 0, 'axis y: no vertical displacement anywhere (beyond 1 LSB)');
+  assert.ok(rMaxDevY > 100, 'axis y displaces horizontally');
+  assert.equal(pxY.at(80, 45)[0], 128, 'axis y: centre row undisplaced');
+  assert.ok(pxY.at(80, 0)[0] > 250, 'axis y: top end rides the full bend');
+  // the map is static: frame 41 shares frame 40's map exactly (the
+  // arc never travels — only the filter scale rides the envelope),
+  // and +amp / −amp share one map with opposite scales
+  assert.equal(uriOf(M.bend(41, o)), uriOf(settled), 'map is static across frames');
+  assert.equal(uriOf(M.bend(40, { ...o, amp: -24 })), uriOf(settled), 'negative amp shares the map');
+  assert.equal(scaleOf(M.bend(40, { ...o, amp: -24 })), -scaleOf(settled), 'negative amp flips the scale');
+  // mid-window the scale rides the cubicOut ease (p=0.5 -> 0.875);
+  // full scale is amp·s0 = 24 · ~1.975 (parabola peak ~0.99 sampled
+  // at pixel centres) ≈ 47.4
+  const mid = scaleOf(M.bend(25, o)), full = scaleOf(settled);
+  assert.ok(full > 46 && full < 49, 'full scale is amp·s0 ~47.4, got: ' + full);
+  assert.ok(Math.abs(mid / full - 0.875) < 0.02, 'mid-window scale is ~0.875x settled, got: ' + mid / full);
+  // out: full arc before at, flat again after the window (same
+  // frame, same map: out at frame 9 scales exactly like sustain)
+  assert.equal(scaleOf(M.bend(9, { ...o, mode: 'out' })), scaleOf(M.bend(9, { ...o, mode: 'sustain' })), 'out starts at full arc');
+  assert.equal(M.bend(40, { ...o, mode: 'out' }), '<b>X</b>', 'out ends flat');
+  // sustain: bent at every frame, at ignored
+  assert.ok(M.bend(0, { ...o, mode: 'sustain' }).includes('<feDisplacementMap'), 'sustain ignores at');
+  assert.ok(M.bend(100, { ...o, mode: 'sustain' }).includes('<feDisplacementMap'), 'sustain never settles away');
+  // sub-region: the wrapper sits on the region rect, the content is
+  // offset back to stage coordinates inside it
+  const sub = M.bend(40, { ...o, x: 200, y: 100, w: 880, h: 520 });
+  assert.ok(sub.includes('left:200px;top:100px;width:880px;height:520px'), 'wrapper on the region rect');
+  assert.ok(sub.includes('left:-200.0px;top:-100.0px'), 'content offset back to stage origin');
+  // the filter id carries amp AND scale: mid-window and settled
+  // differ, and the same frame is deterministic
+  assert.notEqual(idOf(M.bend(25, o)), idOf(M.bend(40, o)), 'mid-window and settled filters differ');
+  assert.equal(M.bend(25, o), M.bend(25, o)); // determinism
+});
+
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {
   const o = { at: 10, dur: 30, blobs: 5 };
   // Blob centres, parsed from the blob divs (the only divs with

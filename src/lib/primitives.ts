@@ -468,6 +468,60 @@ interface RibbedGlassOpts {
   axis?: 'x' | 'y'; spacing?: number; amp?: number; soft?: number; scroll?: number;
   x?: number; y?: number; w?: number; h?: number; fn?: EasingName;
 }
+// BendOpts: arc-bend displacement over wrapped HTML — the whole
+// picture curves into an arc (a parabolic displacement field, the
+// Alight Motion Bend tool), so a straight banner smiles or frowns.
+// `axis:'x'` (default) bends along the horizontal axis: the vertical
+// displacement field is amp·(2u−1)², u = x/w — zero at the centre,
+// amp at both ends — and feDisplacementMap samples the source at
+// +scale·(C−0.5), so the map's positive lobe pulls content toward
+// −y: positive `amp` LIFTS the ends (a smile ∪) and negative `amp`
+// droops them (a frown ∩) — the visual direction is the opposite of
+// the field's sign, verified on stills (see the `bend` test notes:
+// +40 lifts the hero's end centroids ~16px, −32 drops the sub-line's
+// ~12px). `axis:'y'` is the mirror (horizontal displacement
+// amp·(2v−1)², v = y/h, positive amp pulls the top/bottom ends
+// left). `amp` (default 24) is the peak bend in px at the arc ends.
+// `mode:'in'` (default) bends the picture in over `dur`, eased on
+// `fn` (cubicOut default); 'out' unbends it back to flat; 'sustain'
+// holds the full arc permanently (`at`/`dur` ignored). The
+// displacement fades to zero within `amp` px of the region's edges
+// along the displacement axis, so no transparent sliver is ever
+// sampled from outside the region. `x`/`y`/`w`/`h` confines the bend
+// to a region (default the whole stage); the wrapped html keeps its
+// stage coordinates. Confine the region to the element when the arc
+// must read: the parabola is flat at its centre, so a centred
+// element in a full-stage region barely bends (a straight banner
+// spans u ≈ 0.32–0.68, only ~0.13 of peak — caught on the first
+// stills round, where the hero looked unbent at amount 1); make the
+// region tight on the bend axis so the element spans the full
+// parabola, and expand it by `amp` on the displacement axis so the
+// edge falloff stays at 1 across the ink and the bent ends are never
+// clipped — and lay the wrapped html out with positioned divs, not
+// inset:0 flex (inset:0 lays out against the region box, so the text
+// lands outside the region and clips away — the first stills round
+// lost the title this way). The warp is a true continuous
+// displacement — output pixels sample the source along a parabolic
+// field — driven by an SVG feDisplacementMap whose map is a
+// procedurally generated PNG (the fisheye encoder, no assets); the
+// map is static per geometry (like fisheye, unlike waveWarp's
+// travelling phase), so only the filter's `scale` rides the envelope.
+// Distinct from `waveWarp` (a travelling sine, no standing arc),
+// from `textWarp` (text-only arch — it moves letter positions, this
+// displaces the whole picture, any HTML) and from `fisheye` (a
+// radial lens, not a one-axis arc). From the 2026-12-03 sweep:
+// @yune75's Alight Motion techniques reel
+// (https://www.facebook.com/reel/969024968876400/ — a red fish bent
+// with the Bend tool; the same reel's Wave Warp shipped as
+// `waveWarp` in v0.83.0, and the 2026-11-25 note that the Bend tool
+// "dedupes against textWarp's arch field" is superseded by this
+// backlog entry: textWarp bends letters, bend bends the picture).
+interface BendOpts {
+  html: string; at?: number; dur?: number;
+  mode?: 'in' | 'out' | 'sustain';
+  axis?: 'x' | 'y'; amp?: number;
+  x?: number; y?: number; w?: number; h?: number; fn?: EasingName;
+}
 // GooeyOpts: liquid blobs that melt into one mass — the classic gooey
 // / metaball look: circles passed through an SVG blur + alpha-threshold
 // filter (feGaussianBlur, then feColorMatrix with the alpha row
@@ -3987,6 +4041,135 @@ __root.Motion = (function () {
       '<div style="position:absolute;width:' + w + 'px;height:' + h + 'px;left:' + (-x).toFixed(1) + 'px;top:' + (-y).toFixed(1) + 'px;">' + html + '</div></div></div>';
   }
 
+  // Displacement-map cache for bend: one entry per (geometry, bend
+  // axis, amp) — the map is static (the arc never travels), so
+  // unlike waveWarp / ribbedGlass it never changes with the frame;
+  // the cache only pays off for repeated calls in the same frame.
+  // `uri` is the data-URI PNG, `s0` the reference scale —
+  // feDisplacementMap scale = amp · s0.
+  const bendMapCache: { [key: string]: { uri: string; s0: number } } = {};
+  function bendMap(w: number, h: number, axis: string, amp: number): { uri: string; s0: number } {
+    const mw = Math.min(320, Math.max(8, Math.round(w / 8)));
+    const mh = Math.min(320, Math.max(8, Math.round(h / 8)));
+    // The key carries |amp|: the map stores the unit field, so +amp
+    // and −amp share one map and the sign rides the filter scale.
+    const key = w + '|' + h + '|' + axis + '|' + Math.abs(amp).toFixed(2);
+    const hit = bendMapCache[key];
+    if (hit) return hit;
+    // The bend runs along `axis` and displaces perpendicular to it:
+    // axis 'x' bends along the horizontal axis, displacing
+    // vertically by amp·(2u−1)² (u = x/w — a parabola, zero at the
+    // centre, amp at both ends); axis 'y' is the mirror. The
+    // displacement fades to zero within `amp` px of the region's
+    // edges along the displacement axis (smoothstep band), so the
+    // warp never samples outside the region — without the falloff
+    // the edge pixels would pull in transparent slivers. The map
+    // stores the unit field (displacement / amp), so the same map
+    // serves any sign of amp — the sign rides the filter scale.
+    const horizontal = axis !== 'y';
+    const span = horizontal ? h : w;
+    const band = Math.max(1, Math.min(Math.abs(amp), span / 2));
+    const smooth = (t: number): number => { const u = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); return u; };
+    const dxs: number[] = [], dys: number[] = [];
+    let maxComp = 0;
+    for (let my = 0; my < mh; my++) {
+      for (let mx = 0; mx < mw; mx++) {
+        const x = (mx + 0.5) * (w / mw), y = (my + 0.5) * (h / mh);
+        const s = horizontal ? x : y;
+        const t = horizontal ? y : x;
+        const p = 2 * (s / (horizontal ? w : h)) - 1;
+        const d = p * p;
+        const f = smooth(t / band) * smooth((span - t) / band);
+        const dx = horizontal ? 0 : d * f, dy = horizontal ? d * f : 0;
+        dxs.push(dx); dys.push(dy);
+        maxComp = Math.max(maxComp, Math.abs(dx), Math.abs(dy));
+      }
+    }
+    // s0 is the scale that expresses the full-strength map: channel
+    // values are d/s0 + 0.5, so |d| ≤ s0/2 never clips. Guard the
+    // amp-0 map (maxComp 0) with s0 = 1.
+    const s0 = maxComp > 0 ? 2 * maxComp : 1;
+    const rgb: number[] = [];
+    for (let i = 0; i < mw * mh; i++) {
+      rgb.push(Math.max(0, Math.min(255, Math.round((dxs[i] / s0 + 0.5) * 255))));
+      rgb.push(Math.max(0, Math.min(255, Math.round((dys[i] / s0 + 0.5) * 255))));
+      rgb.push(128);
+    }
+    const entry = { uri: 'data:image/png;base64,' + fisheyeB64(fisheyePng(mw, mh, rgb)), s0: s0 };
+    bendMapCache[key] = entry;
+    return entry;
+  }
+
+  // bend — arc-bend displacement over wrapped HTML: the whole
+  // picture curves into an arc (a parabolic displacement field, the
+  // Alight Motion Bend tool), so a straight banner smiles or frowns
+  // — the static-arc cousin of `waveWarp`'s travelling sine and
+  // `fisheye`'s radial bulge, built on the same feDisplacementMap
+  // PNG-map machinery. `mode:'in'` (default) bends the picture in
+  // over `dur`, eased on `fn` (cubicOut default); `mode:'out'`
+  // unbends it back to flat; `mode:'sustain'` holds the full arc
+  // permanently (`at`/`dur` ignored). `axis:'x'` (default) bends
+  // along the horizontal axis — positive `amp` lifts the ends (a
+  // smile ∪), negative `amp` droops them (a frown ∩); `axis:'y'`
+  // bends along the vertical axis, displacing horizontally (positive
+  // `amp` pulls the top/bottom ends left). `amp` (default 24) is the
+  // peak bend in px at the arc ends. Before `at` an 'in' bend passes
+  // the html through untouched; after `at + dur` the full arc
+  // stands, and an 'out' bend is flat again. Caveat: like every
+  // SVG-filter primitive, the first filtered frame flips text
+  // antialiasing from subpixel to grayscale — geometry is
+  // pixel-identical at scale 0. Distinct from `waveWarp` (a
+  // travelling wave, no standing arc), from `textWarp` (text-only
+  // arch) and from `fisheye` (a radial lens, not a one-axis arc).
+  // From the 2026-12-03 sweep: @yune75's Alight Motion techniques
+  // reel (https://www.facebook.com/reel/969024968876400/).
+  function bend(frame: number, o: BendOpts): string {
+    o = o || ({} as BendOpts);
+    const html = o.html || '';
+    if (!html) return '';
+    const mode = o.mode || 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 30);
+    const w = o.w || 1280, h = o.h || 720;
+    const x = o.x || 0, y = o.y || 0;
+    const axis = o.axis || 'x';
+    const amp = o.amp == null ? 24 : o.amp;
+    const ease = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    let amount: number;
+    if (mode === 'sustain') {
+      amount = 1;
+    } else if (mode === 'out') {
+      if (frame >= at + dur) return html;
+      amount = frame <= at ? 1 : 1 - ease(clamp01((frame - at) / dur));
+    } else {
+      if (frame < at) return html;
+      amount = frame >= at + dur ? 1 : ease(clamp01((frame - at) / dur));
+    }
+    if (amount <= 0 || amp === 0) return html;
+    // The map stores the unit field, so the sign of amp rides the
+    // filter scale (a negative amp bends the other way with the same
+    // map, and the cache key carries |amp| so both signs share it).
+    const map = bendMap(w, h, axis, amp);
+    const scale = amount * amp * map.s0;
+    // Filter id: deterministic from the geometry, the bend axis,
+    // the amp AND scale — the scale is animated, so two bends with
+    // the same geometry but different amounts must not share a
+    // filter (the fisheye lesson: url(#id) resolves to the FIRST
+    // definition in the document). Same geometry + same amp + same
+    // scale still shares one filter, as it should.
+    const key = w + '|' + h + '|' + axis + '|' + amp.toFixed(2) + '|' + scale.toFixed(2);
+    let folded = 0;
+    for (let k = 0; k < key.length; k++) folded = (folded * 31 + key.charCodeAt(k)) >>> 0;
+    const id = 'bd' + Math.floor(hash(folded) * 1e9).toString(36);
+    return '<div style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;overflow:hidden;">' +
+      '<svg width="0" height="0" style="position:absolute;"><defs>' +
+      '<filter id="' + id + '" x="0" y="0" width="' + w + '" height="' + h + '" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">' +
+      '<feImage href="' + map.uri + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none" result="map"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + scale.toFixed(2) + '" xChannelSelector="R" yChannelSelector="G"/>' +
+      '</filter></defs></svg>' +
+      '<div style="position:absolute;left:0;top:0;width:' + w + 'px;height:' + h + 'px;filter:url(#' + id + ');">' +
+      '<div style="position:absolute;width:' + w + 'px;height:' + h + 'px;left:' + (-x).toFixed(1) + 'px;top:' + (-y).toFixed(1) + 'px;">' + html + '</div></div></div>';
+  }
+
   // gooey — liquid blobs that melt into one mass: N circles inside a
   // region, passed through one SVG filter — feGaussianBlur softens
   // every edge into an alpha ramp, then feColorMatrix snaps the alpha
@@ -5165,7 +5348,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,
