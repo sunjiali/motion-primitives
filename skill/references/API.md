@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (122 functions)
+# motion-primitives API — the full catalog (123 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -389,6 +389,14 @@ M.varFont(frame: number, o: { text?: string; x?: number; y?: number; size?: numb
 ```
 
 Variable-font kinetic type: no keyframes, no transforms — each glyph's font-variation-settings ride a travelling sine (phase = 2π·i/wl − frame·speed), so the word itself breathes weight and width as the wave passes. `wght` is the weight range the wave sweeps (default [100, 900]); `wdth` is the width range (default [75, 125]) and rides the wave inverted, heavy pairing with narrow. Sustained and looping, not an entrance. The caller must load a variable font for `fontFamily` (default 'Roboto Flex'; the repo vendors Roboto Flex at site/fonts/RobotoFlex-var.woff2) — with a static font the variation settings are silently ignored. Returns a centred div ('' for empty text).
+
+### `letterSquash`
+
+```ts
+M.letterSquash(frame: number, o: { text?: string; x?: number; y?: number; size?: number; color?: string; fontFamily?: string; weight?: number; amp?: number; wl?: number; speed?: number; axis?: 'x' | 'y'; gap?: number }): string
+```
+
+Per-letter squash & stretch wave over a typeset string: each glyph scales x/y in opposition as a travelling wave passes (phase = 2π·i/wl − frame·speed), volume-preserving (sx·sy = 1 at every letter, every frame), so the word itself flexes. `amp` (default 0.3, clamped to 0.6) is the peak fractional squash; `wl` (default 6) letters per wave; `speed` (default 0.12) rad/frame. `axis:'y'` (default) squashes vertically, anchored at the bottom of the glyph's line box (the baseline drifts slightly as the glyph flexes — about ±14px at amp 0.35 / size 120); `axis:'x'` squashes horizontally instead. `gap` (default 0) is extra tracking in px between letters — a squashed letter widens to 1/(1−amp) of its advance, so without breathing room it collides with its neighbours (gap ≈ size×0.12 clears it at the default amp). Sustained and looping, not an entrance. Distinct from `squash` (one deformation for the whole element), from `textWarp` (a position/rotation field, no per-glyph scale) and from `waveText` (per-letter drift, no scale change). Returns a centred div ('' for empty text).
 
 ### `dotText`
 

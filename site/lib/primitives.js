@@ -1158,6 +1158,55 @@ __root.Motion = (function () {
             'px;transform:translate(-50%,-50%);font-family:' + fontFamily + ';font-size:' + size +
             'px;color:' + color + ';white-space:nowrap;">' + spans + '</div>';
     }
+    // letterSquash(): per-letter squash & stretch wave over a typeset
+    // string — each glyph scales x/y in opposition as a travelling
+    // wave passes (squash one way, stretch the other, volume-preserving
+    // like classic squash & stretch), so the word itself flexes instead
+    // of the whole element deforming at once. The wave rides the same
+    // field convention as waveText (phase = 2π·i/wl − frame·speed):
+    // `axis:'y'` (default) squashes vertically — sy = 1 + amp·sin(phase),
+    // sx = 1/sy — anchored at the bottom of the glyph's line box
+    // (transform-origin 50% 100%, below the baseline, so the baseline
+    // drifts ≈ ±14px at amp 0.35 / size 120 — the read is a bounce,
+    // not a pin) — so a squashed letter sinks a little and a stretched
+    // one reaches up; `axis:'x'` squashes horizontally
+    // instead (sx = 1 + amp·sin, sy = 1/sx, origin 50% 50%). `amp`
+    // (default 0.3, clamped to 0.6) is the peak fractional squash —
+    // sx·sy = 1 at every letter, every frame, so the volume is exactly
+    // preserved. Sustained and looping, no window. Source: Max
+    // Phillips' "Super Duper Quick Tip" text-animation reel
+    // (https://www.instagram.com/reel/DVhGwItiG43/, 2026-12-04 sweep).
+    // Distinct from `squash` (one deformation for the whole element),
+    // from `textWarp` (a position/rotation field, no per-glyph scale)
+    // and from `waveText` (per-letter drift, no scale change).
+    // Frame-pure, no hash; empty text returns ''.
+    function letterSquash(frame, o) {
+        o = o || {};
+        const text = String(o.text || '');
+        if (!text)
+            return '';
+        const amp = Math.max(0, Math.min(0.6, o.amp == null ? 0.3 : o.amp));
+        const wl = o.wl == null || o.wl === 0 ? 6 : Math.abs(o.wl);
+        const speed = o.speed == null ? 0.12 : o.speed;
+        const axis = o.axis === 'x' ? 'x' : 'y';
+        const size = o.size == null ? 64 : o.size;
+        const weight = o.weight == null ? 800 : o.weight;
+        const color = o.color || '#26221F';
+        const fontFamily = o.fontFamily || 'system-ui';
+        const origin = axis === 'y' ? '50% 100%' : '50% 50%';
+        const gap = o.gap == null ? 0 : o.gap;
+        const esc = (ch) => (ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch);
+        const spans = text.split('').map((ch, i) => {
+            const t = amp * Math.sin(2 * Math.PI * i / wl - frame * speed);
+            const sy = axis === 'y' ? 1 + t : 1 / (1 + t);
+            const sx = axis === 'y' ? 1 / (1 + t) : 1 + t;
+            return '<span style="display:inline-block;white-space:pre;transform:scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) +
+                ');transform-origin:' + origin + ';">' + esc(ch) + '</span>';
+        }).join('');
+        return '<div style="position:absolute;left:' + (o.x == null ? 640 : o.x) + 'px;top:' + (o.y == null ? 360 : o.y) +
+            'px;transform:translate(-50%,-50%);font-family:' + fontFamily + ';font-size:' + size +
+            'px;font-weight:' + weight + ';color:' + color + ';letter-spacing:' + gap + 'px;white-space:nowrap;">' + spans + '</div>';
+    }
     // portalWipe(): a circular portal transition — a flat disc blooms
     // from (x, y) with an easeOutCubic pop, swallows the outgoing
     // scene, holds, then contracts (cubicInOut) toward (x2, y2),
@@ -4796,7 +4845,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

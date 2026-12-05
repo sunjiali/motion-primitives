@@ -6,6 +6,43 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Text (v0.93)
+- `letterSquash` — per-letter squash & stretch wave over a typeset
+  string: each glyph scales x/y in opposition as a travelling wave
+  passes (squash one way, stretch the other, volume-preserving
+  like classic squash & stretch), so the word itself flexes instead
+  of the whole element deforming at once. The wave rides the same
+  field convention as waveText (phase = 2π·i/wl − frame·speed):
+  `axis:'y'` (default) squashes vertically — sy = 1 + amp·sin(phase),
+  sx = 1/sy — anchored at the bottom of the glyph's line box
+  (transform-origin 50% 100%, below the baseline, so the baseline
+  drifts a little as the glyph flexes: ≈ ±14px at amp 0.35 / size
+  120, measured on the composition stills — A rests at ink top 291 /
+  bottom 377, stretches to 247 / 363, squashes to 332 / 388; the
+  read is a bounce, not a pin); `axis:'x'` squashes horizontally
+  instead (sx = 1 + amp·sin, sy = 1/sx, origin 50% 50%). `amp`
+  (default 0.3, clamped to 0.6) is the peak fractional squash;
+  sx·sy = 1 at every letter, every frame (node-asserted, within
+  0.002). `wl` (default 6) is the letters per wave, `speed`
+  (default 0.12) the phase advance in rad/frame. `gap` (default 0)
+  is extra tracking in px between letters — a squashed letter
+  widens to 1/(1−amp) of its advance, so without breathing room it
+  collides with its neighbours (caught on the first stills: at amp
+  0.35 the hero's A overlapped both neighbours; gap ≈ size×0.12
+  clears it). Sustained and looping, no window. Source: Max
+  Phillips' "Super Duper Quick Tip" text-animation reel
+  (https://www.instagram.com/reel/DVhGwItiG43/ — per-letter squash
+  & stretch via Illustrator Envelope Distort warp on letter paths).
+  Distinct from `squash` (one deformation for the whole element),
+  from `textWarp` (a position/rotation field, no per-glyph scale)
+  and from `waveText` (per-letter drift, no scale change). Demo card
+  (hero word flexing + sub-line on a gentler wave) +
+  `letter-squash` composition (150 f, coral hero at amp 0.35 / wl 4,
+  cream sub-line at amp 0.2 / wl 6, cream title squashing on axis
+  'x' at amp 0.2 / wl 5) + Prompt Gallery entry. With this, the
+  remaining backlog is `threadPull` / `particleAssemble`
+  (2026-12-05 sweep).
+
 ### FX (v0.92)
 - `bend` — arc-bend displacement over wrapped HTML: the whole
   picture curves into an arc (a parabolic displacement field, the
@@ -2307,11 +2344,11 @@ Filed from tonight's rotated social.search (96 results in 2 calls);
 sources and dedup notes in research/x-motion-sweep-log.md. Take
 from the top, one per round, after `bend` ships.
 
-- `letterSquash` — per-letter squash & stretch wave over a typeset
-  string: each glyph scales x/y in opposition as a travelling wave
-  passes (squash one way, stretch the other, volume-preserving
-  like classic squash & stretch), so the word itself flexes instead
-  of the whole element deforming at once. Source: Max Phillips'
+- ~~`letterSquash`~~ — shipped in v0.93.0: per-letter squash &
+  stretch wave over a typeset string: each glyph scales x/y in
+  opposition as a travelling wave passes (squash one way, stretch the
+  other, volume-preserving like classic squash & stretch), so the word
+  itself flexes instead of the whole element deforming at once. Source: Max Phillips'
   "Super Duper Quick Tip" text-animation reel
   (https://www.instagram.com/reel/DVhGwItiG43/ — per-letter
   squash & stretch via Illustrator Envelope Distort warp on letter
@@ -2331,3 +2368,36 @@ from the top, one per round, after `bend` ships.
   and from `textOnPath` (letters statically placed on a path, no
   drawing). Demo card + `thread-pull` composition + Prompt Gallery
   entry.
+
+## Backlog — 2026-12-05 sweep (motion graphics techniques / animation breakdown / text animation / isometric animation + spring physics UI animation / Remotion transitions / logo reveal)
+
+Filed from tonight's rotated social.search (100 results in 2 calls);
+sources and dedup notes in research/x-motion-sweep-log.md. Take
+from the top, one per round, after `letterSquash` ships.
+
+- `threadPull` — carried over from the 2026-12-04 sweep (entry
+  above): a thread that pulls through cursive letterforms, a single
+  thread drawing the word stroke by stroke, the thread head leading,
+  the finished letters trailing behind it — playable forward and in
+  reverse. Source: @sheikhsohel.in's "Thread Pulling Text
+  Animation" (https://www.instagram.com/reel/DXrOj7XCbGX/ — a
+  golden thread pulled to form 'elise' on a purple ground, forward
+  and reverse, "No Plugins, 100% custom work"). Distinct from
+  `drawOn` (an arbitrary polyline with no letterform path and no
+  leading head) and from `textOnPath` (letters statically placed on
+  a path, no drawing). Demo card + `thread-pull` composition +
+  Prompt Gallery entry.
+- `particleAssemble` — a particle swarm that condenses into a
+  shape: thousands of small objects (cubes, beads, spheres, pearls)
+  flow in from scattered hash-seeded start positions and assemble
+  into a target silhouette (a text mask or logo outline), each
+  particle riding an eased path with a hash stagger, so the logo
+  condenses out of a swarm instead of fading in. Source: the
+  Blender logo reveal
+  (https://www.instagram.com/reel/DLzquOwKMBE/ — thousands of
+  small objects in four material passes flowing and assembling to
+  form a stylised dark logo shape). Distinct from `assembleText`
+  (whole letters fly in, no particle swarm), from `particleField`
+  (ambient dots that never converge) and from `burst` (particles
+  fly outward, never assemble). Demo card + `particle-assemble`
+  composition + Prompt Gallery entry.

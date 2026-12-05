@@ -683,4 +683,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.92.0 发布（bend 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题侧向弯曲站立（最左墨点 x 538，展平后 x 556）、hero 与副行平直、代码行在位 / 30 帧 hero 弯曲过半 / 55 帧 hero 完全弯成笑脸弧（两端三分区质心上抬约 16px、中间约 2px，峰值约 22px）/ 80 帧副行愁脸弧初现 / 100 帧副行完全垂下（两端三分区质心下沉约 12px）/ 130 帧标题展平过半 / 149 帧标题完全展平、hero 笑脸弧与副行愁脸弧站立）通过；成片 mp4 抽帧（55 / 100 帧）与静帧像素比对均值通道差 1.78 与 1.74（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 14.0 秒。渲染门说明：本地 /opt/meta-chromium 因 Hatch WebGL 策略无法启动，本轮沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：90 卡、bend 卡 DOM 探针证实循环在走（滚入视口 2 秒后 stage 含 feDisplacementMap、scale 28.72；hover 后回 0 帧、再 2 秒 scale 28.41）、两次 stage 截图均值通道差 2.18、1534 变化像素、0 控制台报错。研发手记：本轮静帧门连抓两个真问题——①整幅区域下 hero 在 amount 1 时看似未弯（抛物线中心平坦、居中字只跨 u≈0.32–0.68），改按 frame-0 墨点包围盒量出紧贴区域才读出弧线；②标题初版用 inset:0 flex 居中、在紧贴区域里排版错位被 overflow 裁掉整段丢失，改绝对定位 div 后复现；③符号：正 amp 两端上抬是实测（feDisplacementMap 在 +scale·(C−0.5) 处采样、图谱正瓣把内容拉向 −y），文档写的是实测视觉方向、不是场符号；④量测教训：第一版 PNG 包围盒脚本没解行滤镜（filter 1/2/4）读出的是垃圾值，须先正确 unfilter 再量墨点；站点验证初版两次截图 0 变化像素是取样时相撞上循环的平直段（hover 回放起点前后），不是卡片不动——DOM 探针（scale 在变）+ 换时相重测（1534 变化像素）才定论。',
   },
+  {
+    id: 'letter-squash',
+    title: 'Letter Squash — Every Letter Flexes',
+    blurb: 'Each glyph squashes and stretches in opposition as a travelling wave passes — the hero word flexes, the sub-line rides a gentler wave, and the title squashes horizontally instead.',
+    video: 'videos/letter-squash.mp4',
+    tags: ['text', 'kinetic type', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.93',
+    prompt:
+`用 motion-primitives 做一条 5 秒的逐字挤压拉伸展示片，composition 名 letter-squash，核心只用一个新原语 M.letterSquash。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、珊瑚色 #FF6B81；画面上方一行大字「SQUASH」（64px，800 字重，奶油色，中心 640,164），以 axis 'x'、amp 0.2、wl 5、speed 0.08、gap 8 全程横向挤压波动；中央一个珊瑚色大字「SQUASH」（120px，800 字重，中心 640,330），以 amp 0.35、wl 4、speed 0.12、gap 16 全程纵向挤压波动——行波逐字经过，每个字母纵向压扁时横向变宽、纵向拉长时横向变窄，体积守恒（sx·sy = 1）；下方一行奶油小字「every letter flexes」（36px，500 字重，中心 640,500），以 amp 0.2、wl 6、speed 0.1、gap 4 全程轻柔波动；左下角一行等宽小字「M.letterSquash(frame, { amp: 0.3, wl: 4 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：挤压拉伸是逐个字母的 scale 变化、不是整词变形——字母纵向挤压时以字框底部为支点（transform-origin 50% 100%，在基线下方——基线会随挤压轻微漂移，amp 0.35 / 120px 时约 ±14px，压扁的字母整体下沉一点、拉长的字母整体上抬一点，是弹跳感不是钉死在基线上）；字母之间必须留 gap（≈字号×0.12），压扁的字母会宽到 1/(1−amp) 倍字宽、没有间距会撞上邻居；三段波动的 amp / wl / speed 各不相同（0.2/5/0.08、0.35/4/0.12、0.2/6/0.1），不要统一；除标题、两个字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.93.0 发布（letterSquash 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧：Q 拉长（墨顶 y 246）、A 压扁（墨顶 y 332）、U 与两端 S 静止（墨顶 y 291）；13 帧：行波右移一格——U 拉长（墨顶 y 248）、A 回到静止（墨顶 y 291）、S 压扁（墨顶 y 332）、Q 回到静止；26 帧：A 拉长（高 117）——逐列墨顶剖面证实行波在走，三档墨顶 247 / 291 / 332 对应拉长 / 静止 / 压扁）通过；成片 mp4 抽帧（0 / 13 帧）与静帧像素比对均值通道差 1.81 与 1.82（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 17.7 秒。渲染门说明：沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过。研发手记：本轮静帧门抓到一个真问题——首版 hero 在 amp 0.35 下压扁的 A（sx≈1.54）撞上两侧邻居，补了 `gap` 参数（letter-spacing，≈字号×0.12）后字母不再重叠；量测教训：80px 等宽分带与字母实际位置错位（Q 字宽超预期、墨迹跨带），首版分带高度读数把 Q 的墨顶算到 S 头上，改逐列墨顶剖面后三档读数才干净。',
+  },
 ];

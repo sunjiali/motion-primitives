@@ -1876,6 +1876,39 @@ test('varFont: one span per character, wght/wdth ride an inverted travelling sin
   assert.ok(M.varFont(10, { text: 'A<B' }).includes('&lt;'), 'glyphs escaped');
 });
 
+test('letterSquash: one span per character, sx/sy ride an opposed travelling sine with exact volume preservation, frame-pure', () => {
+  const o = { text: 'SQUASH', x: 640, y: 360, amp: 0.3, wl: 4, speed: 0.12 };
+  const html = M.letterSquash(10, o);
+  const spans = (html.match(/display:inline-block/g) || []).length;
+  assert.equal(spans, 6);
+  const scales = (s) => [...s.matchAll(/transform:scale\(([0-9.]+),([0-9.]+)\)/g)]
+    .map((m) => [parseFloat(m[1]), parseFloat(m[2])]);
+  const a0 = scales(M.letterSquash(10, o)), a1 = scales(M.letterSquash(11, o));
+  assert.equal(a0.length, 6);
+  // volume-preserving: sx * sy == 1 at every letter, every frame
+  for (const [sx, sy] of [...a0, ...a1]) assert.ok(Math.abs(sx * sy - 1) < 0.002, 'sx*sy is 1, got ' + sx + '*' + sy);
+  // sy stays inside 1 ± amp on the default axis, and the wave is
+  // genuinely staggered across letters and travelling with the frame
+  assert.ok(a0.every(([, sy]) => sy >= 0.7 && sy <= 1.3), 'sy inside 1±amp');
+  assert.ok(a0.some(([, sy], i) => sy !== a0[(i + 1) % 6][1]), 'letters sit at different wave phases');
+  assert.ok(a0.some(([, sy], i) => sy !== a1[i][1]), 'wave travels with the frame');
+  // peak: a letter at sin = 1 stretches to exactly 1 + amp
+  const peak = scales(M.letterSquash(0, { text: 'AB', amp: 0.3, wl: 4, speed: 0 }))[1];
+  assert.ok(Math.abs(peak[1] - 1.3) < 0.002, 'peak letter stretches to 1+amp, got ' + peak[1]);
+  // axis 'x' squashes horizontally instead: sx varies, sy compensates
+  const ax = scales(M.letterSquash(0, { text: 'AB', amp: 0.3, wl: 4, speed: 0, axis: 'x' }))[1];
+  assert.ok(Math.abs(ax[0] - 1.3) < 0.002, 'axis x peak letter widens to 1+amp, got ' + ax[0]);
+  assert.ok(M.letterSquash(10, { ...o, axis: 'x' }).includes('transform-origin:50% 50%'), 'axis x origins at the centre');
+  assert.ok(html.includes('transform-origin:50% 100%'), 'axis y grounds letters on the baseline');
+  assert.ok(M.letterSquash(10, { text: 'AB', gap: 16 }).includes('letter-spacing:16px'), 'gap becomes letter-spacing');
+  // amp clamps: a wild amp never inverts a letter
+  const wild = scales(M.letterSquash(0, { text: 'AB', amp: 5, wl: 4, speed: 0 }))[1];
+  assert.ok(wild[1] >= 0.4 && wild[0] <= 2.5, 'clamped amp keeps scales sane, got ' + wild);
+  assert.equal(M.letterSquash(10, o), html); // frame-pure
+  assert.equal(M.letterSquash(10, { text: '' }), '');
+  assert.ok(M.letterSquash(10, { text: 'A<B' }).includes('&lt;'), 'glyphs escaped');
+});
+
 test('liquidMetal: canvas tag carries its params; draw is a safe no-op without a DOM', () => {
   const tag = M.liquidMetal(12, { w: 640, h: 360, palette: 'gold', seed: 3 });
   assert.ok(tag.startsWith('<canvas class="mp-liquid" width="640" height="360"'));

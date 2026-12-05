@@ -2,6 +2,51 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.93.0] — 2026-12-05
+
+### Added — `letterSquash` primitive + `letter-squash` composition
+
+- **`letterSquash(frame, { text, x?, y?, size?, color?, fontFamily?, weight?, amp?, wl?, speed?, axis?, gap? })`** —
+  per-letter squash & stretch wave over a typeset string: each glyph
+  scales x/y in opposition as a travelling wave passes (phase =
+  2π·i/wl − frame·speed, the `waveText` field convention), so the
+  word itself flexes instead of the whole element deforming at once.
+  Volume-preserving like classic squash & stretch — sx·sy = 1 at
+  every letter, every frame (node-asserted). `amp` (default 0.3,
+  clamped to 0.6) is the peak fractional squash; `wl` (default 6)
+  the letters per wave; `speed` (default 0.12) the phase advance in
+  rad/frame. `axis:'y'` (default) squashes vertically, anchored at
+  the bottom of the glyph's line box via transform-origin 50% 100%
+  — that sits below the baseline, so the baseline drifts a little
+  as the glyph flexes (≈ ±14px at amp 0.35 / size 120, measured on
+  the composition stills: A rests at ink top 291 / bottom 377,
+  stretches to 247 / 363, squashes to 332 / 388 — the read is a
+  bounce, not a pin); `axis:'x'` squashes horizontally instead
+  (origin 50% 50%). `gap` (default 0) is extra tracking in px
+  between letters — a squashed letter widens to 1/(1−amp) of its
+  advance, so without breathing room it collides with its
+  neighbours (caught on the first stills: at amp 0.35 the hero's A
+  overlapped both neighbours; gap ≈ size×0.12 clears it).
+  Sustained and looping, no window. Source: Max Phillips' "Super
+  Duper Quick Tip" text-animation reel
+  (https://www.instagram.com/reel/DVhGwItiG43/ — per-letter squash
+  & stretch via Illustrator Envelope Distort warp on letter paths).
+  Distinct from `squash` (one deformation for the whole element, a
+  landing settle), from `textWarp` (a position/rotation field, no
+  per-glyph scale) and from `waveText` (per-letter drift, no scale
+  change). Stills verification (composition frames, per-column ink
+  profiles): frame 0 — Q stretched (ink top 246), A squashed (ink
+  top 332), U and both S at rest (ink top 291); frame 13 — the wave
+  has travelled one slot, U stretched (ink top 248), A back at rest
+  (291), S squashed (332), Q back at rest; frame 26 — A stretched
+  (247–363, 117px tall vs 86px at rest). Node spike: sx·sy = 1
+  within 0.002 at every letter and frame, peak letter stretches to
+  exactly 1+amp.
+- Demo card (hero word flexing + sub-line on a gentler wave) +
+  `letter-squash` composition (150 f, coral hero at amp 0.35 / wl 4,
+  cream sub-line at amp 0.2 / wl 6, cream title squashing on axis
+  'x' at amp 0.2 / wl 5) + Prompt Gallery entry.
+
 ## [0.92.0] — 2026-12-04
 
 ### Added — `bend` primitive + `bend` composition

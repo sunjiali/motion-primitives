@@ -1151,6 +1151,16 @@
         return s;
       },
     },
+    {
+      name: 'letterSquash', desc: 'Per-letter squash & stretch wave — each glyph scales x/y in opposition as a travelling wave passes, volume-preserving (sx·sy = 1), so the word itself flexes; `amp` sets the peak squash, `wl` the letters per wave, `axis` the squash direction, `gap` the breathing room between letters.',
+      code: 'M.letterSquash(frame, { amp, wl, axis, gap })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' +
+          M.letterSquash(lf, { text: 'SQUASH', x: 280, y: 125, size: 46, weight: 800, color: '#FF6B81', amp: 0.35, wl: 4, speed: 0.12, gap: 6 }) +
+          M.letterSquash(lf, { text: 'every letter flexes', x: 280, y: 205, size: 20, weight: 500, color: '#FBF6EC', amp: 0.2, wl: 6, speed: 0.1, gap: 2 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');
