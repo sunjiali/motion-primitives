@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (123 functions)
+# motion-primitives API — the full catalog (124 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -397,6 +397,14 @@ M.letterSquash(frame: number, o: { text?: string; x?: number; y?: number; size?:
 ```
 
 Per-letter squash & stretch wave over a typeset string: each glyph scales x/y in opposition as a travelling wave passes (phase = 2π·i/wl − frame·speed), volume-preserving (sx·sy = 1 at every letter, every frame), so the word itself flexes. `amp` (default 0.3, clamped to 0.6) is the peak fractional squash; `wl` (default 6) letters per wave; `speed` (default 0.12) rad/frame. `axis:'y'` (default) squashes vertically, anchored at the bottom of the glyph's line box (the baseline drifts slightly as the glyph flexes — about ±14px at amp 0.35 / size 120); `axis:'x'` squashes horizontally instead. `gap` (default 0) is extra tracking in px between letters — a squashed letter widens to 1/(1−amp) of its advance, so without breathing room it collides with its neighbours (gap ≈ size×0.12 clears it at the default amp). Sustained and looping, not an entrance. Distinct from `squash` (one deformation for the whole element), from `textWarp` (a position/rotation field, no per-glyph scale) and from `waveText` (per-letter drift, no scale change). Returns a centred div ('' for empty text).
+
+### `threadPull`
+
+```ts
+M.threadPull(frame: number, o: { text?: string; x?: number; y?: number; size?: number; color?: string; fontFamily?: string; weight?: number; thread?: string; threadWidth?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; flow?: number; dip?: number; gap?: number; w?: number; h?: number }): string
+```
+
+A thread that pulls through cursive letterforms: one thread draws the word stroke by stroke, its glowing head leading, the finished letters trailing behind it — playable forward and in reverse. The thread runs a smoothed stitch line through the letters' centres, dipping below the baseline between letters like a cursive under-stroke; each letter fades/scales in as the head passes it. `mode:'in'` (default) pulls the thread in over [at, at + dur] (default dur 45), eased on `fn` (cubicOut default); `mode:'out'` retracts it (letters vanish in reverse); `mode:'sustain'` holds the finished word permanently (`at`/`dur` ignored). `flow` (default size×0.1) is the baseline wave amplitude in px; `dip` (default size×0.28) how far the thread dips below the baseline between letters; `gap` (default 0) extra tracking in px; `thread` (default '#E8B84B') the thread colour, `threadWidth` (default 3) its stroke width; `w`/`h` is the stage the thread SVG covers (default 1280×720 — pass the demo card's 560×260 there). The thread passes through the letters' middles, not along their true glyph strokes — the read is a stitch, not a handwriting trace. No script font is vendored: `fontFamily` defaults to a cursive stack and falls back to the platform default where no script face is installed. Before `at` an 'in' threadPull is ''; after `at + dur` it settles to the full word with the thread drawn and the head parked at the end. Returns a thread SVG + letter spans + head overlay ('' for empty text).
 
 ### `dotText`
 

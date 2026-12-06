@@ -2,6 +2,72 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.94.0] — 2026-12-06
+
+### Added — `threadPull` primitive + `thread-pull` composition
+
+- **`threadPull(frame, { text, x?, y?, size?, color?, fontFamily?, weight?, thread?, threadWidth?, mode?, at?, dur?, fn?, flow?, dip?, gap?, w?, h? })`** —
+  a thread that pulls through cursive letterforms: one thread draws
+  the word stroke by stroke, its glowing head leading, the finished
+  letters trailing behind it — playable forward and in reverse. The
+  thread runs a smoothed stitch line (midpoint-quadratics, the
+  `textOnPath` smoother) through the letters' centres, dipping below
+  the baseline between letters like a cursive under-stroke; each
+  letter fades/scales in (0.8 → 1, rising 8px) as the head passes its
+  left edge, tilted with the local wave slope. `mode:'in'` (default)
+  pulls the thread in over [at, at + dur] (default dur 45), eased on
+  `fn` (cubicOut default); `mode:'out'` retracts it, letters
+  vanishing in reverse; `mode:'sustain'` holds the finished word
+  permanently (at/dur ignored). `flow` (default size×0.1) is the
+  baseline wave amplitude in px; `dip` (default size×0.28) how far
+  the thread dips below the baseline between letters; `gap` (default
+  0) extra tracking in px. `thread` (default '#E8B84B', gold) is the
+  thread colour, `threadWidth` (default 3) its stroke width; `w`/`h`
+  is the stage the thread SVG covers (default 1280×720 — pass the
+  demo card's 560×260 there). The thread passes through the letters'
+  middles, not along their true glyph strokes — the read is a stitch,
+  not a handwriting trace. No script font is vendored: `fontFamily`
+  defaults to a cursive stack and falls back to the platform default
+  where no script face is installed (this VM has none, so the stills
+  render in a serif fallback — the mechanism, not the face, is what's
+  verified). Source: @sheikhsohel.in's "Thread Pulling Text
+  Animation" (https://www.instagram.com/reel/DXrOj7XCbGX/ — a golden
+  thread pulled to form 'elise' on a purple ground, forward and
+  reverse). Distinct from `drawOn` (an arbitrary polyline with no
+  letterform path and no leading head) and from `textOnPath` (letters
+  statically placed on a path, no drawing). Node-asserted: before
+  `at` an 'in' pull is '', mid-window the head moves right with the
+  frame and letters appear left to right in order, after the window
+  the thread is fully drawn (dashoffset 0) and every letter is at
+  opacity 1; 'out' is the exact reverse; 'sustain' ignores the
+  window; frame-pure. Stills verification (composition frames):
+  frame 30 — hero 'elise' with e/l/i/s settled and the final 'e' at
+  opacity 0.812, head bead at x 774 mid-word, thread stitching
+  through the letters with visible dips; frame 80 — hero complete,
+  sub-line mid-pull ('a thread pulls the wo', head on the 'o');
+  frame 130 — title retracting, only 't' left with the head
+  retreating; frame 149 — title gone except the head bead parked at
+  the start point. Fixed during verification: the thread dash was
+  px-based, and the toFixed(1) rounding of the path left a 2px gold
+  speck at the title's end point on the frame-149 still — the dash
+  now rides `pathLength="1000"`, so the reveal is an exact fraction
+  of the true path length and the speck is gone (re-rendered frame
+  149: gold only at the head bead, x 508–520).
+- Demo card (hero 'elise' pulling in + sub-line on a later window)
+  + `thread-pull` composition (150 f, purple ground #4A2B6B, gold
+  thread, cream letters: 'elise' pulls in 10–55, sub-line
+  60–100, title retracts 110–150) + Prompt Gallery entry.
+- X sweep (2026-12-06, rotated queries: GSAP tips / easing curves /
+  Lottie / kinetic typography + UI micro-interaction / AE
+  transitions / logo reveal / text reveal): 1 new backlog item
+  filed — `borderBeam` (a luminous gradient segment travelling
+  around a rounded-rect border, from @aicoffeechat's Threads post);
+  the rest deduped against shipped work (GSAP stagger/hero/nav
+  entrances, ScrambleText, Text Reveal Animation's five modes,
+  Figma send-button and stamp/folder micro-interactions, the "42
+  micro-interactions" grid). Sweep log:
+  research/x-motion-sweep-log.md.
+
 ## [0.93.0] — 2026-12-05
 
 ### Added — `letterSquash` primitive + `letter-squash` composition

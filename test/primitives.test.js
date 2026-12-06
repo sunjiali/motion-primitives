@@ -1909,6 +1909,43 @@ test('letterSquash: one span per character, sx/sy ride an opposed travelling sin
   assert.ok(M.letterSquash(10, { text: 'A<B' }).includes('&lt;'), 'glyphs escaped');
 });
 
+test('threadPull: thread draws left to right with a leading head, letters appear behind it in order, frame-pure, modes reverse and sustain', () => {
+  const o = { text: 'elise', x: 640, y: 360, size: 120, at: 10, dur: 45 };
+  const headX = (s) => {
+    const m = [...s.matchAll(/<circle cx="([-\d.]+)" cy="[-\d.]+" r="([\d.]+)" fill="#E8B84B"/g)];
+    assert.ok(m.length >= 2, 'halo + head circles present');
+    return parseFloat(m[m.length - 1][1]); // last circle is the head core
+  };
+  const off = (s) => parseFloat((s.match(/stroke-dashoffset="([-\d.]+)"/) || [])[1]);
+  const opacities = (s) => [...s.matchAll(/opacity:([0-9.]+);">/g)].map((m) => parseFloat(m[1]));
+  assert.equal(M.threadPull(9, o), '', 'before at: nothing');
+  const mid = M.threadPull(30, o);
+  assert.ok(mid.includes('stroke-dasharray'), 'thread path present mid-window');
+  assert.ok(off(mid) > 0 && off(mid) < parseFloat((mid.match(/stroke-dasharray="([-\d.]+)"/) || [])[1]), 'thread partially drawn mid-window');
+  const ops = opacities(mid);
+  assert.equal(ops.length, 5, 'all five letters present mid-window');
+  // letters appear in order: earlier letters at least as opaque as later ones
+  for (let i = 0; i < ops.length - 1; i++) assert.ok(ops[i] >= ops[i + 1], 'letters appear left to right');
+  assert.ok(ops[0] > 0 && ops[ops.length - 1] < 1, 'head partway: first letter started, last not finished');
+  // head travels left to right and the thread completes by the window end
+  assert.ok(headX(M.threadPull(20, o)) < headX(M.threadPull(30, o)), 'head moves right with the frame');
+  assert.ok(headX(M.threadPull(30, o)) < headX(M.threadPull(54, o)), 'head keeps moving right');
+  const done = M.threadPull(55, o);
+  assert.ok(Math.abs(off(done)) < 0.01, 'thread fully drawn after the window');
+  assert.ok(opacities(done).every((v) => v === 1), 'all letters settled after the window');
+  assert.ok(M.threadPull(200, o).includes('opacity:1'), 'finished word holds past the window');
+  // mode 'out': full before the window, gone after, retracting inside
+  assert.ok(M.threadPull(9, { ...o, mode: 'out' }).includes('opacity:1'), 'out: full word before at');
+  assert.equal(M.threadPull(55, { ...o, mode: 'out' }), '', 'out: gone after the window');
+  assert.ok(headX(M.threadPull(20, { ...o, mode: 'out' })) > headX(M.threadPull(30, { ...o, mode: 'out' })), 'out: head retreats left');
+  // mode 'sustain': finished word at any frame, window ignored
+  assert.ok(M.threadPull(0, { ...o, mode: 'sustain' }).includes('opacity:1'), 'sustain: full word at frame 0');
+  assert.ok(Math.abs(off(M.threadPull(0, { ...o, mode: 'sustain' }))) < 0.01, 'sustain: thread fully drawn');
+  assert.equal(M.threadPull(10, o), M.threadPull(10, o), 'frame-pure');
+  assert.equal(M.threadPull(10, { text: '' }), '');
+  assert.ok(M.threadPull(35, { ...o, text: 'A<B' }).includes('&lt;'), 'glyphs escaped');
+});
+
 test('liquidMetal: canvas tag carries its params; draw is a safe no-op without a DOM', () => {
   const tag = M.liquidMetal(12, { w: 640, h: 360, palette: 'gold', seed: 3 });
   assert.ok(tag.startsWith('<canvas class="mp-liquid" width="640" height="360"'));

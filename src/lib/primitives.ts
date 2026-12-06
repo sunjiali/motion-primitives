@@ -178,6 +178,41 @@ interface LetterSquashOpts {
   amp?: number; wl?: number; speed?: number; axis?: 'x' | 'y';
   gap?: number;
 }
+// ThreadPullOpts: a thread that pulls through cursive letterforms —
+// one thread draws the word stroke by stroke, its glowing head
+// leading, the finished letters trailing behind it. The thread runs
+// a smoothed stitch line through the letters' centres, dipping below
+// the baseline between letters like a cursive under-stroke, and each
+// letter fades/scales in as the head passes it. `mode:'in'`
+// (default) pulls the thread in over [at, at + dur], eased on `fn`
+// (cubicOut default); `mode:'out'` retracts it (letters vanish in
+// reverse); `mode:'sustain'` holds the finished word permanently
+// (`at`/`dur` ignored). `flow` (default size×0.1) is the baseline
+// wave amplitude in px — the handwriting drift; `dip` (default
+// size×0.28) is how far the thread dips below the baseline between
+// letters; `gap` (default 0) is extra tracking in px between letters.
+// `thread` (default '#E8B84B', gold) is the thread colour,
+// `threadWidth` (default 3) its stroke width. `w`/`h` is the stage
+// the thread SVG covers (default 1280×720 — pass the demo card's
+// 560×260 there). The thread passes
+// through the letters' middles, not along their true glyph strokes —
+// the read is a stitch, not a handwriting trace. No script font is
+// vendored: `fontFamily` defaults to a cursive stack and falls back
+// to the platform default where no script face is installed.
+// Source: @sheikhsohel.in's "Thread Pulling Text Animation"
+// (a golden thread pulled to form 'elise' on a purple ground,
+// forward and reverse, https://www.instagram.com/reel/DXrOj7XCbGX/,
+// 2026-12-05 sweep). Distinct from `drawOn` (an arbitrary polyline
+// with no letterform path and no leading head) and from `textOnPath`
+// (letters statically placed on a path, no drawing). Frame-pure, no
+// hash; empty text returns ''.
+interface ThreadPullOpts extends EaseOpts {
+  text?: string; x?: number; y?: number; size?: number; color?: string;
+  fontFamily?: string; weight?: number;
+  thread?: string; threadWidth?: number;
+  mode?: 'in' | 'out' | 'sustain';
+  flow?: number; dip?: number; gap?: number; w?: number; h?: number;
+}
 interface PortalWipeOpts extends EaseOpts {
   html?: string; x?: number; y?: number; x2?: number; y2?: number;
   w?: number; h?: number; color?: string; echo?: number; hold?: number;
@@ -1994,6 +2029,134 @@ __root.Motion = (function () {
     return '<div style="position:absolute;left:' + (o.x == null ? 640 : o.x) + 'px;top:' + (o.y == null ? 360 : o.y) +
       'px;transform:translate(-50%,-50%);font-family:' + fontFamily + ';font-size:' + size +
       'px;font-weight:' + weight + ';color:' + color + ';letter-spacing:' + gap + 'px;white-space:nowrap;">' + spans + '</div>';
+  }
+
+  // threadPull(): a thread that pulls through cursive letterforms —
+  // one thread draws the word stroke by stroke, its glowing head
+  // leading, the finished letters trailing behind it. The thread
+  // runs a smoothed stitch line through the letters' centres,
+  // dipping below the baseline between letters like a cursive
+  // under-stroke, and each letter fades/scales in as the head passes
+  // it. The head's x is monotone (every control point's x increases),
+  // so letter reveal keys off head.x: letter i starts appearing once
+  // the head has passed its left edge and settles over ~0.9 advances
+  // of head travel. The thread is drawn under the letters, the head
+  // (a glowing bead) on top, so the stitch shows in the gaps and
+  // dips while the letters sit on it. Source: @sheikhsohel.in's
+  // "Thread Pulling Text Animation" (golden thread forming 'elise'
+  // on a purple ground, forward and reverse,
+  // https://www.instagram.com/reel/DXrOj7XCbGX/, 2026-12-05 sweep).
+  // Distinct from `drawOn` (an arbitrary polyline, no letterform
+  // path, no leading head) and from `textOnPath` (letters statically
+  // placed on a path, no drawing). Frame-pure, no hash; empty text
+  // returns ''.
+  function threadPull(frame: number, o: ThreadPullOpts): string {
+    o = o || ({} as ThreadPullOpts);
+    const text = String(o.text || '');
+    if (!text) return '';
+    const mode = o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+    const easeFn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    let p: number;
+    if (mode === 'sustain') {
+      p = 1;
+    } else if (mode === 'in') {
+      if (frame < at) return '';
+      if (frame >= at + dur) p = 1; else p = easeFn(clamp01((frame - at) / dur));
+    } else {
+      if (frame < at) p = 1;
+      else if (frame >= at + dur) return '';
+      else p = 1 - easeFn(clamp01((frame - at) / dur));
+    }
+    const size = o.size == null ? 64 : o.size;
+    const weight = o.weight == null ? 500 : o.weight;
+    const color = o.color || '#FBF6EC';
+    const fontFamily = o.fontFamily || "'Segoe Script', 'Brush Script MT', 'Snell Roundhand', 'URW Chancery L', cursive";
+    const thread = o.thread || '#E8B84B';
+    const threadWidth = o.threadWidth == null ? 3 : Math.max(0.5, o.threadWidth);
+    const flow = o.flow == null ? size * 0.1 : o.flow;
+    const dip = o.dip == null ? size * 0.28 : o.dip;
+    const gap = o.gap == null ? 0 : o.gap;
+    const cx0 = o.x == null ? 640 : o.x, cy0 = o.y == null ? 360 : o.y;
+    const stageW = o.w == null ? 1280 : o.w, stageH = o.h == null ? 720 : o.h;
+    const adv = size * 0.55 + gap;
+    const n = text.length;
+    const totalW = n * adv;
+    // Letter centres along a gently waving baseline.
+    const cxs: number[] = [], cys: number[] = [];
+    for (let i = 0; i < n; i++) {
+      cxs.push(cx0 - totalW / 2 + (i + 0.5) * adv);
+      cys.push(cy0 + flow * Math.sin(i * 0.85));
+    }
+    // Thread control points: enter left of the first letter, through
+    // every letter's centre, dipping below the baseline between
+    // letters, exit right of the last letter.
+    const raw: [number, number][] = [[cxs[0] - adv * 1.2, cys[0]]];
+    for (let i = 0; i < n; i++) {
+      raw.push([cxs[i], cys[i]]);
+      if (i < n - 1) raw.push([(cxs[i] + cxs[i + 1]) / 2, cy0 + dip]);
+    }
+    raw.push([cxs[n - 1] + adv * 1.2, cys[n - 1]]);
+    // Smooth the polyline (midpoint quadratics, the textOnPath
+    // smoother), then walk it by arc length.
+    const sm: [number, number][] = [[raw[0][0], raw[0][1]]];
+    for (let i = 1; i < raw.length - 1; i++) {
+      const mx = (raw[i][0] + raw[i + 1][0]) / 2, my = (raw[i][1] + raw[i + 1][1]) / 2;
+      const sx = sm[sm.length - 1][0], sy = sm[sm.length - 1][1]; // segment start, fixed for all 8 steps
+      for (let s = 1; s <= 8; s++) {
+        const t = s / 8, u = 1 - t;
+        sm.push([u * u * sx + 2 * u * t * raw[i][0] + t * t * mx,
+                 u * u * sy + 2 * u * t * raw[i][1] + t * t * my]);
+      }
+    }
+    sm.push([raw[raw.length - 1][0], raw[raw.length - 1][1]]);
+    const cum: number[] = [0];
+    for (let i = 1; i < sm.length; i++) cum.push(cum[i - 1] + Math.hypot(sm[i][0] - sm[i - 1][0], sm[i][1] - sm[i - 1][1]));
+    const total = cum[cum.length - 1] || 1;
+    const atD = (d: number): [number, number] => {
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi - 1) { const mid = (lo + hi) >> 1; if (cum[mid] <= d) lo = mid; else hi = mid; }
+      const segLen = cum[hi] - cum[lo] || 1, f = (d - cum[lo]) / segLen;
+      return [sm[lo][0] + (sm[hi][0] - sm[lo][0]) * f, sm[lo][1] + (sm[hi][1] - sm[lo][1]) * f];
+    };
+    const drawn = p * total;
+    const [hx, hy] = atD(drawn);
+    // Thread: one SVG path, revealed by stroke-dashoffset.
+    // pathLength normalises the dash to the path's true length, so
+    // the toFixed(1) rounding of `d` can never leave a sliver of
+    // thread showing at the far end once the dash is retracted
+    // (caught on the frame-149 still: a 2px gold speck at the title's
+    // end point when the dash was px-based).
+    let dAttr = 'M ' + sm[0][0].toFixed(1) + ' ' + sm[0][1].toFixed(1);
+    for (let i = 1; i < sm.length; i++) dAttr += ' L ' + sm[i][0].toFixed(1) + ' ' + sm[i][1].toFixed(1);
+    const threadSvg = '<div style="position:absolute;inset:0;pointer-events:none;"><svg width="' + stageW + '" height="' + stageH + '">' +
+      '<path d="' + dAttr + '" fill="none" stroke="' + thread + '" stroke-width="' + threadWidth +
+      '" stroke-linecap="round" stroke-linejoin="round" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="' + (1000 * (1 - p)).toFixed(1) + '"/></svg></div>';
+    // Letters: each appears as the head passes its left edge, rising
+    // a little and scaling 0.8 → 1, tilted with the local wave slope.
+    const esc = (ch: string): string => (ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch);
+    let spans = '';
+    for (let i = 0; i < n; i++) {
+      const r = easeFn(clamp01((hx - (cxs[i] - adv * 0.35)) / (adv * 0.9)));
+      if (r <= 0) continue;
+      const prev = cys[Math.max(0, i - 1)], next = cys[Math.min(n - 1, i + 1)];
+      const span = (next - prev) / (2 * adv);
+      const ang = Math.max(-15, Math.min(15, Math.atan(span) * 180 / Math.PI));
+      const sc = 0.8 + 0.2 * r;
+      spans += '<span style="position:absolute;left:0;top:0;transform:translate(' + cxs[i].toFixed(1) + 'px,' +
+        (cys[i] - (1 - r) * 8).toFixed(1) + 'px) rotate(' + ang.toFixed(1) + 'deg) translate(-50%,-50%) scale(' +
+        sc.toFixed(3) + ');opacity:' + r.toFixed(3) + ';">' + esc(text.charAt(i)) + '</span>';
+    }
+    const letters = '<div style="position:absolute;left:0;top:0;font-family:' + fontFamily + ';font-size:' + size +
+      'px;font-weight:' + weight + ';color:' + color + ';white-space:nowrap;">' + spans + '</div>';
+    // Head: a glowing bead at the leading point (halo + core).
+    const hr = threadWidth * 2.2;
+    const head = '<div style="position:absolute;inset:0;pointer-events:none;"><svg width="' + stageW + '" height="' + stageH + '">' +
+      '<circle cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1) + '" r="' + (hr * 2.2).toFixed(1) +
+      '" fill="' + thread + '" opacity="0.25"/>' +
+      '<circle cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1) + '" r="' + hr.toFixed(1) +
+      '" fill="' + thread + '"/></svg></div>';
+    return threadSvg + letters + head;
   }
 
   // portalWipe(): a circular portal transition — a flat disc blooms
@@ -5432,7 +5595,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

@@ -6,6 +6,52 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Text (v0.94)
+- `threadPull` — a thread that pulls through cursive letterforms: a
+  single thread draws the word stroke by stroke, its glowing head
+  leading, the finished letters trailing behind it — playable
+  forward and in reverse. The thread runs a smoothed stitch line
+  (midpoint-quadratics, the `textOnPath` smoother) through the
+  letters' centres, dipping below the baseline between letters like
+  a cursive under-stroke, and each letter fades/scales in (0.8 → 1,
+  rising 8px) as the head passes its left edge, tilted with the
+  local wave slope (the head's x is monotone, so reveal keys off
+  head.x). `mode:'in'` (default) pulls the thread in over the
+  window, eased on `fn` (cubicOut default); `mode:'out'` retracts
+  it, letters vanishing in reverse; `mode:'sustain'` holds the
+  finished word permanently (`at`/`dur` ignored). `flow` (default
+  size×0.1) is the baseline wave amplitude in px, `dip` (default
+  size×0.28) how far the thread dips below the baseline between
+  letters, `gap` (default 0) extra tracking in px. `thread`
+  (default '#E8B84B', gold) is the thread colour, `threadWidth`
+  (default 3) its stroke width; `w`/`h` is the stage the thread SVG
+  covers (default 1280×720 — pass the demo card's 560×260 there).
+  The thread passes through the letters' middles, not along their
+  true glyph strokes — the read is a stitch, not a handwriting
+  trace. No script font is vendored: `fontFamily` defaults to a
+  cursive stack and falls back to the platform default where no
+  script face is installed (this VM has none, so the stills render
+  in a serif fallback — the mechanism, not the face, is what's
+  verified). The thread is drawn under the letters, the head bead
+  (halo + core) on top, so the stitch shows in the gaps and dips
+  while the letters sit on it. The dash rides
+  `pathLength="1000"`, so the reveal is an exact fraction of the
+  true path length — a px-based dash left a 2px gold speck at the
+  title's end point on the frame-149 still (the toFixed(1) rounding
+  of the path), caught and fixed this round. Source:
+  @sheikhsohel.in's "Thread Pulling Text Animation"
+  (https://www.instagram.com/reel/DXrOj7XCbGX/ — a golden thread
+  pulled to form 'elise' on a purple ground, forward and reverse).
+  Distinct from `drawOn` (an arbitrary polyline with no letterform
+  path and no leading head) and from `textOnPath` (letters
+  statically placed on a path, no drawing). Demo card (hero 'elise'
+  pulling in + sub-line on a later window) + `thread-pull`
+  composition (150 f, purple ground #4A2B6B, gold thread, cream
+  letters: 'elise' pulls in 10–55, sub-line 60–100, title retracts
+  110–150) + Prompt Gallery entry. With this, the remaining backlog
+  is `particleAssemble` (2026-12-05 sweep) / `borderBeam`
+  (2026-12-06 sweep).
+
 ### Text (v0.93)
 - `letterSquash` — per-letter squash & stretch wave over a typeset
   string: each glyph scales x/y in opposition as a travelling wave
@@ -2401,3 +2447,24 @@ from the top, one per round, after `letterSquash` ships.
   (ambient dots that never converge) and from `burst` (particles
   fly outward, never assemble). Demo card + `particle-assemble`
   composition + Prompt Gallery entry.
+
+## Backlog — 2026-12-06 sweep (GSAP tips / easing curves / Lottie / kinetic typography + UI micro-interaction / AE transitions / logo reveal / text reveal)
+
+Filed from tonight's rotated social.search (2 calls, 11 full entries
+read); sources and dedup notes in research/x-motion-sweep-log.md. Take
+from the top, one per round, after `particleAssemble` ships.
+
+- `borderBeam` — a luminous gradient segment travelling around a
+  rounded-rect border, with a fading trail and a soft outer glow —
+  the "thinking" / premium-button look: the beam orbits the
+  perimeter forever at a steady angular speed, so a button or input
+  pill always looks alive without any state change. Source:
+  @aicoffeechat's Threads post
+  (https://www.threads.com/@aicoffeechat/post/Dac2Rz9ilFx — a
+  "Thinking..." input pill wearing a continuously shifting
+  multicolor gradient border, plus a hover glow on a Subscribe
+  button; the filed form is the travelling-beam version of that
+  look, the Magic UI BorderBeam mechanism). Distinct from
+  `marchingAnts` (discrete dashes marching, no glow, no gradient)
+  and from `hueCycle` (hue-rotates the content, not a border beam).
+  Demo card + `border-beam` composition + Prompt Gallery entry.

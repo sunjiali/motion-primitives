@@ -1161,6 +1161,16 @@
           M.letterSquash(lf, { text: 'every letter flexes', x: 280, y: 205, size: 20, weight: 500, color: '#FBF6EC', amp: 0.2, wl: 6, speed: 0.1, gap: 2 });
       },
     },
+    {
+      name: 'threadPull', desc: 'A thread pulls through cursive letterforms — one thread draws the word stroke by stroke, its glowing head leading, the finished letters trailing behind it; playable forward and in reverse. `mode` picks the direction, `flow` the baseline wave, `dip` how far the thread dips between letters.',
+      code: 'M.threadPull(frame, { mode, flow, dip })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        return '<div style="position:absolute;inset:0;background:#4A2B6B;"></div>' +
+          M.threadPull(lf, { text: 'elise', x: 280, y: 120, size: 54, weight: 500, color: '#FBF6EC', thread: '#E8B84B', at: 0, dur: 75, w: 560, h: 260 }) +
+          M.threadPull(lf, { text: 'thread & ink', x: 280, y: 205, size: 20, weight: 500, color: '#FBF6EC', thread: '#E8B84B', at: 70, dur: 60, w: 560, h: 260 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

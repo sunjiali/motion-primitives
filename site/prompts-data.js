@@ -699,4 +699,15 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.93.0 发布（letterSquash 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧：Q 拉长（墨顶 y 246）、A 压扁（墨顶 y 332）、U 与两端 S 静止（墨顶 y 291）；13 帧：行波右移一格——U 拉长（墨顶 y 248）、A 回到静止（墨顶 y 291）、S 压扁（墨顶 y 332）、Q 回到静止；26 帧：A 拉长（高 117）——逐列墨顶剖面证实行波在走，三档墨顶 247 / 291 / 332 对应拉长 / 静止 / 压扁）通过；成片 mp4 抽帧（0 / 13 帧）与静帧像素比对均值通道差 1.81 与 1.82（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 17.7 秒。渲染门说明：沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过。研发手记：本轮静帧门抓到一个真问题——首版 hero 在 amp 0.35 下压扁的 A（sx≈1.54）撞上两侧邻居，补了 `gap` 参数（letter-spacing，≈字号×0.12）后字母不再重叠；量测教训：80px 等宽分带与字母实际位置错位（Q 字宽超预期、墨迹跨带），首版分带高度读数把 Q 的墨顶算到 S 头上，改逐列墨顶剖面后三档读数才干净。',
   },
+  {
+    id: 'thread-pull',
+    title: 'Thread Pull — A Thread Pulls the Word',
+    blurb: 'One golden thread stitches the word into being — its glowing head leads, the finished letters trail behind it — then the title retracts at the close.',
+    video: 'videos/thread-pull.mp4',
+    tags: ['text', 'kinetic type', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.94',
+    prompt:
+`用 motion-primitives 做一条 5 秒的金线穿字展示片，composition 名 thread-pull，核心只用一个新原语 M.threadPull。\n\n规格：1280×720，30fps，150 帧，无声，全程硬切。紫底 #4A2B6B、奶油字 #FBF6EC、金线 #E8B84B；画面上方一行小字「threadPull」（40px，500 字重，奶油色，中心 640,150），110–150 帧以 'out' 模式收线退场——字母按反序逐个消失、线头向左退回起点；中央一个大字「elise」（150px，500 字重，奶油色，中心 640,340），10–55 帧以 'in' 模式由金线逐字穿出——线头在前、字母跟在后面逐个淡入；下方一行奶油小字「a thread pulls the word」（40px，500 字重，中心 640,520），60–100 帧以 'in' 模式穿入；左下角一行等宽小字「M.threadPull(frame, { mode: 'in' })」（22px，奶油 55% 透明）全程静止。\n\n纪律：线是穿过字母中部的缝合线、不是沿字形笔画的描摹——字母在中线上下起伏（flow 波幅）、线在字母之间向下 dip 成针脚，字母只在头经过左缘后才淡入（0.8→1  scale、上浮 8px）；'out' 模式是 'in' 的精确反向（先满后收），不要另写退场；三段的 at / dur / mode 各不相同（10/45/in、60/40/in、110/40/out），不要统一；本机无手写体字体时字母以系统回退衬线渲染——机制（线穿字、头领先、字母跟随）不变，不要为字体另换字号；除标题、两个字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。\n`,
+    notes: '回填条目：成片随 v0.94.0 发布（threadPull 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（30 帧：hero「elise」e/l/i/s 已稳、末尾 e 透明度 0.812（node 实测）、线头在 x 774 处正穿末尾 e、针脚 dip 可见 / 80 帧：hero 完成、副行穿到一半（「a thread pulls the wo」，线头在 o 上）/ 130 帧：标题收线中、只剩 t、线头向左退 / 149 帧：标题消失、只剩线头停在起点 x 508–520）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.77 与 1.84（H.264 压缩噪声级；超 100 差值像素 2 与 7 个、为金色线头边缘的压缩振铃），ffprobe 150 帧 = durationInFrames，整片渲染 10.9 秒。渲染门说明：沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：92 卡、threadPull 卡 demo-91、DOM 探针证实循环在走（滚入视口 2 秒后 dashoffset 0.0→216.0）、两次 stage 截图均值通道差 1.44、1369 变化像素、0 控制台报错。研发手记：本轮静帧门抓到一个真问题——线头 dash 初版用 px 单位，d 的 toFixed(1) 舍入让路径真长比 dash 长一点、149 帧标题尾点剩一个 2px 金色残点，改 `pathLength="1000"`（dash 按真实路径长度归一化）后重渲 149 帧、残点消失（金色只剩线头 x 508–520）。',
+  },
 ];
