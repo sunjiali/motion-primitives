@@ -6,6 +6,48 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Text (v0.95)
+- `particleAssemble` — a particle swarm that condenses into a word:
+  hundreds of hash-seeded particles flow in from a polar scatter
+  around the text centre and land dot by dot into the target
+  silhouette (a text mask), each riding an eased path on its own
+  hash-staggered window inside [at, at + dur], so the logo condenses
+  out of a swarm instead of fading in. Two layers crossfade at the
+  landing: the flying layer is unclipped, so the swarm is visible
+  mid-flight, and fades out over the last quarter of each particle's
+  flight, while the settled layer — the same circles at their slots,
+  clipped by the text mask (the dotText pattern) — fades in, so only
+  slots inside the letterforms ever show and the word materialises
+  dot by dot. `mode:'in'` (default) assembles over the window
+  (default dur 45), eased on `fn` (cubicOut default); `mode:'out'`
+  disperses a standing swarm back to scatter; `mode:'sustain'` holds
+  the assembled word permanently (`at`/`dur` ignored). `n` (default
+  300) caps the particle count; `seed` (default 1) lays out the
+  scatter and the slot jitter; `shape` (default 'dot') picks the
+  particle ('dot' | 'square' | 'diamond'); `spread` (default
+  min(w,h)/2) is the scatter radius; `fly` (default dur×0.55) is
+  each particle's flight length in frames; `colors` is a
+  per-particle palette cycling by index (`color` is the
+  single-colour default). The settled layer's mask id is folded
+  from everything the mask depends on, so two assembles never share
+  a mask. Fixed during verification: square/diamond particles at
+  the dot radius tiled the plane (full side 2r) and the sub-line
+  read as solid gold text — squares and diamonds now render at
+  0.75r so the grid gaps stay visible; and the small title at n 90
+  had only 2 rows of dots and read as a barcode — n raised to 220
+  (4 rows) so it reads as a halftone word. Source: the Blender logo
+  reveal (https://www.instagram.com/reel/DLzquOwKMBE/ — thousands
+  of small objects in four material passes flowing and assembling
+  to form a stylised dark logo shape). Distinct from `assembleText`
+  (whole letters fly in, no particle swarm), from `particleField`
+  (ambient dots that never converge) and from `burst` (particles
+  fly outward, never assemble). Demo card (hero 'SWARM' assembling
+  in + square-particle sub-line on a later window) +
+  `particle-assemble` composition (150 f, dark ground #141118,
+  four-colour particles: 'ASSEMBLE' assembles 10–70, sub-line
+  70–110, title disperses 110–150) + Prompt Gallery entry. With
+  this, the remaining backlog is `borderBeam` (2026-12-06 sweep).
+
 ### Text (v0.94)
 - `threadPull` — a thread that pulls through cursive letterforms: a
   single thread draws the word stroke by stroke, its glowing head
@@ -49,8 +91,7 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
   composition (150 f, purple ground #4A2B6B, gold thread, cream
   letters: 'elise' pulls in 10–55, sub-line 60–100, title retracts
   110–150) + Prompt Gallery entry. With this, the remaining backlog
-  is `particleAssemble` (2026-12-05 sweep) / `borderBeam`
-  (2026-12-06 sweep).
+  is `borderBeam` (2026-12-06 sweep).
 
 ### Text (v0.93)
 - `letterSquash` — per-letter squash & stretch wave over a typeset

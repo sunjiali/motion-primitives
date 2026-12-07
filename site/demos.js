@@ -1171,6 +1171,16 @@
           M.threadPull(lf, { text: 'thread & ink', x: 280, y: 205, size: 20, weight: 500, color: '#FBF6EC', thread: '#E8B84B', at: 70, dur: 60, w: 560, h: 260 });
       },
     },
+    {
+      name: 'particleAssemble', desc: 'A particle swarm condenses into a word — hundreds of hash-seeded particles flow in from a polar scatter and land dot by dot into the letterforms, so the logo condenses out of a swarm instead of fading in; playable in reverse. `n` caps the swarm, `shape` picks dot / square / diamond, `spread` the scatter radius.',
+      code: 'M.particleAssemble(frame, { n, shape, spread })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' +
+          M.particleAssemble(lf, { text: 'SWARM', x: 280, y: 120, size: 54, weight: 800, colors: ['#F2EDE4', '#E8B84B', '#3FB6FF', '#FF8A7A'], at: 0, dur: 75, n: 150, w: 560, h: 260 }) +
+          M.particleAssemble(lf, { text: 'a swarm becomes a word', x: 280, y: 205, size: 20, weight: 500, color: '#E8B84B', shape: 'square', at: 70, dur: 60, n: 90, w: 560, h: 260 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

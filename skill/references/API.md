@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (124 functions)
+# motion-primitives API — the full catalog (125 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -405,6 +405,14 @@ M.threadPull(frame: number, o: { text?: string; x?: number; y?: number; size?: n
 ```
 
 A thread that pulls through cursive letterforms: one thread draws the word stroke by stroke, its glowing head leading, the finished letters trailing behind it — playable forward and in reverse. The thread runs a smoothed stitch line through the letters' centres, dipping below the baseline between letters like a cursive under-stroke; each letter fades/scales in as the head passes it. `mode:'in'` (default) pulls the thread in over [at, at + dur] (default dur 45), eased on `fn` (cubicOut default); `mode:'out'` retracts it (letters vanish in reverse); `mode:'sustain'` holds the finished word permanently (`at`/`dur` ignored). `flow` (default size×0.1) is the baseline wave amplitude in px; `dip` (default size×0.28) how far the thread dips below the baseline between letters; `gap` (default 0) extra tracking in px; `thread` (default '#E8B84B') the thread colour, `threadWidth` (default 3) its stroke width; `w`/`h` is the stage the thread SVG covers (default 1280×720 — pass the demo card's 560×260 there). The thread passes through the letters' middles, not along their true glyph strokes — the read is a stitch, not a handwriting trace. No script font is vendored: `fontFamily` defaults to a cursive stack and falls back to the platform default where no script face is installed. Before `at` an 'in' threadPull is ''; after `at + dur` it settles to the full word with the thread drawn and the head parked at the end. Returns a thread SVG + letter spans + head overlay ('' for empty text).
+
+### `particleAssemble`
+
+```ts
+M.particleAssemble(frame: number, o: { text?: string; x?: number; y?: number; size?: number; color?: string; colors?: string[]; fontFamily?: string; weight?: number; letterSpacing?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; n?: number; seed?: number; shape?: 'dot' | 'square' | 'diamond'; dot?: number; spread?: number; fly?: number; w?: number; h?: number }): string
+```
+
+A particle swarm that condenses into a word: hash-seeded particles flow in from a polar scatter around the text centre and assemble into the target silhouette (a text mask), each riding an eased path on its own hash-staggered window inside [at, at + dur]. `mode:'in'` (default) assembles over the window (default dur 45), eased on `fn` (cubicOut default); `mode:'out'` disperses a standing swarm back to scatter; `mode:'sustain'` holds the assembled word permanently (`at`/`dur` ignored). `n` (default 300) caps the particle count; `seed` (default 1) lays out the scatter and the slot jitter; `shape` (default 'dot') picks the particle ('dot' | 'square' | 'diamond'); `spread` (default min(w,h)/2) is the scatter radius; `fly` (default dur×0.55) is each particle's flight length in frames; `colors` is a per-particle palette cycling by index (`color` is the single-colour default). The settled layer is a dot field clipped by the text mask (the dotText pattern), so only slots inside the letterforms ever show; the flying layer is unclipped and crossfades out as each particle lands. Distinct from `assembleText` (whole letters fly in, no particle swarm), from `particleField` (ambient dots that never converge) and from `burst` (particles fly outward, never assemble). Before `at` an 'in' particleAssemble is ''; after `at + dur` it settles to the full assembled word. Returns an SVG string ('' for empty text).
 
 ### `dotText`
 

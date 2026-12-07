@@ -2,6 +2,77 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.95.0] — 2026-12-07
+
+### Added — `particleAssemble` primitive + `particle-assemble` composition
+
+- **`particleAssemble(frame, { text, x?, y?, size?, color?, colors?, fontFamily?, weight?, letterSpacing?, mode?, at?, dur?, fn?, n?, seed?, shape?, dot?, spread?, fly?, w?, h? })`** —
+  a particle swarm that condenses into a word: hash-seeded particles
+  flow in from a polar scatter around the text centre and land dot by
+  dot into the target silhouette (a text mask), each riding an eased
+  path on its own hash-staggered window inside [at, at + dur], so the
+  logo condenses out of a swarm instead of fading in. Two layers
+  crossfade at the landing: the flying layer is unclipped, so the
+  swarm is visible mid-flight, and fades out over the last quarter of
+  each particle's flight, while the settled layer — the same circles
+  at their slots, clipped by the text mask (the dotText pattern) —
+  fades in, so only slots inside the letterforms ever show and the
+  word materialises dot by dot. `mode:'in'` (default) assembles over
+  the window (default dur 45), eased on `fn` (cubicOut default);
+  `mode:'out'` disperses a standing swarm back to scatter;
+  `mode:'sustain'` holds the assembled word permanently (at/dur
+  ignored). `n` (default 300) caps the particle count; `seed`
+  (default 1) lays out the scatter and the slot jitter; `shape`
+  (default 'dot') picks the particle ('dot' | 'square' | 'diamond');
+  `spread` (default min(w,h)/2) is the scatter radius around the
+  text centre; `fly` (default dur×0.55) is each particle's flight
+  length in frames, its start staggered by hash across the window;
+  `colors` is a per-particle palette cycling by index (`color` is
+  the single-colour default). The settled layer's mask id is folded
+  from everything the mask depends on (the dotText discipline), so
+  two assembles never share a mask. Source: the Blender logo reveal
+  (https://www.instagram.com/reel/DLzquOwKMBE/ — thousands of small
+  objects in four material passes flowing and assembling to form a
+  stylised dark logo shape). Distinct from `assembleText` (whole
+  letters fly in, no particle swarm), from `particleField` (ambient
+  dots that never converge) and from `burst` (particles fly outward,
+  never assemble). Node-asserted: before `at` an 'in' assemble is
+  '', mid-window both layers are alive and the flying particles'
+  mean distance from the text centre shrinks with the frame, after
+  the window the flying layer is empty and every settled particle is
+  at opacity 1; 'out' is the exact reverse and its settled layer
+  thins as it disperses; 'sustain' ignores the window; mask ids
+  differ by seed; frame-pure. Stills verification (composition
+  frames): frame 12 — scatter just starting, a few particles fading
+  in; frame 30 — the swarm converging, 'ASSEMBLE' emerging; frame
+  55 — the hero readable mid-assembly; frame 80 — hero complete,
+  the square-particle sub-line flying in, the title a proper dot
+  field; frame 130 — the title dispersing as white dots, hero done,
+  sub-line settled; frame 149 — hero done, sub-line settled in
+  squares, the title dispersed to two 3%–7% opacity stragglers.
+  Fixed during verification: square/diamond particles at the dot
+  radius tiled the plane (full side 2r) and the sub-line read as
+  solid gold text — squares and diamonds now render at 0.75r so the
+  grid gaps stay visible; and the small title at n 90 had only 2
+  rows of dots and read as a barcode — n raised to 220 (4 rows) so
+  it reads as a halftone word.
+- Demo card (hero 'SWARM' assembling in + square-particle sub-line
+  on a later window) + `particle-assemble` composition (150 f, dark
+  ground #141118, four-colour particles: 'ASSEMBLE' assembles
+  10–70, sub-line 70–110, title disperses 110–150) + Prompt Gallery
+  entry.
+- X sweep (2026-12-07, rotated queries: motion graphics techniques /
+  animation breakdown / spring physics UI animation / Remotion
+  transitions + isometric animation / text reveal / logo reveal /
+  easing curves): 0 new candidates — @charles.unemployed's "20
+  Motion Design Effects" list dedupes one-to-one against shipped
+  work (its "Light sweep" is exactly `shine`); @ginyboi's top-5
+  transitions and @sonduckfilm's top-5 Cine Techniques are the same
+  reels already deduped 2026-11-08; Kenson's smears, the CapCut/VN
+  text reveals, the easing-race explainers and the isometric entries
+  all dedupe against shipped primitives or composition recipes.
+  Sweep log: research/x-motion-sweep-log.md.
+
 ## [0.94.0] — 2026-12-06
 
 ### Added — `threadPull` primitive + `thread-pull` composition

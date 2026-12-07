@@ -213,6 +213,41 @@ interface ThreadPullOpts extends EaseOpts {
   mode?: 'in' | 'out' | 'sustain';
   flow?: number; dip?: number; gap?: number; w?: number; h?: number;
 }
+// ParticleAssembleOpts: a particle swarm that condenses into a
+// shape — thousands of small objects (cubes, beads, spheres, pearls)
+// flow in from scattered hash-seeded start positions and assemble
+// into a target silhouette (a text mask), each particle riding an
+// eased path with a hash stagger, so the logo condenses out of a
+// swarm instead of fading in. `mode:'in'` (default) assembles over
+// [at, at + dur], eased on `fn` (cubicOut default); `mode:'out'`
+// disperses a standing swarm back to scatter; `mode:'sustain'`
+// holds the assembled word permanently (`at`/`dur` ignored).
+// `n` (default 300) caps the particle count; `seed` (default 1)
+// lays out the scatter and the slot jitter; `shape` (default
+// 'dot') picks the particle ('dot' | 'square' | 'diamond');
+// `spread` (default min(w,h)/2) is the scatter radius around the
+// text centre; `fly` (default dur×0.55) is each particle's flight
+// length in frames, its start staggered by hash across the window;
+// `colors` is a per-particle palette cycling by index (`color` is
+// the single-colour default). The settled layer is a dot field
+// clipped by the text mask (the dotText pattern), so only slots
+// inside the letterforms ever show; the flying layer is unclipped
+// and crossfades out as each particle lands. Source: the Blender
+// logo reveal (thousands of small objects in four material passes
+// flowing and assembling to form a stylised dark logo shape,
+// https://www.instagram.com/reel/DLzquOwKMBE/, 2026-12-05 sweep).
+// Distinct from `assembleText` (whole letters fly in, no particle
+// swarm), from `particleField` (ambient dots that never converge)
+// and from `burst` (particles fly outward, never assemble).
+// Frame-pure, hash only; empty text returns ''.
+interface ParticleAssembleOpts extends EaseOpts {
+  text?: string; x?: number; y?: number; size?: number; color?: string;
+  colors?: string[]; fontFamily?: string; weight?: number;
+  letterSpacing?: number;
+  mode?: 'in' | 'out' | 'sustain';
+  n?: number; seed?: number; shape?: 'dot' | 'square' | 'diamond';
+  dot?: number; spread?: number; fly?: number; w?: number; h?: number;
+}
 interface PortalWipeOpts extends EaseOpts {
   html?: string; x?: number; y?: number; x2?: number; y2?: number;
   w?: number; h?: number; color?: string; echo?: number; hold?: number;
@@ -2157,6 +2192,128 @@ __root.Motion = (function () {
       '<circle cx="' + hx.toFixed(1) + '" cy="' + hy.toFixed(1) + '" r="' + hr.toFixed(1) +
       '" fill="' + thread + '"/></svg></div>';
     return threadSvg + letters + head;
+  }
+
+  // particleAssemble(): a particle swarm that condenses into a
+  // word. Each particle has a hash-seeded start on a polar scatter
+  // around the text centre and a slot on a jittered grid over the
+  // text's bounding box; it flies start → slot on its own hash-
+  // staggered window inside [at, at + dur], eased on `fn`. Two
+  // layers crossfade at the landing: the flying layer (unclipped,
+  // so the swarm is visible mid-flight) fades out over the last
+  // quarter of the flight, while the settled layer — the same
+  // circles at their slots, clipped by the text mask (the dotText
+  // pattern) — fades in, so only slots inside the letterforms ever
+  // show and the word materialises dot by dot out of the swarm.
+  // 'out' is the exact mirror (the word stands, then disperses);
+  // 'sustain' holds the assembled word permanently. The settled
+  // layer's mask id is folded from everything the mask depends on
+  // (the dotText discipline), so two assembles never share a mask.
+  // Frame-pure, hash only; empty text returns ''.
+  function particleAssemble(frame: number, o: ParticleAssembleOpts): string {
+    o = o || ({} as ParticleAssembleOpts);
+    const text = String(o.text || '');
+    if (!text) return '';
+    const mode = o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+    const easeFn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    if (mode === 'in' && frame < at) return '';
+    if (mode === 'out' && frame >= at + dur) return '';
+    const w = o.w == null ? 1280 : o.w, h = o.h == null ? 720 : o.h;
+    const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? h / 2 : o.y;
+    const size = o.size == null ? 120 : o.size;
+    const weight = o.weight == null ? 800 : o.weight;
+    const fontFamily = o.fontFamily || 'system-ui';
+    const letterSpacing = o.letterSpacing || 0;
+    const seed = o.seed == null ? 1 : o.seed;
+    const shape = o.shape === 'square' ? 'square' : o.shape === 'diamond' ? 'diamond' : 'dot';
+    const palette = o.colors && o.colors.length ? o.colors : [o.color || '#FF6B81'];
+    const spread = o.spread == null ? Math.min(w, h) * 0.5 : o.spread;
+    const fly = Math.max(1, Math.min(dur, o.fly == null ? dur * 0.55 : o.fly));
+    // Slot grid over the text's bounding box (monospace advance,
+    // the assembleText/dotText convention).
+    const adv = size * 0.62 + letterSpacing;
+    const boxW = text.length * adv, boxH = size;
+    const n = Math.max(1, Math.round(o.n == null ? 300 : o.n));
+    const spacing = Math.max(6, Math.min(40, Math.sqrt(boxW * boxH / n)));
+    const dotFrac = Math.min(1, Math.max(0.05, o.dot == null ? 0.42 : o.dot));
+    const r = spacing * dotFrac;
+    const cols = Math.max(1, Math.floor(boxW / spacing)), rows = Math.max(1, Math.floor(boxH / spacing));
+    const x0 = cx - boxW / 2, y0 = cy - boxH / 2;
+    const slots: [number, number][] = [];
+    for (let j = 0; j < rows && slots.length < n; j++) {
+      for (let i = 0; i < cols && slots.length < n; i++) {
+        const k = slots.length;
+        const jx = (hash(seed * 331 + k * 17.3) - 0.5) * spacing * 0.6;
+        const jy = (hash(seed * 557 + k * 29.1) - 0.5) * spacing * 0.6;
+        slots.push([x0 + (i + 0.5) * spacing + jx, y0 + (j + 0.5) * spacing + jy]);
+      }
+    }
+    const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // Mask id: deterministic from everything the mask depends on.
+    const key = text + '|' + size + '|' + weight + '|' + fontFamily + '|' +
+      letterSpacing + '|' + cx + '|' + cy + '|' + w + '|' + h;
+    let folded = seed;
+    for (let k = 0; k < key.length; k++) folded = (folded * 31 + key.charCodeAt(k)) >>> 0;
+    const mid = 'pam' + Math.floor(hash(folded) * 1e9).toString(36);
+    const smooth = (a: number, b: number, v: number): number => {
+      const t = clamp01((v - a) / (b - a));
+      return t * t * (3 - 2 * t);
+    };
+    const shapeEl = (px: number, py: number, rr: number, fill: string, op: number): string => {
+      const opS = op.toFixed(3);
+      // Squares/diamonds tile the plane at the dot radius (their
+      // full side is 2r), so they read as solid letters, not a dot
+      // field — shrink them to 0.75r so the grid gaps stay visible
+      // (caught on the composition stills: the square sub-line
+      // rendered as solid gold text at the dot radius).
+      const sr = shape === 'dot' ? rr : rr * 0.75;
+      if (shape === 'square') {
+        return '<rect x="' + (px - sr).toFixed(1) + '" y="' + (py - sr).toFixed(1) + '" width="' + (sr * 2).toFixed(1) +
+          '" height="' + (sr * 2).toFixed(1) + '" fill="' + fill + '" opacity="' + opS + '"/>';
+      }
+      if (shape === 'diamond') {
+        return '<rect x="' + (px - sr).toFixed(1) + '" y="' + (py - sr).toFixed(1) + '" width="' + (sr * 2).toFixed(1) +
+          '" height="' + (sr * 2).toFixed(1) + '" fill="' + fill + '" opacity="' + opS +
+          '" transform="rotate(45 ' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"/>';
+      }
+      return '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + rr.toFixed(1) +
+        '" fill="' + fill + '" opacity="' + opS + '"/>';
+    };
+    let flying = '', settled = '';
+    for (let i = 0; i < slots.length; i++) {
+      // Local window: hash-staggered start, `fly` frames of flight.
+      const stagger = hash(seed * 7919 + i * 13.7) * (dur - fly);
+      let q: number;
+      if (mode === 'sustain') q = 1;
+      else q = clamp01((frame - at - stagger) / fly);
+      // Assembledness: 0 = scattered, 1 = landed. 'out' mirrors 'in'.
+      const a = mode === 'out' ? 1 - easeFn(q) : easeFn(q);
+      const ang = hash(seed * 104729 + i * 7.3) * Math.PI * 2;
+      const rad = spread * (0.35 + 0.65 * hash(seed * 9176 + i * 3.9));
+      const sx = cx + Math.cos(ang) * rad, sy = cy + Math.sin(ang) * rad * 0.72;
+      const [tx, ty] = slots[i];
+      const px = sx + (tx - sx) * a, py = sy + (ty - sy) * a;
+      const fill = palette[i % palette.length];
+      // Flying layer: visible mid-flight, crossfading out at the
+      // landing (in) or at the scattered end (out).
+      const fOp = smooth(0, 0.12, q) * (1 - smooth(0.72, 1, q));
+      if (fOp > 0.02) flying += shapeEl(px, py, r * (1.3 - 0.3 * a), fill, fOp);
+      // Settled layer: fades in over the last quarter of the
+      // landing, masked to the letterforms.
+      const sOp = smooth(0.72, 1, a);
+      if (sOp > 0.02) settled += shapeEl(tx, ty, r, fill, sOp);
+    }
+    if (!flying && !settled) return '';
+    return '<svg style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;">' +
+      '<defs><mask id="' + mid + '" x="0" y="0" width="' + w + '" height="' + h + '" maskUnits="userSpaceOnUse">' +
+      '<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="black"/>' +
+      '<text x="' + cx + '" y="' + cy + '" fill="white" text-anchor="middle" dominant-baseline="central" ' +
+      'font-family="' + fontFamily + '" font-size="' + size + '" font-weight="' + weight + '"' +
+      (letterSpacing ? ' letter-spacing="' + letterSpacing + '"' : '') + '>' + esc(text) + '</text>' +
+      '</mask></defs>' +
+      (flying ? '<g>' + flying + '</g>' : '') +
+      (settled ? '<g mask="url(#' + mid + ')">' + settled + '</g>' : '') + '</svg>';
   }
 
   // portalWipe(): a circular portal transition — a flat disc blooms
@@ -5595,7 +5752,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

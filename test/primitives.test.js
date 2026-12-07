@@ -1946,6 +1946,62 @@ test('threadPull: thread draws left to right with a leading head, letters appear
   assert.ok(M.threadPull(35, { ...o, text: 'A<B' }).includes('&lt;'), 'glyphs escaped');
 });
 
+test('particleAssemble: swarm condenses into the word — flying layer crossfades to a masked settled layer, frame-pure, modes reverse and sustain', () => {
+  const o = { text: 'SWARM', x: 640, y: 360, size: 120, at: 10, dur: 45, n: 120, seed: 2 };
+  // Split the two layers: the settled layer is the <g mask="url(#...)"> group.
+  const settled = (s) => {
+    const m = s.match(/<g mask="url\(#[^"]+\)">([\s\S]*?)<\/g>/);
+    return m ? m[1] : '';
+  };
+  const flying = (s) => {
+    const m = s.match(/<svg[\s\S]*?>(?:<defs>[\s\S]*?<\/defs>)(<g>[\s\S]*?<\/g>)?/);
+    return m && m[1] ? m[1] : '';
+  };
+  const count = (s) => (s.match(/<(circle|rect)/g) || []).length;
+  const opacities = (s) => [...s.matchAll(/opacity="([0-9.]+)"/g)].map((m) => parseFloat(m[1]));
+  assert.equal(M.particleAssemble(9, o), '', 'before at: nothing');
+  assert.equal(M.particleAssemble(10, o), M.particleAssemble(10, o), 'frame-pure');
+  assert.equal(M.particleAssemble(10, { text: '' }), '');
+  assert.ok(M.particleAssemble(35, { ...o, text: 'A<B' }).includes('&lt;'), 'mask text escaped');
+  // Mid-window: both layers alive, swarm still flying.
+  const mid = M.particleAssemble(32, o);
+  assert.ok(count(flying(mid)) > 20, 'flying layer has particles mid-window, got ' + count(flying(mid)));
+  assert.ok(count(settled(mid)) > 0, 'some particles already settled mid-window');
+  assert.ok(count(settled(mid)) < count(settled(M.particleAssemble(55, o))), 'not everything settled yet');
+  // The swarm converges: mean distance of flying particles from the
+  // text centre shrinks as the window runs.
+  const meanDist = (s) => {
+    const pts = [...s.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)"/g)]
+      .map((m) => Math.hypot(parseFloat(m[1]) - 640, parseFloat(m[2]) - 360));
+    return pts.reduce((a, b) => a + b, 0) / Math.max(1, pts.length);
+  };
+  assert.ok(meanDist(flying(M.particleAssemble(20, o))) > meanDist(flying(M.particleAssemble(40, o))),
+    'flying particles close in on the word');
+  // After the window: flying layer gone, settled layer full and opaque.
+  const done = M.particleAssemble(55, o);
+  assert.equal(flying(done), '', 'flying layer empty after the window');
+  assert.ok(count(settled(done)) > 50, 'settled layer holds the word, got ' + count(settled(done)));
+  assert.ok(opacities(settled(done)).every((v) => v === 1), 'settled particles fully opaque');
+  assert.ok(M.particleAssemble(200, o).includes('mask="url(#'), 'finished word holds past the window');
+  // Two assembles with different seeds/text never share a mask id.
+  const mid1 = M.particleAssemble(32, o).match(/mask id="([^"]+)"/)[1];
+  const mid2 = M.particleAssemble(32, { ...o, seed: 3 }).match(/mask id="([^"]+)"/)[1];
+  assert.notEqual(mid1, mid2, 'mask ids differ by seed');
+  // mode 'out': full before the window, gone after, dispersing inside.
+  assert.ok(M.particleAssemble(9, { ...o, mode: 'out' }).includes('mask="url(#'), 'out: full word before at');
+  assert.equal(M.particleAssemble(55, { ...o, mode: 'out' }), '', 'out: gone after the window');
+  assert.ok(count(flying(M.particleAssemble(32, { ...o, mode: 'out' }))) > 0, 'out: particles flying mid-window');
+  assert.ok(count(settled(M.particleAssemble(32, { ...o, mode: 'out' }))) <
+    count(settled(M.particleAssemble(9, { ...o, mode: 'out' }))), 'out: settled layer thins as it disperses');
+  // mode 'sustain': finished word at any frame, window ignored.
+  assert.ok(M.particleAssemble(0, { ...o, mode: 'sustain' }).includes('mask="url(#'), 'sustain: full word at frame 0');
+  assert.equal(flying(M.particleAssemble(0, { ...o, mode: 'sustain' })), '', 'sustain: no flying layer');
+  // Shapes: square and diamond render rects, dot renders circles.
+  assert.ok(M.particleAssemble(32, { ...o, shape: 'square' }).includes('<rect'), 'square shape uses rects');
+  assert.ok(M.particleAssemble(32, { ...o, shape: 'diamond' }).includes('rotate(45'), 'diamond shape rotates rects');
+  assert.ok(!flying(M.particleAssemble(32, o)).includes('<rect') && !settled(M.particleAssemble(32, o)).includes('<rect'), 'dot shape uses circles only');
+});
+
 test('liquidMetal: canvas tag carries its params; draw is a safe no-op without a DOM', () => {
   const tag = M.liquidMetal(12, { w: 640, h: 360, palette: 'gold', seed: 3 });
   assert.ok(tag.startsWith('<canvas class="mp-liquid" width="640" height="360"'));
