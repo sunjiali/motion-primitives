@@ -1484,6 +1484,82 @@ __root.Motion = (function () {
             (flying ? '<g>' + flying + '</g>' : '') +
             (settled ? '<g mask="url(#' + mid + ')">' + settled + '</g>' : '') + '</svg>';
     }
+    // borderBeam(): a luminous gradient segment travelling around a
+    // rounded-rect border, with a fading trail and a soft outer glow.
+    // The beam is a conic-gradient masked to the border ring (the
+    // Magic UI BorderBeam mechanism): the div carries padding =
+    // `border` and its background is the gradient; two mask layers
+    // (content-box + border-box, composite exclude) leave only the
+    // padding ring visible, so the gradient shows as a border. The
+    // gradient's `from` angle advances by `speed` deg/frame, so the
+    // beam orbits the perimeter forever in 'orbit' mode; 'in'/'out'
+    // ride an opacity envelope over [at, at + dur], eased on `fn`;
+    // 'sustain' parks the beam at `from`. The glow layer is the same
+    // gradient, blurred, behind the beam. `box-sizing:border-box`
+    // keeps the ring inside the region's edge, so the beam traces
+    // exactly the pill it wraps. Frame-pure — the angle is a pure
+    // function of the frame, no assets, no state.
+    function borderBeam(frame, o) {
+        o = o || {};
+        const mode = o.mode === 'in' ? 'in' : o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'orbit';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 30);
+        const easeFn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        if (mode === 'in' && frame < at)
+            return '';
+        if (mode === 'out' && frame >= at + dur)
+            return '';
+        const w = o.w == null ? 1280 : o.w, h = o.h == null ? 720 : o.h;
+        const x = o.x || 0, y = o.y || 0;
+        const r = o.r == null ? 24 : o.r;
+        const border = Math.max(1, o.border == null ? 2 : o.border);
+        const palette = o.colors && o.colors.length ? o.colors : [o.color || '#3FB6FF'];
+        const trail = o.trail == null ? 90 : Math.max(10, Math.min(330, o.trail));
+        const speed = o.speed == null ? 2 : o.speed;
+        const dir = o.reverse ? -1 : 1;
+        const from = o.from || 0;
+        // Beam angle: the segment spans [ang, ang + trail], the bright
+        // head near its leading edge; the angle is a pure function of
+        // the frame (sustain parks it at `from`).
+        let ang;
+        if (mode === 'sustain')
+            ang = from;
+        else
+            ang = from + dir * frame * speed;
+        ang = ((ang % 360) + 360) % 360;
+        // Opacity envelope for in/out; orbit/sustain are fully on.
+        let op = 1;
+        if (mode === 'in')
+            op = easeFn(clamp01((frame - at) / dur));
+        else if (mode === 'out')
+            op = 1 - easeFn(clamp01((frame - at) / dur));
+        if (op <= 0)
+            return '';
+        // Gradient stops across the segment: a transparent tail, the
+        // palette spread from 0.2·trail to 0.8·trail (bright head near
+        // the leading edge), then a short falloff ahead of the head so
+        // the leading edge is soft, not a hard cut.
+        const k = palette.length;
+        const stops = ['transparent 0deg'];
+        palette.forEach((c, i) => {
+            const t = k === 1 ? 0.5 : 0.2 + 0.6 * (i / (k - 1));
+            stops.push(c + ' ' + (trail * t).toFixed(1) + 'deg');
+        });
+        stops.push('transparent ' + (trail + 18).toFixed(1) + 'deg');
+        stops.push('transparent 360deg');
+        const grad = 'conic-gradient(from ' + ang.toFixed(1) + 'deg, ' + stops.join(', ') + ')';
+        const ring = 'box-sizing:border-box;padding:' + border + 'px;background:' + grad + ';border-radius:' + r + 'px;' +
+            '-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);' +
+            '-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);' +
+            'mask-composite:exclude;';
+        const box = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;';
+        const beam = '<div style="' + box + ring + 'opacity:' + op.toFixed(3) + ';"></div>';
+        if (o.glow === false)
+            return beam;
+        const glowBlur = o.glowBlur == null ? 12 : o.glowBlur;
+        const glowOp = (o.glowOpacity == null ? 0.55 : o.glowOpacity) * op;
+        const glow = '<div style="' + box + ring + 'filter:blur(' + glowBlur + 'px);opacity:' + glowOp.toFixed(3) + ';"></div>';
+        return glow + beam;
+    }
     // portalWipe(): a circular portal transition — a flat disc blooms
     // from (x, y) with an easeOutCubic pop, swallows the outgoing
     // scene, holds, then contracts (cubicInOut) toward (x2, y2),
@@ -5122,7 +5198,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

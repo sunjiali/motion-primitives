@@ -2,6 +2,95 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.96.0] — 2026-12-08
+
+### Added — `borderBeam` primitive + `border-beam` composition
+
+- **`borderBeam(frame, { x?, y?, w?, h?, r?, border?, color?, colors?, mode?, trail?, speed?, from?, reverse?, glow?, glowBlur?, glowOpacity?, at?, dur?, fn? })`** —
+  a luminous gradient segment travelling around a rounded-rect border,
+  with a fading trail and a soft outer glow — the "thinking" /
+  premium-button look: the beam orbits the perimeter forever at a
+  steady angular speed, so a button or input pill always looks alive
+  without any state change. The beam is a conic-gradient masked to
+  the border ring (the Magic UI BorderBeam mechanism): the div carries
+  padding = `border` and its background is the gradient; two mask
+  layers (content-box + border-box, composite exclude) leave only the
+  padding ring visible, so the gradient shows as a border;
+  `box-sizing:border-box` keeps the ring inside the region's edge, so
+  the beam traces exactly the pill it wraps. The gradient's `from`
+  angle advances by `speed` deg/frame (default 2 — one full orbit in
+  180 frames at 30 fps), the segment spanning [`ang`, `ang + trail`]
+  with the palette spread from 0.2·trail to 0.8·trail (bright head
+  near the leading edge) and a short falloff ahead of the head so the
+  leading edge is soft. `mode:'orbit'` (default) orbits forever
+  (`at`/`dur` ignored); `mode:'in'` fades the beam in over the
+  window (default dur 30), eased on `fn` (cubicOut default);
+  `mode:'out'` fades it out; `mode:'sustain'` parks the beam at a
+  fixed angle (`from`, `at`/`dur` ignored). `trail` (default 90,
+  clamped to 330 so the falloff stop never passes 360°) is the beam's
+  arc length in degrees; `colors` is the gradient palette across the
+  beam (`color` is the single-colour default); `border` (default 2)
+  is the beam thickness in px; `r` (default 24) the corner radius;
+  `glow` (default true) adds a blurred copy of the beam behind it
+  (`glowBlur` default 12, `glowOpacity` default 0.55); `reverse`
+  orbits counter-clockwise. Frame-pure — the angle is a pure function
+  of the frame, no assets, no state. Source: @aicoffeechat's Threads
+  post (https://www.threads.com/@aicoffeechat/post/Dac2Rz9ilFx — a
+  "Thinking..." input pill wearing a continuously shifting multicolor
+  gradient border, plus a hover glow on a Subscribe button; the filed
+  form is the travelling-beam version of that look). Distinct from
+  `marchingAnts` (discrete dashes marching, no glow, no gradient) and
+  from `hueCycle` (hue-rotates the content, not a border beam).
+  Node-asserted: frame-pure; the angle advances exactly `speed`
+  deg/frame and the output is exactly periodic over one orbit (180
+  frames at speed 2); reverse steps −2 deg/frame; the ring is a
+  mask-composite border (padding equals `border`, ring inside the
+  region edge); glow on by default (two divs: blurred glow + beam),
+  one div with `glow:false`; the palette rides the segment; 'in' is
+  '' before `at` and ramps 0 → 1 across the window; 'out' is full
+  before `at` and '' after the window; 'sustain' parks at `from`
+  identically at any frame; `trail` clamps to 330. Stills
+  verification (composition frames): frame 0 — hero beam on the top
+  edge, title beam at the top-right corner, Subscribe beamless ('in'
+  starts at 60); frame 30 — hero beam top-right with blue head and
+  violet/coral trail, title beam on the right edge; frame 75 — hero
+  beam on the bottom edge, title beam a gold sliver at the bottom;
+  frame 130 — hero beam on the left edge, Subscribe beam fully in
+  (gold head top-left), title beam nearly gone ('out' window
+  110–150, opacity ≈ 0.125). Fixed during verification: the demo
+  card first passed `w:560, h:260` (the stage) alongside the pill
+  rect — duplicate keys, so the beam rendered 560×260 instead of
+  tracing the pill; `w`/`h` are the region itself, the stage is never
+  passed.
+- Demo card (hero "Thinking..." pill orbiting + Subscribe pill fading
+  in) + `border-beam` composition (150 f, dark ground #141118,
+  multicolor hero beam, gold/coral Subscribe beam fading in 60–100,
+  pearl/gold title beam fading out 110–150) + Prompt Gallery entry.
+  Rendered 150 frames = durationInFrames in 12.4 s; mp4 frame
+  extraction vs stills: mean channel diff 1.14 (frame 30) and 1.13
+  (frame 80), 0 pixels >100 — H.264 noise level. Site check in
+  headless Chrome: 94 demo cards, borderBeam card demo-93, DOM probe
+  shows the conic-gradient angle advancing (26° → 36° over 1 s),
+  0 console errors.
+- X sweep (2026-12-08, rotated queries: motion graphics techniques /
+  animation breakdown / spring physics UI animation / isometric
+  animation + Remotion transitions / text reveal / logo reveal / UI
+  micro-interaction): 0 new candidates — @motion_ui_interface's "6
+  NEW DETAILS" (add-to-cart arc / submit-button morph / list cascade
+  / swipe fling / card flip / bell swing) dedupes against
+  pathFly+countUp / morphShape+pop (component recipe) / stagger /
+  gesture-driven (out of scope) / flipIn / swing; @remocn's "5
+  transitions that look expensive" (zoom-blur / focus-pull /
+  push-through / smoke-dissolve / whip-pan) dedupes against
+  radialBlur / frost+crossfade / camera / asset-based smoke (out of
+  scope) / camera whip; @ux.amish's "5 Best Micro-Interactions"
+  dedupes against countUp / confetti / particleField / breathe; the
+  LottieFiles easing-vs-spring A/B restates the pop-vs-ease
+  distinction already shipped; Kenson's smears, the Vox
+  layered-backgrounds style recipe and the walk-cycle / LEGO-water /
+  outfit-transition reels are out of scope or already covered.
+  Sweep log: research/x-motion-sweep-log.md.
+
 ## [0.95.0] — 2026-12-07
 
 ### Added — `particleAssemble` primitive + `particle-assemble` composition

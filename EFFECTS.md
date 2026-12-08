@@ -6,6 +6,59 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.96)
+- `borderBeam` — a luminous gradient segment travelling around a
+  rounded-rect border, with a fading trail and a soft outer glow —
+  the "thinking" / premium-button look: the beam orbits the
+  perimeter forever at a steady angular speed, so a button or input
+  pill always looks alive without any state change. The beam is a
+  conic-gradient masked to the border ring (the Magic UI BorderBeam
+  mechanism): the div carries padding = `border` and its background
+  is the gradient; two mask layers (content-box + border-box,
+  composite exclude) leave only the padding ring visible, so the
+  gradient shows as a border; `box-sizing:border-box` keeps the
+  ring inside the region's edge, so the beam traces exactly the
+  pill it wraps. The gradient's `from` angle advances by `speed`
+  deg/frame (default 2 — one full orbit in 180 frames at 30 fps),
+  the segment spanning [`ang`, `ang + trail`] with the palette
+  spread from 0.2·trail to 0.8·trail (bright head near the leading
+  edge) and a short falloff ahead of the head so the leading edge
+  is soft. `mode:'orbit'` (default) orbits forever (`at`/`dur`
+  ignored); `mode:'in'` fades the beam in over the window, eased on
+  `fn` (cubicOut default); `mode:'out'` fades it out;
+  `mode:'sustain'` parks the beam at a fixed angle (`from`,
+  `at`/`dur` ignored). `trail` (default 90, clamped to 330 so the
+  falloff stop never passes 360°) is the beam's arc length in
+  degrees; `colors` is the gradient palette across the beam
+  (`color` is the single-colour default); `border` (default 2) is
+  the beam thickness in px; `r` (default 24) the corner radius;
+  `glow` (default true) adds a blurred copy of the beam behind it
+  (`glowBlur` default 12, `glowOpacity` default 0.55); `reverse`
+  orbits counter-clockwise. Frame-pure — the angle is a pure
+  function of the frame (node-asserted: exactly periodic over one
+  orbit, 180 frames at speed 2), no assets, no state. Stills
+  verification (composition frames): the beam rides the border at
+  0° (top) / 60° (top-right) / 150° (bottom) / 260° (left) across
+  frames 0 / 30 / 75 / 130; the 'out' title beam is nearly gone at
+  frame 130 (opacity ≈ 0.125) and the 'in' Subscribe beam is fully
+  in. Fixed during verification: the demo card first passed
+  `w:560, h:260` (the stage) alongside the pill rect — duplicate
+  keys, so the beam rendered 560×260 instead of tracing the pill;
+  `w`/`h` are the region itself, the stage is never passed.
+  Source: @aicoffeechat's Threads post
+  (https://www.threads.com/@aicoffeechat/post/Dac2Rz9ilFx — a
+  "Thinking..." input pill wearing a continuously shifting
+  multicolor gradient border, plus a hover glow on a Subscribe
+  button; the filed form is the travelling-beam version of that
+  look). Distinct from `marchingAnts` (discrete dashes marching,
+  no glow, no gradient) and from `hueCycle` (hue-rotates the
+  content, not a border beam). Demo card (hero "Thinking..." pill
+  orbiting + Subscribe pill fading in) + `border-beam` composition
+  (150 f, dark ground #141118, multicolor hero beam, gold/coral
+  Subscribe beam fading in 60–100, pearl/gold title beam fading
+  out 110–150) + Prompt Gallery entry. With this, the backlog is
+  empty again.
+
 ### Text (v0.95)
 - `particleAssemble` — a particle swarm that condenses into a word:
   hundreds of hash-seeded particles flow in from a polar scatter
@@ -2495,7 +2548,7 @@ Filed from tonight's rotated social.search (2 calls, 11 full entries
 read); sources and dedup notes in research/x-motion-sweep-log.md. Take
 from the top, one per round, after `particleAssemble` ships.
 
-- `borderBeam` — a luminous gradient segment travelling around a
+- ~~`borderBeam`~~ — shipped in v0.96.0: a luminous gradient segment travelling around a
   rounded-rect border, with a fading trail and a soft outer glow —
   the "thinking" / premium-button look: the beam orbits the
   perimeter forever at a steady angular speed, so a button or input

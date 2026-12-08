@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (125 functions)
+# motion-primitives API — the full catalog (126 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -937,6 +937,14 @@ M.liquidMetalDraw(root: unknown): void
 ```
 
 Paints every liquidMetal canvas under a root element. Called automatically by the players; no-op without a DOM.
+
+### `borderBeam`
+
+```ts
+M.borderBeam(frame: number, o: { x?: number; y?: number; w?: number; h?: number; r?: number; border?: number; color?: string; colors?: string[]; mode?: 'orbit' | 'in' | 'out' | 'sustain'; trail?: number; speed?: number; from?: number; reverse?: boolean; glow?: boolean; glowBlur?: number; glowOpacity?: number; at?: number; dur?: number; fn?: string }): string
+```
+
+A luminous gradient segment travelling around a rounded-rect border, with a fading trail and a soft outer glow — the "thinking" / premium-button look: the beam orbits the perimeter forever at a steady angular speed, so a button or input pill always looks alive without any state change. `mode:'orbit'` (default) orbits forever at `speed` deg/frame (default 2 — one full orbit in 180 frames at 30 fps) from `from` (`at`/`dur` ignored); `mode:'in'` fades the beam in over [at, at + dur] (default dur 30), eased on `fn` (cubicOut default); `mode:'out'` fades it out; `mode:'sustain'` parks the beam at a fixed angle (`from`, `at`/`dur` ignored). `trail` (default 90) is the beam's arc length in degrees; `colors` is the gradient palette across the beam (`color` is the single-colour default); `border` (default 2) is the beam thickness in px; `r` (default 24) the corner radius; `glow` (default true) adds a blurred copy of the beam behind it (`glowBlur` default 12, `glowOpacity` default 0.55); `reverse` orbits counter-clockwise. The beam is a conic-gradient masked to the border ring (the Magic UI BorderBeam mechanism: mask-composite exclude leaves only the padding ring visible). Distinct from `marchingAnts` (discrete dashes marching, no glow, no gradient) and from `hueCycle` (hue-rotates the content, not a border beam). Before `at` an 'in' borderBeam is ''; after `at + dur` an 'out' one is ''. Returns an HTML string (two divs: glow + beam, or one div with `glow:false`).
 
 ## Isometric kit
 

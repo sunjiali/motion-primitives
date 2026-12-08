@@ -1181,6 +1181,20 @@
           M.particleAssemble(lf, { text: 'a swarm becomes a word', x: 280, y: 205, size: 20, weight: 500, color: '#E8B84B', shape: 'square', at: 70, dur: 60, n: 90, w: 560, h: 260 });
       },
     },
+    {
+      name: 'borderBeam', desc: 'A luminous gradient segment orbits a rounded-rect border, with a fading trail and a soft outer glow — the "thinking" / premium-button look: the beam travels the perimeter forever at a steady speed, so a pill always looks alive without any state change. `trail` is the beam arc, `speed` deg/frame, `glow` the blurred halo.',
+      code: 'M.borderBeam(frame, { colors, trail, speed })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const pill = (x, y, w, h, r, label, size, weight) =>
+          '<div style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;border-radius:' + r + 'px;background:#211D2B;color:#F2EDE4;font:' + weight + ' ' + size + 'px system-ui;display:flex;align-items:center;justify-content:center;">' + label + '</div>';
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' +
+          pill(80, 64, 400, 72, 36, 'Thinking...', 28, 600) +
+          M.borderBeam(lf, { x: 80, y: 64, w: 400, h: 72, r: 36, border: 3, colors: ['#3FB6FF', '#B388FF', '#FF8A7A'], speed: 2 }) +
+          pill(180, 168, 200, 56, 28, 'Subscribe', 20, 600) +
+          M.borderBeam(lf, { x: 180, y: 168, w: 200, h: 56, r: 28, border: 2, colors: ['#E8B84B', '#FF8A7A'], mode: 'in', at: 70, dur: 60, speed: 2 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

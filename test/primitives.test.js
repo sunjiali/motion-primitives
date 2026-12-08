@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -2270,4 +2270,46 @@ test('springSheet: dock bar before at, spring overshoot past open height, stagge
   // anchor: the sheet's bottom edge never moves
   const topOf = (s) => parseFloat(/top:([\d.-]+)px/.exec(s)[1]);
   assert.ok(Math.abs((topOf(M.springSheet(40, o)) + heightOf(M.springSheet(40, o))) - 720) < 1.01, 'bottom edge anchored at 720');
+});
+
+test('borderBeam: a gradient segment orbits a rounded-rect border — frame-pure, angle advances at speed, modes fade and park', () => {
+  const o = { x: 100, y: 100, w: 400, h: 120, r: 60, border: 3, colors: ['#3FB6FF', '#B388FF', '#FF6B81'], speed: 2 };
+  const angleOf = (s) => parseFloat(/conic-gradient\(from ([-\d.]+)deg/.exec(s)[1]);
+  const opacityOf = (s) => [...s.matchAll(/opacity:([\d.]+)/g)].map((m) => parseFloat(m[1]));
+  const divs = (s) => (s.match(/<div/g) || []).length;
+  // Frame-pure, and the beam advances at exactly `speed` deg/frame.
+  assert.equal(M.borderBeam(10, o), M.borderBeam(10, o), 'frame-pure');
+  assert.ok(Math.abs(((angleOf(M.borderBeam(11, o)) - angleOf(M.borderBeam(10, o))) % 360 + 360) % 360 - 2) < 0.01, 'angle advances 2 deg/frame');
+  assert.ok(Math.abs(((angleOf(M.borderBeam(190, o)) - angleOf(M.borderBeam(10, o))) % 360 + 360) % 360) < 0.01, 'full orbit in 180 frames at speed 2');
+  // One full turn lands back on the same angle — and the same string.
+  assert.equal(M.borderBeam(190, o), M.borderBeam(10, o), 'orbit is exactly periodic');
+  // Reverse orbits the other way.
+  assert.ok(Math.abs(((angleOf(M.borderBeam(11, { ...o, reverse: true })) - angleOf(M.borderBeam(10, { ...o, reverse: true }))) % 360 + 360) % 360 - 358) < 0.01, 'reverse steps -2 deg/frame');
+  // The ring is a mask-composite border, not a border property: the
+  // gradient is masked to the padding ring, padding equals `border`.
+  assert.ok(M.borderBeam(10, o).includes('mask-composite:exclude'), 'border ring via mask-composite');
+  assert.ok(M.borderBeam(10, o).includes('padding:3px'), 'padding equals border width');
+  assert.ok(M.borderBeam(10, o).includes('box-sizing:border-box'), 'ring stays inside the region edge');
+  // Glow on by default (two divs), off with glow:false (one div).
+  assert.equal(divs(M.borderBeam(10, o)), 2, 'glow + beam by default');
+  assert.equal(divs(M.borderBeam(10, { ...o, glow: false })), 1, 'glow:false leaves one div');
+  assert.ok(M.borderBeam(10, o).includes('filter:blur(12px)'), 'glow is a blurred copy');
+  // Palette: all three colours ride the segment, head bright near
+  // the leading edge, transparent tail behind it.
+  assert.ok(M.borderBeam(10, o).includes('#3FB6FF') && M.borderBeam(10, o).includes('#FF6B81'), 'palette colours in the gradient');
+  // mode 'in': nothing before at, opacity ramps 0 -> 1 across the window.
+  assert.equal(M.borderBeam(9, { ...o, mode: 'in', at: 10, dur: 30 }), '', 'in: nothing before at');
+  const inMid = opacityOf(M.borderBeam(25, { ...o, mode: 'in', at: 10, dur: 30 }));
+  assert.ok(inMid.length > 0 && inMid.every((v) => v > 0 && v < 1), 'in: mid-window opacity between 0 and 1, got ' + inMid);
+  assert.ok(opacityOf(M.borderBeam(40, { ...o, mode: 'in', at: 10, dur: 30 })).every((v) => v === 1 || v === 0.55), 'in: full opacity after the window');
+  // mode 'out': full before the window, gone after, fading inside.
+  assert.ok(opacityOf(M.borderBeam(9, { ...o, mode: 'out', at: 10, dur: 30 })).some((v) => v === 1), 'out: full before at');
+  assert.equal(M.borderBeam(40, { ...o, mode: 'out', at: 10, dur: 30 }), '', 'out: gone after the window');
+  const outMid = opacityOf(M.borderBeam(25, { ...o, mode: 'out', at: 10, dur: 30 }));
+  assert.ok(outMid.every((v) => v > 0 && v < 1), 'out: mid-window opacity between 0 and 1, got ' + outMid);
+  // mode 'sustain': parked at `from`, identical at any frame.
+  assert.equal(M.borderBeam(0, { ...o, mode: 'sustain', from: 45 }), M.borderBeam(200, { ...o, mode: 'sustain', from: 45 }), 'sustain: parked');
+  assert.ok(Math.abs(angleOf(M.borderBeam(77, { ...o, mode: 'sustain', from: 45 })) - 45) < 0.01, 'sustain: angle is `from`');
+  // trail clamps so the falloff stop never passes 360deg.
+  assert.ok(M.borderBeam(10, { ...o, trail: 360 }).includes('348.0deg'), 'trail clamps to 330 (348deg falloff)');
 });
