@@ -2313,3 +2313,66 @@ test('borderBeam: a gradient segment orbits a rounded-rect border — frame-pure
   // trail clamps so the falloff stop never passes 360deg.
   assert.ok(M.borderBeam(10, { ...o, trail: 360 }).includes('348.0deg'), 'trail clamps to 330 (348deg falloff)');
 });
+
+test('swipeCover: a solid band sweeps across, covering scene A and revealing scene B — frame-pure, midpoint fully covered, all four directions', () => {
+  const A = '<div>A-SCENE</div>', B = '<div>B-SCENE</div>';
+  const o = { htmlA: A, htmlB: B, color: '#FF0000', at: 10, dur: 40 };
+  // Layer order in the output: A layer, B layer, band panel.
+  const clips = (s) => [...s.matchAll(/clip-path:inset\(([^)]+)\)/g)].map((m) => m[1].split(' ').map((v) => parseFloat(v)));
+  const panelH = (s) => { const m = /left:([-\d.]+)px;top:0px;width:([\d.]+)px;height:100%;background:#FF0000/.exec(s); return m ? [parseFloat(m[1]), parseFloat(m[2])] : null; };
+  const panelV = (s) => { const m = /left:0px;top:([-\d.]+)px;width:100%;height:([\d.]+)px;background:#FF0000/.exec(s); return m ? [parseFloat(m[1]), parseFloat(m[2])] : null; };
+  // Frame-pure, and the window edges are exact scene swaps.
+  assert.equal(M.swipeCover(25, o), M.swipeCover(25, o), 'frame-pure');
+  assert.equal(M.swipeCover(9, o), A, 'before at: scene A untouched');
+  assert.equal(M.swipeCover(50, o), B, 'after at+dur: scene B untouched');
+  // Midpoint (cubicInOut(0.5) = 0.5, band = stage width 1280): the
+  // band sits exactly over the stage — both scenes fully clipped.
+  const mid = M.swipeCover(30, o);
+  assert.deepEqual(clips(mid)[0], [0, 0, 0, 1280], 'mid: A fully clipped (left inset = stage width)');
+  assert.deepEqual(clips(mid)[1], [0, 1280, 0, 0], 'mid: B fully clipped (right inset = stage width)');
+  assert.deepEqual(panelH(mid), [0, 1280], 'mid: band covers the whole stage');
+  assert.ok(mid.includes('A-SCENE') && mid.includes('B-SCENE'), 'mid: both scenes present under the band, clipped away');
+  // Early (frame 15, cubicInOut(0.125) = 0.0078125): the band has
+  // barely entered — A visible from x = 20, B still fully clipped.
+  const early = M.swipeCover(15, o);
+  assert.ok(Math.abs(clips(early)[0][3] - 20) < 0.01, 'early: A left inset 20, got ' + clips(early)[0]);
+  assert.ok(Math.abs(clips(early)[1][1] - 1280) < 0.01, 'early: B still fully clipped');
+  assert.ok(Math.abs(panelH(early)[0] - (-1260)) < 0.01, 'early: band left -1260');
+  // Late (frame 45, cubicInOut(0.875) = 0.9921875): the band is
+  // almost out — B visible from x = 20, A fully clipped.
+  const late = M.swipeCover(45, o);
+  assert.ok(Math.abs(clips(late)[1][1] - 20) < 0.01, 'late: B right inset 20, got ' + clips(late)[1]);
+  assert.ok(Math.abs(clips(late)[0][3] - 1280) < 0.01, 'late: A fully clipped');
+  // The band travels monotonically across the window.
+  const lefts = [12, 20, 30, 40, 48].map((f) => panelH(M.swipeCover(f, o))[0]);
+  assert.ok(lefts.every((v, i) => i === 0 || v > lefts[i - 1]), 'band left increases across the window: ' + lefts);
+  // dir 'left': the mirror — at frame 45 B is revealed from the
+  // right (left inset 20) and A is fully clipped.
+  const leftLate = M.swipeCover(45, { ...o, dir: 'left' });
+  assert.ok(Math.abs(clips(leftLate)[1][3] - 20) < 0.01, 'left: B left inset 20, got ' + clips(leftLate)[1]);
+  assert.ok(Math.abs(clips(leftLate)[0][1] - 1280) < 0.01, 'left: A fully clipped');
+  assert.ok(Math.abs(panelH(M.swipeCover(15, { ...o, dir: 'left' }))[0] - 1260) < 0.01, 'left: band enters from the right');
+  // dir 'down': vertical — at the midpoint the band covers the
+  // whole stage top to bottom.
+  const downMid = M.swipeCover(30, { ...o, dir: 'down' });
+  assert.deepEqual(clips(downMid)[0], [720, 0, 0, 0], 'down mid: A fully clipped (top inset = stage height)');
+  assert.deepEqual(clips(downMid)[1], [0, 0, 720, 0], 'down mid: B fully clipped (bottom inset = stage height)');
+  assert.deepEqual(panelV(downMid), [0, 720], 'down mid: band covers the whole stage');
+  // dir 'up': the vertical mirror — at frame 45 B is revealed from
+  // the bottom (top inset 11.25, rendered 11.3 by toFixed(1)).
+  const upLate = M.swipeCover(45, { ...o, dir: 'up' });
+  assert.ok(Math.abs(clips(upLate)[1][0] - 11.25) < 0.1, 'up: B top inset ~11.25, got ' + clips(upLate)[1]);
+  // A smaller band is a travelling stripe: at the midpoint both
+  // scenes are partly visible (A from x = 960, B to x = 320).
+  const stripe = M.swipeCover(30, { ...o, band: 640 });
+  assert.ok(Math.abs(clips(stripe)[0][3] - 960) < 0.01, 'stripe: A left inset 960, got ' + clips(stripe)[0]);
+  assert.ok(Math.abs(clips(stripe)[1][1] - 960) < 0.01, 'stripe: B right inset 960, got ' + clips(stripe)[1]);
+  assert.deepEqual(panelH(stripe), [320, 640], 'stripe: band at 320, 640 wide');
+  // Degraded forms: no htmlB and the band sweeps over A and A
+  // returns; no htmlA and B is revealed from black; neither and ''.
+  assert.equal(M.swipeCover(50, { htmlA: A, color: '#FF0000', at: 10, dur: 40 }), A, 'no htmlB: scene A returns after the window');
+  assert.equal(M.swipeCover(9, { htmlB: B, color: '#FF0000', at: 10, dur: 40 }), '', 'no htmlA: black before at');
+  assert.equal(M.swipeCover(25, {}), '', 'neither scene: empty');
+  // Default band colour is the dark panel.
+  assert.ok(M.swipeCover(30, { htmlA: A, htmlB: B, at: 10, dur: 40 }).includes('background:#101014'), 'default band colour #101014');
+});

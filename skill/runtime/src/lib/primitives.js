@@ -3091,6 +3091,82 @@ __root.Motion = (function () {
         }
         return '<div style="position:absolute;inset:0;overflow:hidden;">' + out + '</div>';
     }
+    // swipeCover — a solid band sweeps across the frame, covering
+    // scene A and revealing scene B behind it: the Swipe Transition
+    // (#5) of @ginyboi's "top 5 transitions for motion designers"
+    // (an object swipes across the camera to cover and reveal the
+    // next scene). The band travels the stage on `fn` (cubicInOut
+    // default) over [at, at + dur]: scene A is clipped to the
+    // not-yet-swept side, scene B to the swept side, so the swap
+    // happens under the band and the frame is never half-empty. With
+    // the default `band` (the stage width/height) the band covers the
+    // whole stage exactly at the midpoint — the canonical object
+    // swipe; a smaller band is a travelling stripe with both scenes
+    // visible at once. `color` (default '#101014') is the band — it
+    // must contrast with both scenes or the midpoint reads as nothing
+    // (the portalWipe lesson). Before `at` it returns `htmlA`
+    // untouched; after `at + dur` it returns `htmlB`; omit `htmlB`
+    // and the band sweeps over A and A returns; omit `htmlA` and B
+    // is revealed from black. Frame-pure — the band position is a
+    // pure function of the frame, no assets, no state.
+    function swipeCover(frame, o) {
+        o = o || {};
+        const htmlA = o.htmlA || '', htmlB = o.htmlB || '';
+        if (!htmlA && !htmlB)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 30);
+        const w = o.w || 1280, h = o.h || 720;
+        if (frame < at)
+            return htmlA;
+        if (frame >= at + dur)
+            return htmlB || htmlA;
+        const ease = Easing[o.fn || 'cubicInOut'] || Easing.cubicInOut;
+        const p = ease(clamp01((frame - at) / dur));
+        const dir = o.dir || 'right';
+        const vertical = dir === 'down' || dir === 'up';
+        const span = vertical ? h : w;
+        const band = Math.max(1, o.band == null ? span : o.band);
+        // Band's near edge (the edge on the entry side): travels
+        // -band -> span, so the band is fully off-stage at both ends
+        // and exactly covers the stage at p = 0.5 when band = span.
+        // 'right'/'down' travel forward; 'left'/'up' travel backward.
+        const forward = dir === 'right' || dir === 'down';
+        const pos = forward ? -band + p * (span + band) : span - p * (span + band);
+        const color = o.color || '#101014';
+        const clampSpan = (v) => Math.max(0, Math.min(span, v));
+        let aClip, bClip, panel;
+        if (!vertical) {
+            // 'right': B lives left of the band (x < pos), A right of it
+            // (x > pos + band). 'left' is the mirror.
+            if (forward) {
+                bClip = 'clip-path:inset(0px ' + (w - clampSpan(pos)).toFixed(1) + 'px 0px 0px);';
+                aClip = 'clip-path:inset(0px 0px 0px ' + clampSpan(pos + band).toFixed(1) + 'px);';
+            }
+            else {
+                bClip = 'clip-path:inset(0px 0px 0px ' + clampSpan(pos + band).toFixed(1) + 'px);';
+                aClip = 'clip-path:inset(0px ' + (w - clampSpan(pos)).toFixed(1) + 'px 0px 0px);';
+            }
+            panel = '<div style="position:absolute;left:' + pos.toFixed(1) + 'px;top:0px;width:' +
+                band.toFixed(1) + 'px;height:100%;background:' + color + ';"></div>';
+        }
+        else {
+            // 'down': B lives above the band (y < pos), A below it
+            // (y > pos + band). 'up' is the mirror.
+            if (forward) {
+                bClip = 'clip-path:inset(0px 0px ' + (h - clampSpan(pos)).toFixed(1) + 'px 0px);';
+                aClip = 'clip-path:inset(' + clampSpan(pos + band).toFixed(1) + 'px 0px 0px 0px);';
+            }
+            else {
+                bClip = 'clip-path:inset(' + clampSpan(pos + band).toFixed(1) + 'px 0px 0px 0px);';
+                aClip = 'clip-path:inset(0px 0px ' + (h - clampSpan(pos)).toFixed(1) + 'px 0px);';
+            }
+            panel = '<div style="position:absolute;left:0px;top:' + pos.toFixed(1) + 'px;width:100%;height:' +
+                band.toFixed(1) + 'px;background:' + color + ';"></div>';
+        }
+        const layerA = '<div style="position:absolute;inset:0;' + aClip + '">' + htmlA + '</div>';
+        const layerB = '<div style="position:absolute;inset:0;' + bClip + '">' + htmlB + '</div>';
+        return '<div style="position:absolute;inset:0;overflow:hidden;">' + layerA + layerB + panel + '</div>';
+    }
     // shatter — the wrapped content breaks into tiles that fling
     // outward from a force centre with rotation under gravity and
     // fade, so a title or a whole scene bursts apart and is gone by
@@ -5198,7 +5274,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

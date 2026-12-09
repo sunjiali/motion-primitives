@@ -6,6 +6,52 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Transition (v0.97)
+- `swipeCover` — a solid band sweeps across the frame, covering
+  scene A and revealing scene B behind it — the classic swipe
+  transition: the swap happens under the band, so the frame is never
+  half-empty. Scene A is clipped to the not-yet-swept side, scene B
+  to the swept side, and the band rides `fn` (cubicInOut default)
+  over [at, at + dur] (default dur 30). `dir` (default 'right') is
+  the travel direction ('left' / 'down' / 'up'). `band` (default
+  the stage width/height) is the band width — a full cover at the
+  midpoint, the canonical object-swipe; a smaller band is a
+  travelling stripe with both scenes visible at once. `color`
+  (default '#101014') is the band — it must contrast with both
+  scenes or the midpoint reads as nothing (the portalWipe lesson).
+  Before `at` it returns `htmlA` untouched; after `at + dur` it
+  returns `htmlB`; omit `htmlB` and the band sweeps over A and A
+  returns; omit `htmlA` and B is revealed from black. Frame-pure —
+  the band position is a pure function of the frame (node-asserted:
+  midpoint fully covered with a default band — both scenes clipped
+  to the full stage width; early/late frames at the exact
+  cubicInOut offsets, 20px at 1/8 and 7/8 of the window; all four
+  directions; the stripe form at band 640). Stills verification
+  (composition frames, pixel-measured): frame 0 shows coral SWIPE
+  on plum (letters x 428–866); frame 32 has the pearl band at
+  x 0–1196 with an 83px plum sliver left (cubicInOut(22/45) ≈
+  0.467, band edge 1196.3 — the exact full cover falls between
+  frames 32 and 33); frame 80 has the gold stripe exactly at
+  x 320–959 with teal COVER left and dark STRIPE right; frame 130
+  is full pearl, top to bottom; frame 149 lands on the title scene
+  (pearl 'swipeCover' + 'one band, two scenes' + code line). The
+  code line is part of each scene, so it wipes with its scene —
+  at frame 80 it reads cut at the band edge, which is the honest
+  scene-swap behaviour, not a defect. Source: @ginyboi's
+  "top 5 transitions for motion designers"
+  (https://www.instagram.com/reel/DZP70jtxGOL/ — Swipe Transition
+  #5: an object swipes across the camera to cover and reveal the
+  next scene). Distinct from `wipeReveal` (a mask sweep over one
+  content — no cover object, no scene swap), from `portalWipe` (a
+  disc, not a band), from `venetianBlinds` (N slats, no solid cover)
+  and from `mosaic` (tiles flip, no travelling band). Demo card
+  (hero swipe + gold stripe sweep back) + `swipe-cover` composition
+  (150 f, plum SWIPE covered rightward by a pearl band into teal
+  COVER 10–55, a gold 640px stripe sweeping back leftward to STRIPE
+  60–100, the stage closing downward onto the title 110–150) +
+  Prompt Gallery entry. With this, the remaining backlog is
+  `meshWarp` / `dotFill` (2026-12-09 sweep).
+
 ### FX (v0.96)
 - `borderBeam` — a luminous gradient segment travelling around a
   rounded-rect border, with a fading trail and a soft outer glow —
@@ -2562,3 +2608,70 @@ from the top, one per round, after `particleAssemble` ships.
   `marchingAnts` (discrete dashes marching, no glow, no gradient)
   and from `hueCycle` (hue-rotates the content, not a border beam).
   Demo card + `border-beam` composition + Prompt Gallery entry.
+
+## Backlog — 2026-12-09 sweep (motion graphics techniques / spring physics UI animation / isometric animation / 3D text animation + GSAP tips / Lottie / kinetic typography / CSS animation + GitHub leg)
+
+Filed from tonight's rotated social.search (2 calls, 96 results
+read) plus a GitHub leg (browser.search); sources and dedup notes
+in research/x-motion-sweep-log.md. Backlog was empty after
+`borderBeam` (v0.96.0); take from the top, one per round.
+
+- ~~`swipeCover`~~ — shipped in v0.97.0: a solid band sweeps across
+  the frame, covering scene A and revealing scene B behind it — the
+  Swipe Transition (#5) of @ginyboi's "top 5 transitions for motion
+  designers" (https://www.instagram.com/reel/DZP70jtxGOL/ — an
+  object swipes across the camera to cover and reveal the next
+  scene, demoed by scaling up an object with position keyframes +
+  a mask). `dir` (default 'right') is the travel direction ('left' /
+  'down' / 'up'); the band is full-height (or full-width) and `band`
+  (default the stage width/height — a full cover at the midpoint,
+  the canonical object-swipe; smaller = a travelling stripe with
+  both scenes visible at once) rides `fn` (cubicInOut default)
+  over [at, at + dur]; scene A is clipped to the not-yet-swept
+  side, scene B to the swept side, so the swap happens under the
+  band. `color` (default '#101014') is the band — it must contrast
+  with both scenes or the midpoint reads as nothing (the
+  portalWipe lesson). Before `at` it returns `htmlA` untouched;
+  after `at + dur` it returns `htmlB`; omit `htmlB` and the band
+  sweeps over A and A returns; omit `htmlA` and B is revealed from
+  black. `w`/`h` is the stage (default 1280×720). Distinct from
+  `wipeReveal` (a mask sweep over one content — no cover object,
+  no scene swap), from `portalWipe` (a disc, not a band), from
+  `venetianBlinds` (N slats, no solid cover) and from `mosaic`
+  (tiles flip, no travelling band). Demo card + `swipe-cover`
+  composition + Prompt Gallery entry.
+- `meshWarp` — free-form lattice warp: a grid of control points
+  (rows × cols) displaced over time, the picture bending
+  elastically — the Mesh Warp + Bezier Warp beat of @tcastro.motion's
+  AE tutorial (https://www.instagram.com/reel/Dd9Hr7VxjE1/ — Mesh
+  Warp rows/columns manipulated over time into a wavy, elastic
+  text, then Bezier Warp corner handles for a fluid morph). Same
+  PNG-map feDisplacementMap machinery as waveWarp/fisheye, but the
+  map is a bilinear interpolation of a control lattice: each
+  interior point carries a hash-seeded offset (or a
+  caller-supplied `pts` grid), amplitude riding `fn` over
+  [at, at + dur]; `mode:'in'` / `'out'` / `'sustain'`;
+  `rows`/`cols` the lattice density; `amp` the peak displacement.
+  Open question — research spike before building: the map
+  resolution / control-point count that reads as elastic rather
+  than lumpy (spike 3×3 vs 5×5 vs 8×6 lattices on a still).
+  Distinct from `waveWarp` (a sine field, no free-form control),
+  from `bend` (one parabola) and from `ribbedGlass` (a periodic
+  triangle field). Demo card + `mesh-warp` composition + Prompt
+  Gallery entry.
+- `dotFill` — a travelling light fills each letter as it passes:
+  @salar.aliyani7's reel (https://www.instagram.com/reel/DfAThJ5RNpS/
+  — the word 'MOTION' in white outline, a glowing dot travels
+  left→right along a dotted arc above the text, each letter filling
+  solid white as the dot passes it). The text renders twice — an
+  outline copy underneath, a solid copy on top — each letter's fill
+  keyed to the dot's arc-length position (the `pathFly` walk): a
+  letter fills (outline→solid, eased over `fill` frames) once the
+  dot passes its centre; the dot itself drawn with a halo. `pts`
+  the arc, `at`/`dur` the walk, `outline`/`color` the two inks,
+  `dot`/`glow` the light. Distinct from `cursorReveal` (a mask
+  uncovers hidden content along a path — here the letters are
+  visible as outlines from the start and only the fill arrives)
+  and from `threadPull` (a thread draws through the letters, no
+  per-letter fill). Demo card + `dot-fill` composition + Prompt
+  Gallery entry.

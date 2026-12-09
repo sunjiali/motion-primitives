@@ -2,6 +2,48 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.97.0] — 2026-12-09
+
+### Added — `swipeCover` primitive + `swipe-cover` composition
+
+- **`swipeCover(frame, { htmlA?, htmlB?, dir?, color?, band?, w?, h?, at?, dur?, fn? })`** —
+  a solid band sweeps across the frame, covering scene A and
+  revealing scene B behind it — the classic swipe transition: the
+  swap happens under the band, so the frame is never half-empty.
+  Scene A is clipped to the not-yet-swept side, scene B to the swept
+  side, and the band rides `fn` (cubicInOut default) over
+  [at, at + dur] (default dur 30). `dir` (default 'right') is the
+  travel direction ('left' / 'down' / 'up'). `band` (default the
+  stage width/height) is the band width — a full cover at the
+  midpoint, the canonical object-swipe; a smaller band is a
+  travelling stripe with both scenes visible at once. `color`
+  (default '#101014') is the band — it must contrast with both
+  scenes or the midpoint reads as nothing (the portalWipe lesson).
+  Before `at` it returns `htmlA` untouched; after `at + dur` it
+  returns `htmlB`; omit `htmlB` and the band sweeps over A and A
+  returns; omit `htmlA` and B is revealed from black. Frame-pure —
+  the band position is a pure function of the frame, no assets, no
+  state. Source: @ginyboi's "top 5 transitions for motion
+  designers" (https://www.instagram.com/reel/DZP70jtxGOL/ — Swipe
+  Transition #5: an object swipes across the camera to cover and
+  reveal the next scene, demoed by scaling up an object with
+  position keyframes + a mask; the same reel's Match Cut beat
+  corroborates the shipped `matchCut` golden ratio — ease to 80%,
+  5 frames before the cut / 10 after, 1:2). Distinct from
+  `wipeReveal` (a mask sweep over one content — no cover object, no
+  scene swap), from `portalWipe` (a disc, not a band), from
+  `venetianBlinds` (N slats, no solid cover) and from `mosaic`
+  (tiles flip, no travelling band). Demo card (hero swipe + gold
+  stripe sweep back) + `swipe-cover` composition (150 f, plum
+  SWIPE covered rightward by a pearl band into teal COVER 10–55, a
+  gold 640px stripe sweeping back leftward to STRIPE 60–100, the
+  stage closing downward onto the title 110–150) + Prompt Gallery
+  entry. The 2026-12-09 sweep filed two further items for the next
+  rounds: `meshWarp` (free-form lattice warp) and `dotFill` (a
+  travelling light fills each letter as it passes). Site: demo wall
+  now 95 cards; hed-line and meta count updated to the true count
+  (they still said 90 after the v0.93–v0.96 rounds).
+
 ## [0.96.0] — 2026-12-08
 
 ### Added — `borderBeam` primitive + `border-beam` composition

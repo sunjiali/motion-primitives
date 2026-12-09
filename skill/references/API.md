@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (126 functions)
+# motion-primitives API — the full catalog (127 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -945,6 +945,14 @@ M.borderBeam(frame: number, o: { x?: number; y?: number; w?: number; h?: number;
 ```
 
 A luminous gradient segment travelling around a rounded-rect border, with a fading trail and a soft outer glow — the "thinking" / premium-button look: the beam orbits the perimeter forever at a steady angular speed, so a button or input pill always looks alive without any state change. `mode:'orbit'` (default) orbits forever at `speed` deg/frame (default 2 — one full orbit in 180 frames at 30 fps) from `from` (`at`/`dur` ignored); `mode:'in'` fades the beam in over [at, at + dur] (default dur 30), eased on `fn` (cubicOut default); `mode:'out'` fades it out; `mode:'sustain'` parks the beam at a fixed angle (`from`, `at`/`dur` ignored). `trail` (default 90) is the beam's arc length in degrees; `colors` is the gradient palette across the beam (`color` is the single-colour default); `border` (default 2) is the beam thickness in px; `r` (default 24) the corner radius; `glow` (default true) adds a blurred copy of the beam behind it (`glowBlur` default 12, `glowOpacity` default 0.55); `reverse` orbits counter-clockwise. The beam is a conic-gradient masked to the border ring (the Magic UI BorderBeam mechanism: mask-composite exclude leaves only the padding ring visible). Distinct from `marchingAnts` (discrete dashes marching, no glow, no gradient) and from `hueCycle` (hue-rotates the content, not a border beam). Before `at` an 'in' borderBeam is ''; after `at + dur` an 'out' one is ''. Returns an HTML string (two divs: glow + beam, or one div with `glow:false`).
+
+### `swipeCover`
+
+```ts
+M.swipeCover(frame: number, o: { htmlA?: string; htmlB?: string; dir?: 'right' | 'left' | 'down' | 'up'; color?: string; band?: number; w?: number; h?: number; at?: number; dur?: number; fn?: string }): string
+```
+
+A solid band sweeps across the frame, covering scene A and revealing scene B behind it — the Swipe Transition of @ginyboi's "top 5 transitions for motion designers": an object swipes across the camera to cover and reveal the next scene. `dir` (default 'right') is the travel direction ('left' / 'down' / 'up'); `band` (default the stage width/height — a full cover at the midpoint, the canonical object-swipe; smaller = a travelling stripe with both scenes visible at once) rides `fn` (cubicInOut default) over [at, at + dur]; scene A is clipped to the not-yet-swept side, scene B to the swept side, so the swap happens under the band. `color` (default '#101014') is the band — it must contrast with both scenes or the midpoint reads as nothing (the portalWipe lesson). Before `at` it returns `htmlA` untouched; after `at + dur` it returns `htmlB`; omit `htmlB` and the band sweeps over A and A returns; omit `htmlA` and B is revealed from black. `w`/`h` is the stage (default 1280×720). Distinct from `wipeReveal` (a mask sweep over one content — no cover object, no scene swap), from `portalWipe` (a disc, not a band), from `venetianBlinds` (N slats, no solid cover) and from `mosaic` (tiles flip, no travelling band). Returns an HTML string (two clipped scene layers + the band div).
 
 ## Isometric kit
 

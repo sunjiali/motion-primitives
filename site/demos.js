@@ -1195,6 +1195,24 @@
           M.borderBeam(lf, { x: 180, y: 168, w: 200, h: 56, r: 28, border: 2, colors: ['#E8B84B', '#FF8A7A'], mode: 'in', at: 70, dur: 60, speed: 2 });
       },
     },
+    {
+      name: 'swipeCover', desc: 'A solid band sweeps across the frame, covering scene A and revealing scene B behind it — the classic swipe transition: the swap happens under the band, so the frame is never half-empty. `band` is the band width (default the full stage — a full cover at the midpoint), `dir` the travel direction, `color` the band.',
+      code: 'M.swipeCover(frame, { htmlA, htmlB, dir })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const sceneA = '<div style="position:absolute;inset:0;background:#241A2E;"></div>' +
+          '<div style="position:absolute;left:0;top:78px;width:560px;text-align:center;font:800 64px system-ui;color:#FF8A7A;">SWIPE</div>' +
+          '<div style="position:absolute;left:0;top:170px;width:560px;text-align:center;font:500 20px system-ui;color:#F2EDE4;">a band covers the scene</div>';
+        const sceneB = '<div style="position:absolute;inset:0;background:#12262B;"></div>' +
+          '<div style="position:absolute;left:0;top:78px;width:560px;text-align:center;font:800 64px system-ui;color:#3FB6FF;">COVER</div>' +
+          '<div style="position:absolute;left:0;top:170px;width:560px;text-align:center;font:500 20px system-ui;color:#F2EDE4;">and the next one arrives</div>';
+        // The second call is gated to its own window — before `at`
+        // a swipeCover returns its htmlA, which would paint over
+        // the first scene if layered unconditionally.
+        return M.swipeCover(lf, { htmlA: sceneA, htmlB: sceneB, at: 10, dur: 60, w: 560, h: 260, color: '#F2EDE4' }) +
+          (lf >= 90 ? M.swipeCover(lf, { htmlA: sceneB, htmlB: sceneA, at: 90, dur: 60, dir: 'left', band: 280, w: 560, h: 260, color: '#E8B84B' }) : '');
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');
