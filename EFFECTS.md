@@ -6,6 +6,38 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.98)
+- `meshWarp` — free-form lattice warp over wrapped HTML: a
+  `cols` × `rows` grid of control points (default 5 × 4) each
+  carries an offset and the picture bends elastically between
+  them — the AE Mesh Warp beat. Offsets hash-seeded on `seed`
+  in ±`amp` px (default 36), border pinned, or caller `pts`
+  ([dx, dy] px pairs, row-major); smoothstep interpolation
+  between points (bilinear creases along lattice lines,
+  smoothstep reads elastic). Density spike on stills picked
+  the default: 3×3 single mild bulge, 8×6 illegible at amp 36,
+  5×4 the elastic read. `mode:'in'` warps in over [at, at+dur]
+  on `fn` (cubicOut default), `'out'` unwarps flat,
+  `'sustain'` holds; `wobble` breathes each point on its own
+  hash phase at `speed` (jelly sustain, map regenerated per
+  frame; without wobble the map is static and only the filter
+  scale rides the envelope — the bend machinery). Edge falloff
+  within `amp` px on both axes; confine the region to the
+  element so the lattice spans the ink. Node-asserted: both
+  axes displaced, border row mean deviation < half the middle
+  row, static map without wobble / per-frame map with wobble,
+  caller-pts centre point rides full (R > 250) with corners
+  flat and G unmoved, mid-window scale 0.875× settled. Stills:
+  frame 0 title warped standing, hero flat; frame 55 hero fully
+  elastic; frame 100 sub-line wobbling; frame 149 title flat
+  again. Source: @tcastro.motion's Mesh Warp + Bezier Warp
+  tutorial (https://www.instagram.com/reel/Dd9Hr7VxjE1/).
+  Distinct from `waveWarp` (sine field), `bend` (one parabola),
+  `ribbedGlass` (periodic stripes). Demo card + `mesh-warp`
+  composition (150 f) + Prompt Gallery entry. Remaining
+  backlog: `dotFill` / `flame` / `foldPlane` / `tileScroll`
+  (2026-12-10 sweep).
+
 ### Transition (v0.97)
 - `swipeCover` — a solid band sweeps across the frame, covering
   scene A and revealing scene B behind it — the classic swipe
@@ -2640,7 +2672,7 @@ in research/x-motion-sweep-log.md. Backlog was empty after
   `venetianBlinds` (N slats, no solid cover) and from `mosaic`
   (tiles flip, no travelling band). Demo card + `swipe-cover`
   composition + Prompt Gallery entry.
-- `meshWarp` — free-form lattice warp: a grid of control points
+- ~~`meshWarp`~~ — shipped in v0.98.0 (see Implemented). Original note: free-form lattice warp: a grid of control points
   (rows × cols) displaced over time, the picture bending
   elastically — the Mesh Warp + Bezier Warp beat of @tcastro.motion's
   AE tutorial (https://www.instagram.com/reel/Dd9Hr7VxjE1/ — Mesh
@@ -2675,3 +2707,49 @@ in research/x-motion-sweep-log.md. Backlog was empty after
   and from `threadPull` (a thread draws through the letters, no
   per-letter fill). Demo card + `dot-fill` composition + Prompt
   Gallery entry.
+- `flame` — abstract fire from bobbing bars: many small rounded
+  rectangles of hash-varied heights in yellow/orange/red stand on a
+  baseline, each bobbing vertically on its own seeded phase with
+  positional wiggle, spark particles floating up on top — the
+  construction of @dash_nc's "Fire Breakdown"
+  (https://www.instagram.com/reel/DXfQRrvD1WN/ — base shape, small
+  orange/yellow rectangles moving up and down at the bottom, more
+  rectangles in varying heights and colours, slider-driven extra
+  vertical movement, wiggle, textured fills, floating sparks).
+  `mode:'in'` grows the flames up over [at, at + dur], `'out'`
+  dies down, `'sustain'` burns forever; `cols` the bar count,
+  `height`/`width` the flame body, `colors` the heat palette
+  (tallest = hottest core), `sparks` the ember count. Distinct
+  from `particleField` (ambient dots, no flame body) and from
+  `noiseGlow` (a glow overlay, no bar construction). Demo card +
+  `flame` composition + Prompt Gallery entry.
+- `foldPlane` — perspective fold of stacked content: the wrapped
+  html is duplicated into `folds` horizontal strips, alternate
+  strips hinged top/bottom and rotated in perspective
+  (rotateX with a shared vanishing point) so the picture folds
+  like a paper fan / accordion, the fold angle riding `fn` over
+  [at, at + dur] — the CC Power Pin beat of @sebastian_jelic's
+  Motion Tips Ep.8 (https://www.instagram.com/reel/DW1-62EESSf/ —
+  'UNDERGROUND MUSIC' text comp duplicated, stacked, Power Pin
+  perspective manipulated into a dynamic folding 3-D loop).
+  `mode:'in'` folds flat→folded, `'out'` unfolds, `'sustain'`
+  holds (optionally breathing on `speed`); `angle` the peak fold,
+  `perspective` the camera distance, shade alternate strips so
+  the fold reads. Distinct from `flipIn` (whole element flips,
+  no strips) and from `venetianBlinds` (slats reveal, no hinge
+  shading). Demo card + `fold-plane` composition + Prompt
+  Gallery entry.
+- `tileScroll` — seamless tiling of arbitrary html: the wrapped
+  content repeats in a cols × rows grid (CC RepeTile / Motion
+  Tile), the whole field scrolling on `vx`/`vy` px/frame and
+  wrapping seamlessly, optionally mirror-tiled so edges always
+  match — @adobevideo's seamless ceiling loop
+  (https://www.instagram.com/reel/DdcD6qqgVEL/ — panels isolated,
+  CC RepeTile duplicates them, position keyframed to loop,
+  track mattes constrain) corroborated by @santhosh_graphics'
+  Motion Tile (https://www.instagram.com/reel/DNtIyU2WNOp/).
+  `tileW`/`tileH` the cell, `mirror` flips alternate cells,
+  `mode:'in'`/`'out'` fade the field. Distinct from
+  `patternField` (a drawn motif, not arbitrary html) and from
+  `marquee` (one row, no 2-D tiling). Demo card + `tile-scroll`
+  composition + Prompt Gallery entry.

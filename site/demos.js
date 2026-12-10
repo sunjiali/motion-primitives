@@ -721,6 +721,18 @@
       },
     },
     {
+      name: 'meshWarp', desc: 'Free-form lattice warp — a grid of control points displaced hash-seeded (border pinned) or by caller `pts`, the picture bending elastically between them with no creases along the lattice lines; `mode` warps it in, unwarps it flat, or holds it standing, `wobble` breathes each point for the jelly sustain.',
+      code: 'M.meshWarp(frame, { html, cols, rows, amp })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const word = '<div style="position:absolute;left:280px;top:110px;transform:translate(-50%,-50%);font:800 46px system-ui;color:#FF6B81;white-space:nowrap;">MESH</div>';
+        const sub = '<div style="position:absolute;left:280px;top:200px;transform:translate(-50%,-50%);font:500 20px system-ui;color:#FBF6EC;white-space:nowrap;">elastic, not lumpy</div>';
+        return '<div style="position:absolute;inset:0;background:#26221F;"></div>' +
+          M.meshWarp(lf, { html: word, at: 30, dur: 45, cols: 5, rows: 4, amp: 16, seed: 3, x: 175, y: 62, w: 210, h: 96 }) +
+          M.meshWarp(lf, { html: sub, at: 85, dur: 40, cols: 6, rows: 3, amp: 9, seed: 5, wobble: 0.7, speed: 0.1, x: 165, y: 168, w: 230, h: 64 });
+      },
+    },
+    {
       name: 'gooey', desc: 'Liquid blobs that melt into one mass — circles passed through an SVG blur + alpha-threshold filter, so overlapping halos fuse into one continuous membrane with a curved neck; `mode` pulls the ring into one breathing mass, breaks it apart, or keeps the blobs orbiting and merging as they pass.',
       code: 'M.gooey(frame, { mode, blobs, r, spread })', cycle: 150,
       draw(f) {

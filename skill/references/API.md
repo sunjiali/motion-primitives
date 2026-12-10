@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (127 functions)
+# motion-primitives API — the full catalog (128 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -785,6 +785,14 @@ M.bend(frame: number, o: { html: string; at?: number; dur?: number; mode?: 'in' 
 ```
 
 Arc-bend displacement over wrapped HTML — the whole picture curves into an arc (a parabolic displacement field, the Alight Motion Bend tool), so a straight banner smiles or frowns. `mode:'in'` (default) bends the picture in over `dur`, eased on `fn`; `mode:'out'` unbends it back to flat; `mode:'sustain'` holds the full arc permanently (`at`/`dur` ignored). `axis:'x'` (default) bends along the horizontal axis — positive `amp` lifts the ends (a smile), negative `amp` droops them (a frown); `axis:'y'` bends along the vertical axis, displacing horizontally (positive `amp` pulls the top/bottom ends left). `amp` (default 24) is the peak bend in px at the arc ends. The displacement fades to zero within `amp` px of the region's edges along the displacement axis, so no transparent sliver is ever sampled from outside the region. `x`/`y`/`w`/`h` confines the bend to a region (default the whole stage); the wrapped html keeps its stage coordinates. Confine the region to the element when the arc must read: the parabola is flat at its centre, so a centred element in a full-stage region barely bends — make the region tight on the bend axis and expand it by `amp` on the displacement axis. Before `at` an 'in' bend passes the input HTML through untouched; after `at + dur` the full arc stands.
+
+### `meshWarp`
+
+```ts
+M.meshWarp(frame: number, o: { html: string; at?: number; dur?: number; mode?: 'in' | 'out' | 'sustain'; cols?: number; rows?: number; amp?: number; seed?: number; pts?: Array<[number, number]>; wobble?: number; speed?: number; x?: number; y?: number; w?: number; h?: number; fn?: string }): string
+```
+
+Free-form lattice warp over wrapped HTML — the AE Mesh Warp beat: a `cols` × `rows` grid of control points (default 5 × 4) each carries an offset and the picture bends elastically between them (smoothstep-interpolated, so no creases along the lattice lines). Offsets are hash-seeded on `seed` (default 1) in ±`amp` px (default 36) with the border pinned, or caller-supplied via `pts` (flat row-major [dx, dy] pairs in px at full amount). `mode:'in'` (default) warps in over `dur`, eased on `fn`; 'out' unwarps back to flat; 'sustain' holds the full warp permanently (`at`/`dur` ignored). `wobble` (default 0) breathes each point on its own hash phase at `speed` rad/frame (default 0.08) — the jelly sustain. The displacement fades to zero within `amp` px of the region's edges, so no transparent sliver is ever sampled from outside the region. `x`/`y`/`w`/`h` confines the warp to a region (default the whole stage); the wrapped html keeps its stage coordinates — confine the region to the element so the lattice spans the ink, expanding by `amp` so the edge falloff stays at 1 across it. Before `at` an 'in' meshWarp passes the input HTML through untouched; after `at + dur` the full warp stands.
 
 ### `gooey`
 

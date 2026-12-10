@@ -4035,6 +4035,170 @@ __root.Motion = (function () {
             '<div style="position:absolute;left:0;top:0;width:' + w + 'px;height:' + h + 'px;filter:url(#' + id + ');">' +
             '<div style="position:absolute;width:' + w + 'px;height:' + h + 'px;left:' + (-x).toFixed(1) + 'px;top:' + (-y).toFixed(1) + 'px;">' + html + '</div></div></div>';
     }
+    // Displacement-map cache for meshWarp: one entry per (geometry,
+    // lattice, seed/pts, |amp|, wobble phase) — without wobble the map
+    // is static and only the filter scale rides the envelope (the
+    // bend pattern); with wobble the offsets breathe per frame, so
+    // the key carries the frame. `uri` is the data-URI PNG, `s0` the
+    // reference scale — feDisplacementMap scale = amount · s0, where
+    // the map stores displacement/amount (px at full warp, so `amp`
+    // and caller `pts` are already baked into the field).
+    const meshWarpMapCache = {};
+    function meshWarpMap(w, h, cols, rows, offs, amp) {
+        const mw = Math.min(320, Math.max(8, Math.round(w / 8)));
+        const mh = Math.min(320, Math.max(8, Math.round(h / 8)));
+        const smooth = (t) => { const u = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); return u; };
+        // Edge falloff band: displacement fades to zero within `amp` px
+        // of every region edge, so the warp never samples outside the
+        // region (the bend/waveWarp guard, on both axes here).
+        const bandX = Math.max(1, Math.min(Math.abs(amp), w / 2));
+        const bandY = Math.max(1, Math.min(Math.abs(amp), h / 2));
+        const dxs = [], dys = [];
+        let maxComp = 0;
+        for (let my = 0; my < mh; my++) {
+            for (let mx = 0; mx < mw; mx++) {
+                const x = (mx + 0.5) * (w / mw), y = (my + 0.5) * (h / mh);
+                // Lattice coordinates: control points sit on the region
+                // border and evenly between, so u in [0, cols-1].
+                const u = cols > 1 ? (x / w) * (cols - 1) : 0;
+                const v = rows > 1 ? (y / h) * (rows - 1) : 0;
+                const i0 = Math.min(cols - 2, Math.max(0, Math.floor(u)));
+                const j0 = Math.min(rows - 2, Math.max(0, Math.floor(v)));
+                // Smoothstep weights: derivative zero at each control point,
+                // so no crease along the lattice lines.
+                const tu = cols > 1 ? smooth(u - i0) : 0;
+                const tv = rows > 1 ? smooth(v - j0) : 0;
+                const p00 = offs[j0 * cols + i0], p10 = offs[j0 * cols + i0 + 1];
+                const p01 = offs[(j0 + 1) * cols + i0], p11 = offs[(j0 + 1) * cols + i0 + 1];
+                const f = smooth(x / bandX) * smooth((w - x) / bandX) *
+                    smooth(y / bandY) * smooth((h - y) / bandY);
+                const dx = ((p00[0] * (1 - tu) + p10[0] * tu) * (1 - tv) +
+                    (p01[0] * (1 - tu) + p11[0] * tu) * tv) * f;
+                const dy = ((p00[1] * (1 - tu) + p10[1] * tu) * (1 - tv) +
+                    (p01[1] * (1 - tu) + p11[1] * tu) * tv) * f;
+                dxs.push(dx);
+                dys.push(dy);
+                maxComp = Math.max(maxComp, Math.abs(dx), Math.abs(dy));
+            }
+        }
+        const s0 = maxComp > 0 ? 2 * maxComp : 1;
+        const rgb = [];
+        for (let i = 0; i < mw * mh; i++) {
+            rgb.push(Math.max(0, Math.min(255, Math.round((dxs[i] / s0 + 0.5) * 255))));
+            rgb.push(Math.max(0, Math.min(255, Math.round((dys[i] / s0 + 0.5) * 255))));
+            rgb.push(128);
+        }
+        return { uri: 'data:image/png;base64,' + fisheyeB64(fisheyePng(mw, mh, rgb)), s0: s0 };
+    }
+    // meshWarp — free-form lattice warp over wrapped HTML: a
+    // cols × rows grid of control points (default 5 × 4) displaced
+    // hash-seeded (border pinned) or by caller `pts`, the picture
+    // bending elastically between them — the AE Mesh Warp beat,
+    // built on the same feDisplacementMap PNG-map machinery as
+    // bend/waveWarp. `mode:'in'` (default) warps in over `dur`,
+    // eased on `fn` (cubicOut default); 'out' unwarps to flat;
+    // 'sustain' holds the warp (`at`/`dur` ignored). `amp` (default
+    // 36) is the peak seeded offset in px; `wobble` (default 0)
+    // breathes each point on its own phase at `speed` rad/frame for
+    // the jelly sustain. Before `at` an 'in' meshWarp passes the
+    // html through untouched; after `at + dur` the full warp stands
+    // (and keeps wobbling if asked). Caveat: like every SVG-filter
+    // primitive, the first filtered frame flips text antialiasing
+    // from subpixel to grayscale — geometry is pixel-identical at
+    // amount 0. Distinct from `waveWarp` (a sine field), `bend`
+    // (one parabola) and `ribbedGlass` (periodic stripes). From the
+    // 2026-12-09 sweep: @tcastro.motion's Mesh Warp + Bezier Warp
+    // tutorial (https://www.instagram.com/reel/Dd9Hr7VxjE1/).
+    function meshWarp(frame, o) {
+        o = o || {};
+        const html = o.html || '';
+        if (!html)
+            return '';
+        const mode = o.mode || 'in';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 30);
+        const w = o.w || 1280, h = o.h || 720;
+        const x = o.x || 0, y = o.y || 0;
+        const cols = Math.max(2, Math.floor(o.cols == null ? 5 : o.cols));
+        const rows = Math.max(2, Math.floor(o.rows == null ? 4 : o.rows));
+        const amp = o.amp == null ? 36 : o.amp;
+        const seed = o.seed == null ? 1 : o.seed;
+        const wobble = Math.max(0, Math.min(1, o.wobble || 0));
+        const speed = o.speed == null ? 0.08 : o.speed;
+        const ease = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        let amount;
+        if (mode === 'sustain') {
+            amount = 1;
+        }
+        else if (mode === 'out') {
+            if (frame >= at + dur)
+                return html;
+            amount = frame <= at ? 1 : 1 - ease(clamp01((frame - at) / dur));
+        }
+        else {
+            if (frame < at)
+                return html;
+            amount = frame >= at + dur ? 1 : ease(clamp01((frame - at) / dur));
+        }
+        if (amount <= 0 || amp === 0)
+            return html;
+        // Control-point offsets at full amount, row-major. Seeded form:
+        // interior points hash-scattered in ±amp, border pinned so the
+        // frame edge never tears; caller `pts` used as given (px).
+        const offs = [];
+        for (let j = 0; j < rows; j++) {
+            for (let i = 0; i < cols; i++) {
+                let dx = 0, dy = 0;
+                if (o.pts) {
+                    const p = o.pts[j * cols + i];
+                    if (p) {
+                        dx = p[0] || 0;
+                        dy = p[1] || 0;
+                    }
+                }
+                else if (i > 0 && j > 0 && i < cols - 1 && j < rows - 1) {
+                    dx = (hash(seed * 131 + j * cols + i) * 2 - 1) * amp;
+                    dy = (hash(seed * 197 + j * cols + i + 0.5) * 2 - 1) * amp;
+                }
+                if (wobble > 0 && (dx !== 0 || dy !== 0)) {
+                    const ph = hash(seed * 271 + j * cols + i + 0.25) * Math.PI * 2;
+                    const k = 1 - wobble + wobble * Math.cos(frame * speed + ph);
+                    dx *= k;
+                    dy *= k;
+                }
+                offs.push([dx, dy]);
+            }
+        }
+        // Cache key: geometry + lattice + the offset source. Wobble
+        // makes the field frame-dependent, so the frame joins the key;
+        // caller pts are folded in by value.
+        let srcKey = o.pts ? 'pts' + o.pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(';') : 'seed' + seed;
+        if (wobble > 0)
+            srcKey += '|w' + wobble.toFixed(3) + '|' + speed.toFixed(4) + '|f' + frame;
+        const mapKey = w + '|' + h + '|' + cols + 'x' + rows + '|' + Math.abs(amp).toFixed(2) + '|' + srcKey;
+        let map = meshWarpMapCache[mapKey];
+        if (!map) {
+            map = meshWarpMap(w, h, cols, rows, offs, amp);
+            meshWarpMapCache[mapKey] = map;
+        }
+        const scale = amount * map.s0;
+        // Filter id: deterministic from the map key AND scale — the
+        // scale is animated, so two warps with the same map but
+        // different amounts must not share a filter (the fisheye
+        // lesson: url(#id) resolves to the FIRST definition).
+        const key = mapKey + '|' + scale.toFixed(2);
+        let folded = 0;
+        for (let k = 0; k < key.length; k++)
+            folded = (folded * 31 + key.charCodeAt(k)) >>> 0;
+        const id = 'mw' + Math.floor(hash(folded) * 1e9).toString(36);
+        return '<div style="position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;overflow:hidden;">' +
+            '<svg width="0" height="0" style="position:absolute;"><defs>' +
+            '<filter id="' + id + '" x="0" y="0" width="' + w + '" height="' + h + '" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">' +
+            '<feImage href="' + map.uri + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none" result="map"/>' +
+            '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + scale.toFixed(2) + '" xChannelSelector="R" yChannelSelector="G"/>' +
+            '</filter></defs></svg>' +
+            '<div style="position:absolute;left:0;top:0;width:' + w + 'px;height:' + h + 'px;filter:url(#' + id + ');">' +
+            '<div style="position:absolute;width:' + w + 'px;height:' + h + 'px;left:' + (-x).toFixed(1) + 'px;top:' + (-y).toFixed(1) + 'px;">' + html + '</div></div></div>';
+    }
     // gooey — liquid blobs that melt into one mass: N circles inside a
     // region, passed through one SVG filter — feGaussianBlur softens
     // every edge into an alpha ramp, then feColorMatrix snaps the alpha
@@ -5274,7 +5438,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

@@ -743,4 +743,20 @@ window.PROMPT_GALLERY = [
 `用 motion-primitives 做一条 5 秒的划动遮罩转场展示片，composition 名 swipe-cover，核心只用一个新原语 M.swipeCover。\n\n规格：1280×720，30fps，150 帧，无声，全程硬切。四个整幅场景：A 梅子色底 #241A2E、珊瑚字「SWIPE」（150px，800 字重）+ 副文案「a band covers the scene」（30px，珍珠白）；B 深青底 #12262B、蓝字「COVER」（150px，800 字重）+ 副文案「and the next one arrives」；C 深底 #141118、珍珠白字「STRIPE」（120px，800 字重）+ 副文案「a stripe lets both scenes show」；D 深底 #141118、珍珠白标题「swipeCover」（64px，800 字重）+ 副文案「one band, two scenes」。每场景左下角同一行等宽小字「M.swipeCover(frame, { htmlA, htmlB })」（22px，珍珠白 55% 透明），代码行属于场景本身、随场景一起划走。\n\n三段转场：10–55 帧（at 10、dur 45）珍珠白实带向右划、默认 band（整幅宽）盖住 A 露出 B；60–100 帧（at 60、dur 40）金 #E8B84B 带宽 640 向左划回、条带形态、两侧场景同时可见；110–150 帧（at 110、dur 40）珍珠白带向下划、整幅盖住收束到标题场景 D。\n\n纪律：转场是 clip-path 裁剪的两个整幅场景层 + 一条实色带 div，不是遮罩扫过单一内容——带子盖住旧场景的同时新场景已在带后等着，画面任何一帧都不半空；band 默认等于舞台宽/高、中点恰好整幅盖住（45 帧窗口的中点落在 32 与 33 帧之间，单帧看不到整幅纯色是正常的）；条带版 band 640 时中点带子在 x 320–960，两侧场景各露约三分之一；三段的 dir / band / color 各不相同（right/整幅/珍珠白、left/640/金、down/整幅/珍珠白），不要统一；带色必须与两侧场景都对比强烈，中点不能读成空；后两段调用在帧门内才参与合成（swipeCover 在窗口外返回 htmlA、不加帧门会盖住前一段的画面）；除四个场景、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。\n`,
     notes: '回填条目：成片随 v0.97.0 发布（swipeCover 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（像素实测：0 帧珊瑚 SWIPE 在梅子色底、字母 x 428–866 / 32 帧珍珠带到 x 1196、右侧剩 83px 梅子色（cubicInOut(22/45)≈0.467、带缘 1196.3——整幅盖住的精确中点在 32 与 33 帧之间）/ 80 帧金带恰在 x 320–959、左侧深青 COVER、右侧深底 STRIPE / 130 帧整幅珍珠色（纵向中点恰好落在整数帧）/ 149 帧落点标题场景「swipeCover」+「one band, two scenes」+ 代码行）通过；成片 mp4 抽帧（30 / 80 帧）与静帧像素比对均值通道差 1.47 与 0.69（H.264 压缩噪声级；超 100 差值像素均为 0），ffprobe 150 帧 = durationInFrames，整片渲染 11.0 秒。渲染门说明：沿用仓库 CI 同款 npx @puppeteer/browsers 装的 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：95 卡、swipeCover 卡 demo-94、DOM 探针证实循环在走（hover 重播后珍珠带左缘 -307.6→235.9→514.4 单调右行）、两次视口截图均值通道差 53.59（视口内多张卡同时在动）、0 控制台报错。研发手记：本轮验证门之前抓到两个真问题——默认 Chrome（/opt/meta-chromium/chrome）被本机 Hatch WebGL 域策略挡住启动，渲染与站点检查须用 CHROME_PATH 指向仓库 CI 同款 chrome-headless-shell；headless shell 下 rAF 只随 CDP 驱动零星推进，卡片循环探针须用新 headless + hover 重播才能采到连续的带位，否则会误判卡片静止。',
   },
+  {
+    id: 'mesh-warp',
+    title: 'Mesh Warp — Elastic, Not Lumpy',
+    blurb: 'A lattice of control points bends the picture elastically — the hero word warps in on a 5×4 grid, the sub-line keeps jelly-wobbling, and the title unwarps back to flat.',
+    video: 'videos/mesh-warp.mp4',
+    tags: ['fx', 'displacement', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.98',
+    prompt:
+`用 motion-primitives 做一条 5 秒的网格晶格变形展示片，composition 名 mesh-warp，核心只用一个新原语 M.meshWarp。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深墨底 #26221F、奶油字 #FBF6EC、珊瑚色 #FF6B81；画面上方一行大字「MESH」（64px，800 字重，奶油色，中心 640,164），开场即以 cols 4、rows 3、amp 20、seed 7 的晶格变形站立，110–150 帧 'out' 模式展平回直；中央一个珊瑚色大字「MESH」（120px，800 字重，中心 640,330），10–55 帧以 cols 5、rows 4、amp 36、seed 3 弯入成弹性波浪字；下方一行奶油小字「elastic, not lumpy」（36px，500 字重，中心 640,500），60–100 帧以 cols 6、rows 3、amp 18、seed 5、wobble 0.7、speed 0.1 弯入、之后每个控制点按各自相位持续果冻呼吸；左下角一行等宽小字「M.meshWarp(frame, { cols: 5, rows: 4, amp: 36 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：变形是整幅画面的晶格位移场、不是字母逐个旋转——控制点之间用 smoothstep 插值（双线性会在晶格线上出折痕），边界点钉住、内部点 hash 种子散布 ±amp；变形只作用在元素自身的包围盒上（hero x=425 y=238 w=430 h=186；副行 x=445 y=448 w=390 h=106；标题 x=510 y=122 w=260 h=86，四边各扩 amp 让边缘衰减在墨迹上保持为 1、变形的笔画不被裁），不要用整幅画面做变形区域（字会落在两个控制点之间、几乎看不出弯）；标题必须用绝对定位的 div，不要用 inset:0 的 flex 居中；三段的 cols / rows / amp / seed 各不相同，不要统一；除标题、两个字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.98.0 发布（meshWarp 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题晶格变形站立、hero 与副行平直、代码行在位 / 55 帧 hero 完全弹性变形、字母可读 / 100 帧副行 wobble 果冻呼吸中 / 149 帧标题完全展平、hero 变形与副行呼吸站立）通过；晶格密度 spike（同字同 seed 同 amp 36 静帧对照：3×3 只有一个温和隆起、8×6 字母不可读、5×4 弹性且可读——默认值由此定）；成片 mp4 抽帧（55 / 100 帧）与静帧像素比对均值通道差 1.79 与 1.76（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 13.7 秒。渲染门说明：沿用仓库 CI 同款 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：96 卡、meshWarp 卡 demo-56、hover 重播后 DOM 探针 scale 序列 无→20.61→26.26→26.28+8.43（两段变形先后进入）、0 控制台报错。研发手记：gen-api-doc 有分组守卫、新原语必须先登记进 scripts/gen-api-doc.mjs 的分组表否则生成直接报错退出（本轮实测抓到）；站点探针第一版祖先爬 6 层爬过头、截到整幅网格图且 scale 读数恒定，改按 .demo 卡 + #demo-<i> stage 精确定位后读数才动——量测先定位对元素、再谈数值。',
+  },
 ];

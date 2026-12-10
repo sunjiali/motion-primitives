@@ -2,6 +2,56 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.98.0] — 2026-12-10
+
+### Added — `meshWarp` primitive + `mesh-warp` composition
+
+- **`meshWarp(frame, { html, cols?, rows?, amp?, seed?, pts?, wobble?, speed?, x?, y?, w?, h?, mode?, at?, dur?, fn? })`** —
+  free-form lattice warp over wrapped HTML, the AE Mesh Warp beat:
+  a grid of control points (`cols` × `rows`, default 5 × 4) each
+  carries an offset and the picture bends elastically between
+  them, so a title goes wavy and jelly-like instead of following a
+  formula. Offsets are hash-seeded on `seed` (default 1) in
+  ±`amp` px (default 36) with the border points pinned, or
+  caller-supplied via `pts` (flat row-major [dx, dy] pairs in px
+  at full amount). The field is smoothstep-interpolated between
+  points — bilinear creases along the lattice lines, smoothstep
+  weights flatten at each point so the warp reads elastic, not
+  lumpy. A density spike on stills (same word, seed and amp)
+  picked the default: 3×3 is a single mild bulge, 8×6 destroys
+  legibility at amp 36, 5×4 is the elastic read. `mode:'in'`
+  (default) warps in over `dur`, eased on `fn` (cubicOut
+  default); 'out' unwarps back to flat; 'sustain' holds the full
+  warp permanently. `wobble` (default 0) breathes each point's
+  offset on its own hash phase at `speed` rad/frame (default
+  0.08) — the jelly sustain; the displacement map then carries
+  the frame and is regenerated per frame, otherwise it is static
+  per geometry and only the filter `scale` rides the envelope
+  (the bend pattern, same feDisplacementMap PNG-map machinery).
+  The displacement fades to zero within `amp` px of the region's
+  edges, so no transparent sliver is ever sampled from outside
+  the region; confine `x`/`y`/`w`/`h` to the element so the
+  lattice spans the ink. Source: @tcastro.motion's Mesh Warp +
+  Bezier Warp AE tutorial
+  (https://www.instagram.com/reel/Dd9Hr7VxjE1/ — Mesh Warp
+  rows/columns manipulated over time into a wavy, elastic text,
+  then Bezier Warp corner handles for a fluid morph). Distinct
+  from `waveWarp` (a sine field, no free-form control), from
+  `bend` (one parabola) and from `ribbedGlass` (a periodic
+  triangle field).
+- **Demo + composition**: site demo card (hero word warping in on
+  a 5×4 lattice, sub-line wobbling in on 6×3) and the `mesh-warp`
+  composition (150 f — hero MESH warps in 10–55 at amp 36, the
+  sub-line 'elastic, not lumpy' warps in 60–100 with wobble 0.7
+  and keeps jelly-breathing, the title unwarps flat 110–150),
+  plus a Prompt Gallery entry with the rendered video.
+- **Backlog**: the 2026-12-10 sweep (99 social results) filed
+  three new primitives — `flame` (@dash_nc's Fire Breakdown),
+  `foldPlane` (@sebastian_jelic's CC Power Pin fold) and
+  `tileScroll` (@adobevideo's CC RepeTile loop, corroborated by
+  @santhosh_graphics' Motion Tile). Remaining backlog:
+  `dotFill` / `flame` / `foldPlane` / `tileScroll`.
+
 ## [0.97.0] — 2026-12-09
 
 ### Added — `swipeCover` primitive + `swipe-cover` composition

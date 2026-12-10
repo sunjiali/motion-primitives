@@ -1334,6 +1334,77 @@ test('bend: arc-bend displacement — feDisplacementMap with a static parabolic 
   assert.equal(M.bend(25, o), M.bend(25, o)); // determinism
 });
 
+test('meshWarp: free-form lattice warp — feDisplacementMap with a smoothstep-interpolated control lattice; in warps in, out unwarps, sustain holds, wobble breathes per point', () => {
+  const zlib = require('node:zlib');
+  const o = { at: 10, dur: 30, html: '<b>X</b>', amp: 36 };
+  const scaleOf = (h) => parseFloat(h.match(/scale="([\d.-]+)"/)[1]);
+  const uriOf = (h) => h.match(/href="(data:image\/png;base64,[^"]+)"/)[1];
+  const idOf = (h) => h.match(/filter id="([^"]+)"/)[1];
+  const pixelsOf = (h) => {
+    const png = Buffer.from(uriOf(h).slice('data:image/png;base64,'.length), 'base64');
+    let off = 8; const idat = []; let w = 0, hh = 0;
+    while (off < png.length) {
+      const len = png.readUInt32BE(off), type = png.toString('ascii', off + 4, off + 8);
+      if (type === 'IHDR') { w = png.readUInt32BE(off + 8); hh = png.readUInt32BE(off + 12); }
+      if (type === 'IDAT') idat.push(png.subarray(off + 8, off + 8 + len));
+      off += 12 + len;
+    }
+    const raw = zlib.inflateSync(Buffer.concat(idat));
+    return { w, h: hh, at: (x, y) => { const p = y * (1 + w * 3) + 1 + x * 3; return [raw[p], raw[p + 1], raw[p + 2]]; } };
+  };
+  assert.equal(M.meshWarp(10, { html: '' }), '');
+  assert.equal(M.meshWarp(10, o), '<b>X</b>', 'window start is amount 0');
+  assert.equal(M.meshWarp(0, o), '<b>X</b>', 'before at: passthrough');
+  assert.equal(M.meshWarp(40, { ...o, amp: 0 }), '<b>X</b>', 'amp 0 is a no-op');
+  const settled = M.meshWarp(40, o);
+  assert.ok(settled.includes('<feDisplacementMap'), 'has a displacement map');
+  assert.ok(settled.includes('color-interpolation-filters="sRGB"'), 'map read in sRGB');
+  assert.ok(settled.includes('xChannelSelector="R" yChannelSelector="G"'), 'R=x, G=y displacement');
+  assert.equal(M.meshWarp(40, o), settled, 'frame-pure');
+  // seeded lattice displaces both axes somewhere, and the edge
+  // falloff keeps the border rows near flat vs the middle row
+  const px = pixelsOf(settled);
+  let rMax = 0, gMax = 0;
+  for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) {
+    rMax = Math.max(rMax, Math.abs(px.at(x, y)[0] - 128));
+    gMax = Math.max(gMax, Math.abs(px.at(x, y)[1] - 128));
+  }
+  assert.ok(rMax > 40 && gMax > 40, 'both axes displaced, rMax ' + rMax + ' gMax ' + gMax);
+  const rowMean = (y) => { let s = 0; for (let x = 0; x < px.w; x++) s += Math.abs(px.at(x, y)[0] - 128) + Math.abs(px.at(x, y)[1] - 128); return s / px.w; };
+  assert.ok(rowMean(0) < rowMean(45) * 0.5, 'edge falloff is real: ' + rowMean(0) + ' vs ' + rowMean(45));
+  // without wobble the map is static (only scale rides the
+  // envelope); a different seed is a different lattice
+  assert.equal(uriOf(M.meshWarp(41, o)), uriOf(settled), 'map is static across frames');
+  assert.notEqual(uriOf(M.meshWarp(40, { ...o, seed: 2 })), uriOf(settled), 'seed changes the lattice');
+  // mid-window scale rides cubicOut (p=0.5 -> 0.875 of full)
+  const mid = scaleOf(M.meshWarp(25, o)), full = scaleOf(settled);
+  assert.ok(Math.abs(mid / full - 0.875) < 0.02, 'mid-window scale is ~0.875x settled, got: ' + mid / full);
+  // caller pts: one centre point pushed +40x on a 3x3 lattice —
+  // centre of the map rides it fully, corners stay flat, G never
+  // moves, and the smoothstep field is monotone toward the centre
+  const pts = Array.from({ length: 9 }, () => [0, 0]);
+  pts[4] = [40, 0];
+  const pxP = pixelsOf(M.meshWarp(40, { html: '<b>X</b>', mode: 'sustain', cols: 3, rows: 3, amp: 40, pts }));
+  assert.ok(pxP.at(80, 45)[0] > 250, 'centre rides the pushed point, got: ' + pxP.at(80, 45)[0]);
+  assert.ok(Math.abs(pxP.at(0, 0)[0] - 128) <= 1, 'corner stays flat');
+  let gDev = 0;
+  for (let y = 0; y < pxP.h; y++) for (let x = 0; x < pxP.w; x++) gDev = Math.max(gDev, Math.abs(pxP.at(x, y)[1] - 128));
+  assert.ok(gDev <= 1, 'pts with dy=0 never displace vertically');
+  assert.ok(pxP.at(40, 45)[0] > 128 && pxP.at(40, 45)[0] < pxP.at(80, 45)[0], 'field rises toward the centre point');
+  // wobble: the map breathes per frame (jelly sustain)
+  const wob = { ...o, mode: 'sustain', wobble: 0.7, speed: 0.1 };
+  assert.notEqual(uriOf(M.meshWarp(50, wob)), uriOf(M.meshWarp(60, wob)), 'wobble regenerates the map per frame');
+  assert.equal(M.meshWarp(50, wob), M.meshWarp(50, wob), 'wobble is still frame-pure');
+  // out / sustain / sub-region / filter id discipline
+  assert.equal(scaleOf(M.meshWarp(9, { ...o, mode: 'out' })), scaleOf(M.meshWarp(9, { ...o, mode: 'sustain' })), 'out starts at full warp');
+  assert.equal(M.meshWarp(40, { ...o, mode: 'out' }), '<b>X</b>', 'out ends flat');
+  assert.ok(M.meshWarp(0, { ...o, mode: 'sustain' }).includes('<feDisplacementMap'), 'sustain ignores at');
+  const sub = M.meshWarp(40, { ...o, x: 200, y: 100, w: 880, h: 520 });
+  assert.ok(sub.includes('left:200px;top:100px;width:880px;height:520px'), 'wrapper on the region rect');
+  assert.ok(sub.includes('left:-200.0px;top:-100.0px'), 'content offset back to stage origin');
+  assert.notEqual(idOf(M.meshWarp(25, o)), idOf(settled), 'mid-window and settled filters differ');
+});
+
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {
   const o = { at: 10, dur: 30, blobs: 5 };
   // Blob centres, parsed from the blob divs (the only divs with
