@@ -5032,6 +5032,159 @@ __root.Motion = (function () {
             (o.stroke ? ' stroke="' + o.stroke + '" stroke-width="' + (o.strokeWidth == null ? 3 : o.strokeWidth) + '" stroke-linejoin="round"' : '') +
             '/></svg>';
     }
+    // dotFill — a travelling light fills each letter as it passes.
+    // The word renders twice per letter: an outline copy that stands
+    // from the first frame (-webkit-text-stroke over a transparent
+    // fill) and a solid copy on top whose opacity rides the fill
+    // amount. The dot walks the arc by arc length; a letter's fill
+    // starts on the frame the dot's x crosses the letter's slot
+    // centre (found by binary search over the window — the dot's x
+    // is monotone on a left-to-right arc under a monotone easing)
+    // and eases in over `fill` frames with a slight scale settle.
+    // The arc itself is drawn dotted, with the travelled portion
+    // re-stroked bright in the dot's colour. 'out' mirrors 'in'
+    // exactly (dot walks back, letters drain); 'sustain' holds the
+    // filled word, dot parked at the arc end. Frame-pure, no hash;
+    // empty text returns ''.
+    function dotFill(frame, o) {
+        o = o || {};
+        const text = String(o.text || '');
+        if (!text)
+            return '';
+        const mode = o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'in';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 60);
+        const easeFn = Easing[o.fn || 'cubicInOut'] || Easing.cubicInOut;
+        const w = o.w == null ? 1280 : o.w, h = o.h == null ? 720 : o.h;
+        const cx0 = o.x == null ? w / 2 : o.x, cy0 = o.y == null ? h / 2 : o.y;
+        const size = o.size == null ? 96 : o.size;
+        const weight = o.weight == null ? 800 : o.weight;
+        const fontFamily = o.fontFamily || 'system-ui';
+        const gap = o.gap == null ? size * 0.1 : o.gap;
+        const color = o.color || '#FBF6EC';
+        const outline = o.outline || color;
+        const outlineWidth = o.outlineWidth == null ? Math.max(1.5, size * 0.02) : Math.max(0, o.outlineWidth);
+        const dotColor = o.dot || '#FFC53D';
+        const dotR = o.dotR == null ? size * 0.09 : Math.max(0, o.dotR);
+        const glow = o.glow !== false;
+        const fill = Math.max(1, o.fill == null ? 9 : o.fill);
+        const n = text.length;
+        const adv = size * 0.66 + gap;
+        const totalW = n * adv;
+        const cxs = [];
+        for (let i = 0; i < n; i++)
+            cxs.push(cx0 - totalW / 2 + (i + 0.5) * adv);
+        // The arc: caller polyline, or a quadratic bow over the word —
+        // endpoints above the outer letters, peak `arc` px higher.
+        let pts;
+        if (o.pts && o.pts.length >= 2) {
+            pts = o.pts;
+        }
+        else if (o.pts && o.pts.length === 1) {
+            pts = [o.pts[0], o.pts[0]];
+        }
+        else {
+            const arc = o.arc == null ? size * 1.1 : o.arc;
+            const x0 = cxs[0] - adv * 0.4, x1 = cxs[n - 1] + adv * 0.4;
+            const yEnd = cy0 - size * 0.72, yPeak = yEnd - arc;
+            pts = [];
+            for (let i = 0; i <= 48; i++) {
+                const t = i / 48, u = 1 - t;
+                pts.push([u * u * x0 + 2 * u * t * cx0 + t * t * x1,
+                    u * u * yEnd + 2 * u * t * (2 * yPeak - yEnd) + t * t * yEnd]);
+            }
+        }
+        const cum = [0];
+        for (let i = 1; i < pts.length; i++)
+            cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        const total = cum[cum.length - 1] || 1;
+        const posAtP = (p) => {
+            const d = clamp01(p) * total;
+            let lo = 0, hi = cum.length - 1;
+            while (lo < hi - 1) {
+                const mid = (lo + hi) >> 1;
+                if (cum[mid] <= d)
+                    lo = mid;
+                else
+                    hi = mid;
+            }
+            const segLen = cum[hi] - cum[lo] || 1, f = (d - cum[lo]) / segLen;
+            return [pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f, pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f];
+        };
+        const pAt = (f) => {
+            if (mode === 'sustain')
+                return 1;
+            const q = easeFn(clamp01((f - at) / dur));
+            return mode === 'out' ? 1 - q : q;
+        };
+        const p = pAt(frame);
+        const [dx, dy] = posAtP(p);
+        // Per-letter fill amount. The pass frame is where the dot's x
+        // crosses the slot centre; outside the window the amounts are
+        // pinned (outline before an 'in', solid before an 'out').
+        const amount = (cx) => {
+            if (mode === 'sustain')
+                return 1;
+            if (mode === 'in') {
+                if (frame <= at)
+                    return 0;
+                if (posAtP(pAt(at + dur))[0] < cx)
+                    return 0; // arc never reaches
+                let lo = at, hi = at + dur;
+                for (let i = 0; i < 24; i++) {
+                    const mid = (lo + hi) / 2;
+                    if (posAtP(pAt(mid))[0] < cx)
+                        lo = mid;
+                    else
+                        hi = mid;
+                }
+                return Easing.cubicOut(clamp01((frame - hi) / fill));
+            }
+            if (frame <= at)
+                return 1;
+            if (posAtP(pAt(at + dur))[0] > cx)
+                return 1; // arc never reaches back
+            let lo = at, hi = at + dur;
+            for (let i = 0; i < 24; i++) {
+                const mid = (lo + hi) / 2;
+                if (posAtP(pAt(mid))[0] > cx)
+                    lo = mid;
+                else
+                    hi = mid;
+            }
+            return 1 - Easing.cubicOut(clamp01((frame - hi) / fill));
+        };
+        const esc = (ch) => (ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch);
+        let spans = '';
+        for (let i = 0; i < n; i++) {
+            const ch = esc(text.charAt(i));
+            const place = 'position:absolute;left:0;top:0;white-space:pre;transform:translate(' +
+                cxs[i].toFixed(1) + 'px,' + cy0.toFixed(1) + 'px) translate(-50%,-50%)';
+            spans += '<span style="' + place + ';color:transparent;-webkit-text-stroke:' +
+                outlineWidth.toFixed(2) + 'px ' + outline + ';">' + ch + '</span>';
+            const a = amount(cxs[i]);
+            if (a > 0) {
+                spans += '<span style="' + place + ' scale(' + (0.94 + 0.06 * a).toFixed(3) +
+                    ');color:' + color + ';opacity:' + a.toFixed(3) + ';">' + ch + '</span>';
+            }
+        }
+        const letters = '<div style="position:absolute;left:0;top:0;font-family:' + fontFamily +
+            ';font-size:' + size + 'px;font-weight:' + weight + ';white-space:nowrap;">' + spans + '</div>';
+        // The dotted arc, its travelled portion bright, and the light.
+        let dAttr = 'M ' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+        for (let i = 1; i < pts.length; i++)
+            dAttr += ' L ' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+        const bright = mode === 'out'
+            ? '0 ' + (p * 1000).toFixed(1) + ' ' + ((1 - p) * 1000).toFixed(1) + ' 1000'
+            : (p * 1000).toFixed(1) + ' 1000';
+        const arcSvg = '<div style="position:absolute;inset:0;pointer-events:none;"><svg width="' + w + '" height="' + h + '">' +
+            '<path d="' + dAttr + '" fill="none" stroke="' + outline + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 11" opacity="0.35"/>' +
+            '<path d="' + dAttr + '" fill="none" stroke="' + dotColor + '" stroke-width="3" stroke-linecap="round" pathLength="1000" stroke-dasharray="' + bright + '" opacity="0.8"/>' +
+            (glow && dotR > 0 ? '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="' + (dotR * 2.6).toFixed(1) + '" fill="' + dotColor + '" opacity="0.25"/>' : '') +
+            (dotR > 0 ? '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="' + dotR.toFixed(1) + '" fill="' + dotColor + '"/>' +
+                '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="' + (dotR * 0.45).toFixed(1) + '" fill="#FFFFFF"/>' : '') +
+            '</svg></div>';
+        return letters + arcSvg;
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -5438,7 +5591,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

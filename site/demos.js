@@ -1225,6 +1225,16 @@
           (lf >= 90 ? M.swipeCover(lf, { htmlA: sceneB, htmlB: sceneA, at: 90, dur: 60, dir: 'left', band: 280, w: 560, h: 260, color: '#E8B84B' }) : '');
       },
     },
+    {
+      name: 'dotFill', desc: 'A travelling light fills each letter as it passes — the word stands in outline, a glowing dot walks a dotted arc above it, and each letter fills solid behind the light; `mode` fills it in, drains it back to outline, or holds it standing, `arc` bows the path, `fill` is the per-letter fill time.',
+      code: 'M.dotFill(frame, { text, mode, arc })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' +
+          M.dotFill(lf, { text: 'MOTION', at: 10, dur: 60, size: 64, x: 280, y: 125, color: '#FBF6EC', dot: '#FFC53D', arc: 50, w: 560, h: 260 }) +
+          M.dotFill(lf, { text: 'light fills', at: 80, dur: 50, size: 28, weight: 500, gap: -3, x: 280, y: 212, color: '#FF8A7A', dot: '#FFC53D', arc: 24, w: 560, h: 260 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

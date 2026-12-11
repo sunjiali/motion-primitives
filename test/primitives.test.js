@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1403,6 +1403,49 @@ test('meshWarp: free-form lattice warp — feDisplacementMap with a smoothstep-i
   assert.ok(sub.includes('left:200px;top:100px;width:880px;height:520px'), 'wrapper on the region rect');
   assert.ok(sub.includes('left:-200.0px;top:-100.0px'), 'content offset back to stage origin');
   assert.notEqual(idOf(M.meshWarp(25, o)), idOf(settled), 'mid-window and settled filters differ');
+});
+
+test('dotFill: a travelling light fills each letter as it passes — outline stands, dot walks the arc, letters fill behind it; out drains, sustain holds', () => {
+  const o = { text: 'MOTION', at: 10, dur: 60, size: 150, x: 640, y: 350 };
+  // Solid-copy opacities in letter order (outline copies carry none).
+  const ops = (h) => [...h.matchAll(/opacity:([\d.]+)/g)].map((m) => parseFloat(m[1]));
+  const dot = (h) => { const m = h.match(/<circle cx="([\d.]+)" cy="([\d.]+)" r="[\d.]+" fill="#FFC53D"\/>/); return [parseFloat(m[1]), parseFloat(m[2])]; };
+  assert.equal(M.dotFill(0, { text: '' }), '');
+  // before at: outline word standing, no solid copy, dot parked
+  // at the arc start (left of the first letter centre, 367)
+  const before = M.dotFill(0, o);
+  assert.equal(ops(before).length, 0, 'no letter filled before at');
+  assert.ok(before.includes('-webkit-text-stroke'), 'outline copy stands');
+  assert.ok(dot(before)[0] < 367, 'dot parked at arc start, x=' + dot(before)[0]);
+  assert.equal(M.dotFill(10, o), before, 'window start is still unfilled');
+  // mid-window: a filled prefix, one letter mid-fill, the rest
+  // outline — fill follows the dot, left to right
+  const mid = ops(M.dotFill(40, o));
+  assert.equal(mid.length, 3, 'three letters touched at frame 40: ' + mid);
+  assert.equal(mid[0], 1, 'first letter solid');
+  assert.ok(mid[2] > 0 && mid[2] < 1, 'third letter mid-fill: ' + mid[2]);
+  assert.ok(Math.abs(dot(M.dotFill(40, o))[0] - 640) < 1, 'dot over the word centre at mid-window');
+  // after the window the word stands solid, dot at the arc end
+  const done = M.dotFill(90, o);
+  assert.deepEqual(ops(done), [1, 1, 1, 1, 1, 1], 'all letters solid after');
+  assert.ok(dot(done)[0] > 913, 'dot parked past the last centre, x=' + dot(done)[0]);
+  assert.equal(M.dotFill(40, o), M.dotFill(40, o), 'frame-pure');
+  // out is the mirror: solid before, draining right to left, outline after
+  const out = { ...o, mode: 'out', at: 110, dur: 40 };
+  assert.deepEqual(ops(M.dotFill(0, out)), [1, 1, 1, 1, 1, 1], 'out starts solid');
+  const draining = ops(M.dotFill(130, out));
+  assert.equal(draining[0], 1, 'leftmost still solid mid-drain');
+  assert.ok(draining.length < 6 || draining[5] < 1, 'rightmost draining first: ' + draining);
+  assert.equal(ops(M.dotFill(160, out)).length, 0, 'out ends on the outline');
+  // sustain holds the filled word, at/dur ignored
+  assert.deepEqual(ops(M.dotFill(0, { ...o, mode: 'sustain' })), [1, 1, 1, 1, 1, 1]);
+  // caller pts: the dot rides the given polyline exactly
+  const flat = dot(M.dotFill(40, { ...o, pts: [[100, 200], [1180, 200]] }));
+  assert.equal(flat[1], 200, 'dot on the caller arc');
+  assert.ok(Math.abs(flat[0] - 640) < 1, 'arc-length midpoint at mid-window');
+  // a short arc that never reaches the last letters leaves them outline
+  const short = ops(M.dotFill(90, { ...o, pts: [[300, 200], [500, 200]] }));
+  assert.ok(short.length < 6, 'unreached letters stay outline: ' + short);
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

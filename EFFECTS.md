@@ -6,6 +6,49 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Text (v0.99)
+- `dotFill` — a travelling light fills each letter as it
+  passes: the word stands in outline from the first frame
+  (-webkit-text-stroke over a transparent fill), a glowing dot
+  walks a dotted arc above it by arc length (the `pathFly`
+  pace), and each letter fills solid, eased over `fill` frames
+  (default 9) with a slight scale settle, once the dot passes
+  its slot centre — the pass frame is found by binary search
+  over the window, so the fill keys to the dot's actual eased
+  x, not a stagger guess. `mode:'in'` (default) fills left to
+  right over [at, at + dur] (default dur 60, cubicInOut
+  default); 'out' is the exact mirror (solid word stands, dot
+  walks back right to left, letters drain to outline);
+  'sustain' holds the filled word, dot parked at the arc end.
+  `pts` is a caller arc; without it the arc bows over the word
+  (endpoints above the outer letters, peak `arc` px, default
+  size×1.1, above them) and its travelled portion is
+  re-stroked bright in the dot's colour. Letters sit in
+  uniform slots (advance size×0.66 + `gap`, default gap
+  size×0.1), so timing keys to slot centres, not measured
+  glyph widths — lowercase lines want a negative `gap`.
+  Node-asserted: no solid copy before `at` with the dot parked
+  left of the first centre (x 309.4 vs centre 367 at size 150);
+  frame 40 (mid-window) exactly three letters touched
+  [1, 0.952, 0.443] with the dot over the word centre x 640;
+  after the window all six solid, dot past the last centre;
+  'out' drains rightmost first and ends on the outline;
+  caller `pts` ridden exactly (flat arc cy 200, midpoint
+  x 640); a short arc leaves unreached letters outline. Stills:
+  frame 0 outline MOTION + solid title + outline sub-line, dots
+  parked; frame 40 MO solid, T mid-fill grey, ION outline, dot
+  at the arc peak; frame 95 hero solid, sub-line filled to
+  'letter' draining in; frame 149 title drained to outline,
+  hero + sub-line solid. Source: @salar.aliyani7's reel
+  (https://www.instagram.com/reel/DfAThJ5RNpS/). Distinct from
+  `cursorReveal` (a mask uncovers hidden content — here the
+  letters are visible as outlines from the start and only the
+  fill arrives) and from `threadPull` (a thread draws through
+  the letters, no per-letter fill). Demo card + `dot-fill`
+  composition (150 f) + Prompt Gallery entry. Remaining
+  backlog: `flame` / `foldPlane` / `tileScroll` /
+  `vegasStroke` (2026-12-11 sweep).
+
 ### FX (v0.98)
 - `meshWarp` — free-form lattice warp over wrapped HTML: a
   `cols` × `rows` grid of control points (default 5 × 4) each
@@ -2691,7 +2734,7 @@ in research/x-motion-sweep-log.md. Backlog was empty after
   from `bend` (one parabola) and from `ribbedGlass` (a periodic
   triangle field). Demo card + `mesh-warp` composition + Prompt
   Gallery entry.
-- `dotFill` — a travelling light fills each letter as it passes:
+- ~~`dotFill`~~ — shipped in v0.99.0 (see Implemented). Original note: a travelling light fills each letter as it passes:
   @salar.aliyani7's reel (https://www.instagram.com/reel/DfAThJ5RNpS/
   — the word 'MOTION' in white outline, a glowing dot travels
   left→right along a dotted arc above the text, each letter filling
@@ -2753,3 +2796,32 @@ in research/x-motion-sweep-log.md. Backlog was empty after
   `patternField` (a drawn motif, not arbitrary html) and from
   `marquee` (one row, no 2-D tiling). Demo card + `tile-scroll`
   composition + Prompt Gallery entry.
+
+## Backlog — 2026-12-11 sweep (animation breakdown / easing / text animation / logo reveal + Remotion transitions / UI micro-interaction / parallax / seamless loop)
+
+Filed from tonight's rotated social.search (2 calls, 100 results
+read); sources and dedup notes in research/x-motion-sweep-log.md.
+Backlog was `dotFill` / `flame` / `foldPlane` / `tileScroll`
+after `meshWarp` (v0.98.0); `dotFill` shipped this round, take
+from the top, one per round.
+
+- `vegasStroke` — contour light segments racing around letter
+  outlines: the text renders as an outline (stroke only) and
+  short bright segments travel along the glyph contours with a
+  glow, duplicated layers with directional blur stretching the
+  streaks — @mayankg.design's AE 'Vegas' process breakdown
+  (https://www.instagram.com/reel/DdlI57FROu-/ — Vegas effect
+  Length/Rotation animated for light streaks on 'PROCESS
+  BREAKDOWN', duplicated with Direction Blur + DeepGlow into a
+  blue neon contour). Buildable form: SVG text with
+  stroke-dasharray segments whose dashoffset advances by frame,
+  2–3 glow layers (wider stroke, lower opacity) under a bright
+  core; `segs` the segment count, `len` the segment length as a
+  fraction of the dash period, `speed` the travel, `mode`
+  in/out/sustain on the segment opacity. Distinct from `shine`
+  (a band across the content, not along contours), from
+  `drawOn` (a path draws once and stays, no racing segments),
+  from `borderBeam` (a rect border, not glyph contours) and
+  from `marchingAnts` (discrete editor dashes on a rect).
+  Demo card + `vegas-stroke` composition + Prompt Gallery
+  entry.

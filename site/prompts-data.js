@@ -759,4 +759,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.98.0 发布（meshWarp 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧标题晶格变形站立、hero 与副行平直、代码行在位 / 55 帧 hero 完全弹性变形、字母可读 / 100 帧副行 wobble 果冻呼吸中 / 149 帧标题完全展平、hero 变形与副行呼吸站立）通过；晶格密度 spike（同字同 seed 同 amp 36 静帧对照：3×3 只有一个温和隆起、8×6 字母不可读、5×4 弹性且可读——默认值由此定）；成片 mp4 抽帧（55 / 100 帧）与静帧像素比对均值通道差 1.79 与 1.76（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 13.7 秒。渲染门说明：沿用仓库 CI 同款 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：96 卡、meshWarp 卡 demo-56、hover 重播后 DOM 探针 scale 序列 无→20.61→26.26→26.28+8.43（两段变形先后进入）、0 控制台报错。研发手记：gen-api-doc 有分组守卫、新原语必须先登记进 scripts/gen-api-doc.mjs 的分组表否则生成直接报错退出（本轮实测抓到）；站点探针第一版祖先爬 6 层爬过头、截到整幅网格图且 scale 读数恒定，改按 .demo 卡 + #demo-<i> stage 精确定位后读数才动——量测先定位对元素、再谈数值。',
   },
+  {
+    id: 'dot-fill',
+    title: 'Dot Fill — The Light Fills Each Letter',
+    blurb: 'The word stands in outline while a glowing dot walks a dotted arc above it — each letter fills solid as the light passes, the sub-line fills the same way smaller, and the title drains back to outline at the close.',
+    video: 'videos/dot-fill.mp4',
+    tags: ['text', 'kinetic type', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.99',
+    prompt:
+`用 motion-primitives 做一条 5 秒的光点填字展示片，composition 名 dot-fill，核心只用一个新原语 M.dotFill。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC、金点 #FFC53D、珊瑚副行 #FF8A7A；画面上方一行小字「dotFill」（56px，800 字重，奶油色，中心 640,140，arc 62），开场实心站立，110–150 帧以 'out' 模式排空——金点沿弧向左走回、字母从右到左逐个退回描边；中央一个大字「MOTION」（150px，800 字重，奶油色，中心 640,370，arc 70），开场是描边字，10–70 帧以 'in' 模式填充——金点沿上方点线弧自左向右走、经过每个字母中心后该字母在 9 帧内填实；下方一行珊瑚小字「the light fills each letter」（40px，500 字重，gap -6，中心 640,560，arc 44），70–110 帧以 'in' 模式同样填充；左下角一行等宽小字「M.dotFill(frame, { text: 'MOTION', mode: 'in' })」（22px，奶油 55% 透明）全程静止。
+
+纪律：字母从第一帧起就以描边站立（-webkit-text-stroke + 透明填充），实心层在描边层之上按填充量淡入——不是遮罩揭开隐藏内容，也不是逐字入场；填充时刻由光点实际位置决定（光点 x 越过字母槽中心才开始填，9 帧填满、带轻微 scale 落定），不要用固定 stagger 代替；弧是点线、走过的部分以金色实线点亮，光点带光晕；'out' 模式是 'in' 的精确反向（先满后排、从右往左），不要另写退场；三段的 at / dur / mode / arc 各不相同（110/40/out/62、10/60/in/70、70/40/in/44），不要统一；小写行要给负 gap（字母槽是等宽的，小写字形窄、不收紧会散）；除标题、两个字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.99.0 发布（dotFill 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧：MOTION 描边站立、标题实心、副行珊瑚描边、三颗金点停在弧端 / 40 帧：MO 实心、T 半填（node 实测不透明度 [1, 0.952, 0.443]）、ION 描边、金点在弧顶 x 640 / 95 帧：hero 实心、副行填到 letter 前 / 149 帧：标题排空回描边、hero 与副行实心）通过；成片 mp4 抽帧（40 / 95 帧）与静帧像素比对均值通道差 1.28 与 1.27（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 11.2 秒。渲染门说明：沿用仓库 CI 同款 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：97 卡、dotFill 卡 demo-96、hover 重播后 DOM 探针金点 cx 138.9→421.1、实心字母数 0→16、0 控制台报错。研发手记：填充时刻不用 stagger 猜——在窗口内二分查找光点 x 越过字母槽中心的帧，填充因此严格跟随光点的缓动位置；弧太短够不到的字母保持描边（单测覆盖），不会凭空填满。',
+  },
 ];

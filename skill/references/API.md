@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (128 functions)
+# motion-primitives API — the full catalog (129 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -413,6 +413,14 @@ M.particleAssemble(frame: number, o: { text?: string; x?: number; y?: number; si
 ```
 
 A particle swarm that condenses into a word: hash-seeded particles flow in from a polar scatter around the text centre and assemble into the target silhouette (a text mask), each riding an eased path on its own hash-staggered window inside [at, at + dur]. `mode:'in'` (default) assembles over the window (default dur 45), eased on `fn` (cubicOut default); `mode:'out'` disperses a standing swarm back to scatter; `mode:'sustain'` holds the assembled word permanently (`at`/`dur` ignored). `n` (default 300) caps the particle count; `seed` (default 1) lays out the scatter and the slot jitter; `shape` (default 'dot') picks the particle ('dot' | 'square' | 'diamond'); `spread` (default min(w,h)/2) is the scatter radius; `fly` (default dur×0.55) is each particle's flight length in frames; `colors` is a per-particle palette cycling by index (`color` is the single-colour default). The settled layer is a dot field clipped by the text mask (the dotText pattern), so only slots inside the letterforms ever show; the flying layer is unclipped and crossfades out as each particle lands. Distinct from `assembleText` (whole letters fly in, no particle swarm), from `particleField` (ambient dots that never converge) and from `burst` (particles fly outward, never assemble). Before `at` an 'in' particleAssemble is ''; after `at + dur` it settles to the full assembled word. Returns an SVG string ('' for empty text).
+
+### `dotFill`
+
+```ts
+M.dotFill(frame: number, o: { text?: string; x?: number; y?: number; size?: number; weight?: number; fontFamily?: string; gap?: number; color?: string; outline?: string; outlineWidth?: number; dot?: string; dotR?: number; glow?: boolean; arc?: number; pts?: Array<[number, number]>; fill?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; w?: number; h?: number }): string
+```
+
+A travelling light fills each letter as it passes: the word stands in outline from the first frame, a glowing dot walks a dotted arc above it by arc length, and each letter fills solid, eased over `fill` frames (default 9), once the dot passes its slot centre. `mode:'in'` (default) fills left to right over [at, at + dur] (default dur 60), eased on `fn` (cubicInOut default); `mode:'out'` is the exact mirror — the solid word stands, the dot walks back right to left and each letter drains to outline as it passes; `mode:'sustain'` holds the filled word with the dot parked at the arc end (`at`/`dur` ignored). `pts` is a caller arc (polyline [x, y] pairs); without it the arc bows over the word, endpoints above the outer letters, peak `arc` px (default size×1.1) above them. `color` is the solid fill (default #FBF6EC), `outline` the standing outline ink (default `color`), `outlineWidth` its stroke (default size×0.02, min 1.5), `dot` the light's colour (default #FFC53D), `dotR` its radius (default size×0.09), `glow` (default true) the halo. Letters sit in uniform slots (advance size×0.66 + `gap`, default gap size×0.1), so fill timing keys to slot centres, not measured glyph widths; `x`/`y` is the word centre (default the stage centre), `w`/`h` the stage (default 1280×720). Before `at` an 'in' dotFill shows the outline word with the dot parked at the arc start; after `at + dur` the word stands solid. Distinct from `cursorReveal` (a mask uncovers hidden content — here the letters are visible as outlines from the start and only the fill arrives) and from `threadPull` (a thread draws through the letters, no per-letter fill). Returns '' for empty text.
 
 ### `dotText`
 

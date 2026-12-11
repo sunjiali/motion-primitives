@@ -2,6 +2,47 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.99.0] — 2026-12-11
+
+### Added — `dotFill` primitive + `dot-fill` composition
+
+- **`dotFill(frame, { text?, x?, y?, size?, weight?, fontFamily?, gap?, color?, outline?, outlineWidth?, dot?, dotR?, glow?, arc?, pts?, fill?, mode?, at?, dur?, fn?, w?, h? })`** —
+  a travelling light fills each letter as it passes: the word
+  stands in outline from the first frame, a glowing dot walks a
+  dotted arc above it by arc length, and each letter fills
+  solid, eased over `fill` frames (default 9), once the dot
+  passes its slot centre (the pass frame is found by binary
+  search over the window, so the fill keys to the dot's actual
+  eased position, not a stagger guess). `mode:'in'` (default)
+  fills left to right over `dur` (default 60), eased on `fn`
+  (cubicInOut default); 'out' is the exact mirror — the solid
+  word stands, the dot walks back right to left and each letter
+  drains to outline as it passes; 'sustain' holds the filled
+  word with the dot parked at the arc end. `pts` is a caller
+  arc; without it the arc bows over the word, endpoints above
+  the outer letters, peak `arc` px (default size×1.1) above
+  them, its travelled portion re-stroked bright in the dot's
+  colour. Letters sit in uniform slots (advance size×0.66 +
+  `gap`), so fill timing keys to slot centres, not measured
+  glyph widths. Source: @salar.aliyani7's reel (the word
+  'MOTION' in white outline, a glowing dot travelling a dotted
+  arc above it, each letter filling solid as the dot passes,
+  https://www.instagram.com/reel/DfAThJ5RNpS/). Distinct from
+  `cursorReveal` (a mask uncovers hidden content along a path —
+  here the letters are visible as outlines from the start and
+  only the fill arrives) and from `threadPull` (a thread draws
+  through the letters, no per-letter fill).
+- **Demo + composition**: site demo card (hero MOTION filling
+  10–70, sub-line 'light fills' 80–130) and the `dot-fill`
+  composition (150 f — hero MOTION fills 10–70 under a gold dot,
+  the sub-line 'the light fills each letter' fills 70–110, the
+  title 'dotFill' drains back to outline 110–150), plus a
+  Prompt Gallery entry with the rendered video.
+- **Backlog**: the 2026-12-11 sweep (100 social results) filed
+  one new primitive — `vegasStroke` (@mayankg.design's AE Vegas
+  contour-streak text). Remaining backlog: `flame` /
+  `foldPlane` / `tileScroll` / `vegasStroke`.
+
 ## [0.98.0] — 2026-12-10
 
 ### Added — `meshWarp` primitive + `mesh-warp` composition
