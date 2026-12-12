@@ -1235,6 +1235,20 @@
           M.dotFill(lf, { text: 'light fills', at: 80, dur: 50, size: 28, weight: 500, gap: -3, x: 280, y: 212, color: '#FF8A7A', dot: '#FFC53D', arc: 24, w: 560, h: 260 });
       },
     },
+    {
+      name: 'flame', desc: 'Abstract fire from bobbing bars — rounded rectangles of hash-varied heights stand on a baseline, tallest and hottest at the centre, each bobbing on its own phase with a paler core in front and embers rising; `mode` grows it in, dies it down, or holds the burn, `colors` is the heat palette cold to hot.',
+      code: 'M.flame(frame, { cols, colors, mode })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const BLUE = ['#1D4ED8', '#2563EB', '#38BDF8', '#BAE6FD', '#FFFFFF'];
+        const hero = lf < 118
+          ? M.flame(lf, { at: 10, dur: 45, mode: 'in', x: 280, y: 228, width: 240, height: 150, cols: 24, seed: 7, w: 560, h: 260 })
+          : M.flame(lf, { at: 118, dur: 30, mode: 'out', x: 280, y: 228, width: 240, height: 150, cols: 24, seed: 7, w: 560, h: 260 });
+        return '<div style="position:absolute;inset:0;background:#1D1024;"></div>' + hero +
+          M.flame(lf, { at: 62, dur: 34, mode: 'in', x: 92, y: 228, width: 96, height: 84, cols: 14, seed: 21, colors: BLUE, sparks: 10, w: 560, h: 260 }) +
+          M.flame(lf, { at: 74, dur: 34, mode: 'in', x: 468, y: 228, width: 96, height: 84, cols: 14, seed: 33, colors: BLUE, sparks: 10, w: 560, h: 260 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

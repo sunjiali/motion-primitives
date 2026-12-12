@@ -6,6 +6,43 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.100)
+- ~~`flame`~~ — shipped in v0.100.0 (see Implemented). Original note: abstract fire from bobbing bars: many small rounded
+  rectangles of hash-varied heights stand on a baseline, tallest
+  and hottest at the centre, each bobbing vertically on its own
+  seeded phase with a positional wiggle and a slight lean, a
+  paler shorter core layer in front, ember sparks floating up
+  on top, and a soft heat glow behind — the construction of
+  @dash_nc's "Fire Breakdown"
+  (https://www.instagram.com/reel/DXfQRrvD1WN/). `mode:'in'`
+  (default) grows the flames up over [at, at + dur] (default
+  dur 45), each bar on its own hash-staggered share of the
+  envelope, eased on `fn` (cubicOut default); 'out' dies down
+  to nothing; 'sustain' burns forever. `x`/`y` is the baseline
+  centre, `width`/`height` the flame body (default 420x300),
+  `cols` the bar count (default 28; the core adds ~55% more),
+  `colors` the heat palette cold to hot (default deep red ->
+  orange -> amber -> gold -> pale cream; colour keys to profile
+  height + flicker, so the centre burns palest), `sparks` the
+  ember count (default 26), `seed`/`speed`/`glow` as usual.
+  Node-asserted: no bars before `at`; fully grown 47 rects
+  (30 body + 17 core) with centre bar 355.8px vs edges
+  88.3/125.6px at height 340, all five heat inks present, core
+  palest, 26 embers at frame 80, bobbing changes the picture
+  between frames, 'out' dies to zero rects, 'sustain' ignores
+  `at`, caller palette (blue flame) rides through. Stills:
+  frame 0 title + code line only; frame 55 hero flame burning
+  with embers; frame 100 hero + both blue side flames; frame
+  149 hero died, sides still burning. First stills read as an
+  audio equalizer (bars too thin, height variance too spiky) —
+  bars widened to 0.84 slot, hash variance narrowed, lean
+  added. Distinct from `particleField` (ambient dots, no flame
+  body) and from `noiseGlow` (a glow overlay, no bar
+  construction). Demo card + `flame` composition (150 f) +
+  Prompt Gallery entry. Remaining backlog: `foldPlane` /
+  `tileScroll` / `vegasStroke` / `particleTunnel` /
+  `emitterTrail` (2026-12-12 sweep).
+
 ### Text (v0.99)
 - `dotFill` — a travelling light fills each letter as it
   passes: the word stands in outline from the first frame
@@ -2825,3 +2862,35 @@ from the top, one per round.
   from `marchingAnts` (discrete editor dashes on a rect).
   Demo card + `vegas-stroke` composition + Prompt Gallery
   entry.
+
+## Backlog — 2026-12-12 sweep (GSAP tips / spring UI / isometric / Lottie + motion graphics / kinetic typography / fire / particles)
+
+Filed from tonight's rotated social.search (2 calls, ~82 results
+read); sources and dedup notes in research/x-motion-sweep-log.md.
+Backlog was `flame` / `foldPlane` / `tileScroll` /
+`vegasStroke` after `dotFill` (v0.99.0); `flame` shipped this
+round, take from the top, one per round.
+
+- `particleTunnel` — particles streaming through a tunnel: dots
+  spawn near a vanishing point and rush outward past the camera
+  on a perspective scale (small/faint at centre, large/bright at
+  the edges), hash-seeded angles and depths looping seamlessly —
+  @danzeyss's particle tunnel tutorial
+  (https://www.instagram.com/reel/DH3WF85iIJC/). `n` the dot
+  count, `speed` the rush, `colors` the palette, `mode`
+  in/out/sustain on the stream density. Distinct from
+  `speedLines` (streak lines, no depth scale) and from
+  `particleField` (ambient drift, no vanishing point). Demo
+  card + `particle-tunnel` composition + Prompt Gallery entry.
+- `emitterTrail` — a particle emitter riding a path: sparks are
+  born at a moving producer point (the `pathFly` walk), then age
+  in place with drift, shrink and fade over their longevity, so
+  the trail is a decaying wake behind the traveller —
+  @vishy_visuals' airplane smoke trail (CC Particle Systems II
+  producer expression-linked to the plane's position,
+  https://www.instagram.com/reel/DcBoru_omgF/). `pts` the path,
+  `rate` births per frame, `life` the longevity, `colors` the
+  wake palette. Distinct from `trail` (ghost copies of the
+  traveller itself) and from `burst` (one explosion, no moving
+  producer). Demo card + `emitter-trail` composition + Prompt
+  Gallery entry.

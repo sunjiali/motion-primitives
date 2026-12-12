@@ -775,4 +775,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.99.0 发布（dotFill 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧：MOTION 描边站立、标题实心、副行珊瑚描边、三颗金点停在弧端 / 40 帧：MO 实心、T 半填（node 实测不透明度 [1, 0.952, 0.443]）、ION 描边、金点在弧顶 x 640 / 95 帧：hero 实心、副行填到 letter 前 / 149 帧：标题排空回描边、hero 与副行实心）通过；成片 mp4 抽帧（40 / 95 帧）与静帧像素比对均值通道差 1.28 与 1.27（H.264 压缩噪声级；两帧零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 11.2 秒。渲染门说明：沿用仓库 CI 同款 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：97 卡、dotFill 卡 demo-96、hover 重播后 DOM 探针金点 cx 138.9→421.1、实心字母数 0→16、0 控制台报错。研发手记：填充时刻不用 stagger 猜——在窗口内二分查找光点 x 越过字母槽中心的帧，填充因此严格跟随光点的缓动位置；弧太短够不到的字母保持描边（单测覆盖），不会凭空填满。',
   },
+  {
+    id: 'flame',
+    title: 'Flame — Fire From Bobbing Bars',
+    blurb: 'Abstract fire built from bobbing bars — rounded rectangles of hash-varied heights stand on a baseline, tallest and hottest at the centre, embers rising; two blue side flames ignite, then the hero dies down while they keep burning.',
+    video: 'videos/flame.mp4',
+    tags: ['fx', 'fire', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.100',
+    prompt:
+`用 motion-primitives 做一条 5 秒的条形火焰展示片，composition 名 flame，核心只用一个新原语 M.flame。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深紫底 #1D1024、奶油字 #FBF6EC；画面上方一行小字「flame」（56px，800 字重，奶油色，居中，top 56）全程静止；中央一团主火焰（基线中心 640,612，宽 520、高 340、cols 30、seed 7，默认热力色板深红→橙→琥珀→金→奶白），10–55 帧以 'in' 模式长起来、之后持续燃烧，118–148 帧切 'out' 模式熄灭；左右各一团蓝色小火焰（基线中心 238,612 与 1042,612，宽 190、高 168、cols 16、seed 21 与 33、蓝色色板 ['#1D4ED8','#2563EB','#38BDF8','#BAE6FD','#FFFFFF']、sparks 14），分别在 62 帧与 74 帧以 'in' 模式点燃（dur 34）、之后一直烧到结尾；左下角一行等宽小字「M.flame(frame, { cols: 30, mode: 'in' })」（22px，奶油 55% 透明）全程静止。
+
+纪律：火焰是圆角矩形条的构造、不是粒子云也不是辉光贴图——每根条站在基线上、高度由中心峰值 profile × hash 因子决定、各自相位上下 bobbing 并带轻微倾斜，前面一层更矮更白的芯层，余烬火星从火体上方升起消散，背后一层径向热辉光；颜色按热度取色（中心最白、边缘深红），不要给每根条随机上色；主火焰的 'in' 与 'out' 是同一个原语的两个 mode、按帧门切换（118 帧前 'in'、之后 'out'），不要另写退场；三团火焰的 seed / at / 尺寸各不相同，不要统一；除标题、三团火焰、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.100.0 发布（flame 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与代码行 / 55 帧主火焰燃烧、余烬升起 / 100 帧主火焰 + 两团蓝焰 / 149 帧主火焰熄灭、蓝焰仍烧）通过；首版静帧偏音频均衡器感（条太细、高度方差太尖），条宽放宽到 0.84 槽宽、hash 方差收窄、加倾斜后才读作火。node 实测：at 前 0 根条、全长 47 根（30 本体 + 17 芯层）、中心条 355.8px vs 边缘 88.3/125.6px（height 340）、五色热力墨齐全、80 帧 26 颗余烬。成片 mp4 抽帧（55 / 100 帧）与静帧像素比对均值通道差 1.22 与 1.41（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 22.9 秒。渲染门说明：沿用仓库 CI 同款 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：98 卡、flame 卡 demo-97、hover 重播后 DOM 探针 rect 数 0→37（主火焰）→81（三团齐燃）→44（主火焰熄灭中）→0（循环重启）、0 控制台报错。研发手记：headless shell 下 rAF 只随 CDP 驱动零星推进，探针须截图驱动 + 连续采样，只等时间会读到冻结帧误判静止。',
+  },
 ];

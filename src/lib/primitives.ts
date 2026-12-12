@@ -982,6 +982,41 @@ interface DotFillOpts extends EaseOpts {
   fill?: number; mode?: 'in' | 'out' | 'sustain';
   w?: number; h?: number;
 }
+// FlameOpts: abstract fire from bobbing bars — many small rounded
+// rectangles of hash-varied heights stand on a baseline, tallest
+// and hottest at the centre, each bobbing vertically on its own
+// seeded phase with a positional wiggle, a paler core layer in
+// front, ember sparks floating up on top, and a soft heat glow
+// behind. The construction of @dash_nc's "Fire Breakdown" (base
+// shape, small orange/yellow rectangles moving up and down at the
+// bottom, more rectangles in varying heights and colours,
+// slider-driven extra vertical movement, wiggle, floating sparks,
+// https://www.instagram.com/reel/DXfQRrvD1WN/, 2026-12-10 sweep;
+// corroborated 2026-12-12 by @mayankg.design's pixelated flame
+// and @raghed.alshoufi's cartoon fire). `mode:'in'` (default)
+// grows the flames up over [at, at + dur] (default dur 45), each
+// bar on its own hash-staggered share of the envelope, eased on
+// `fn` (cubicOut default); 'out' dies down to nothing; 'sustain'
+// burns forever (`at`/`dur` ignored). `x`/`y` is the baseline
+// centre (default stage centre x, 78% of the stage height),
+// `width`/`height` the flame body (default 420 x 300), `cols`
+// the bar count (default 28; the core layer adds ~55% more),
+// `colors` the heat palette cold to hot (default deep red ->
+// orange -> amber -> gold -> pale cream; a bar's colour keys to
+// its profile height and flicker, so the centre burns palest),
+// `sparks` the ember count (default 26), `seed` (default 7) lays
+// out heights, phases and embers, `speed` (default 1) the bob
+// rate, `glow` (default true) the heat halo. Distinct from
+// `particleField` (ambient dots, no flame body) and from
+// `noiseGlow` (a glow overlay, no bar construction). Frame-pure;
+// `cols <= 0` returns ''.
+interface FlameOpts extends EaseOpts {
+  x?: number; y?: number; width?: number; height?: number;
+  cols?: number; colors?: string[]; sparks?: number;
+  seed?: number; speed?: number; glow?: boolean;
+  mode?: 'in' | 'out' | 'sustain';
+  w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -5898,6 +5933,96 @@ __root.Motion = (function () {
     return letters + arcSvg;
   }
 
+// flame — abstract fire from bobbing bars. Two bar layers (the
+  // body and a paler, shorter core) stand on the baseline; each
+  // bar's height is a centre-peaked profile times a hash factor,
+  // flickering on its own seeded phase, its bottom bobbing and
+  // its x wiggling — the @dash_nc construction. Colour keys to
+  // heat (profile + flicker), so the middle burns palest and the
+  // edges stay deep red. Embers rise on hash lifecycles above the
+  // body; a radial heat glow sits behind. The envelope grows the
+  // bars in (each on a hash-staggered share), dies them down, or
+  // holds the burn. Frame-pure; cols <= 0 returns ''.
+  function flame(frame: number, o: FlameOpts): string {
+    o = o || ({} as FlameOpts);
+    const cols = o.cols == null ? 28 : Math.floor(o.cols);
+    if (cols <= 0) return '';
+    const mode = o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+    const easeFn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    const w = o.w == null ? 1280 : o.w, h = o.h == null ? 720 : o.h;
+    const cx = o.x == null ? w / 2 : o.x;
+    const baseY = o.y == null ? h * 0.78 : o.y;
+    const width = o.width == null ? 420 : Math.max(1, o.width);
+    const height = o.height == null ? 300 : Math.max(1, o.height);
+    const colors = o.colors && o.colors.length ? o.colors
+      : ['#C62F1D', '#E85D1F', '#F59E0B', '#FFC53D', '#FFF3C4'];
+    const sparks = o.sparks == null ? 26 : Math.max(0, Math.floor(o.sparks));
+    const seed = o.seed == null ? 7 : o.seed;
+    const speed = o.speed == null ? 1 : o.speed;
+    const env = mode === 'sustain' ? 1
+      : mode === 'out' ? 1 - easeFn(clamp01((frame - at) / dur))
+      : easeFn(clamp01((frame - at) / dur));
+    const heatColor = (heat: number): string =>
+      colors[Math.min(colors.length - 1, Math.floor(clamp01(heat) * colors.length))];
+    const bars = (n: number, wid: number, hei: number, seedOff: number, heatBoost: number): string => {
+      const slot = wid / n, barW = slot * 0.84;
+      let out = '';
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n;
+        const profile = Math.pow(Math.sin(Math.PI * u), 0.6);
+        const hVar = 0.86 + 0.28 * hash(seed * 101 + seedOff + i * 7.31);
+        const phase = hash(seed * 57 + seedOff + i * 3.97) * Math.PI * 2;
+        const rate = (0.16 + 0.15 * hash(seed * 31 + seedOff + i * 5.13)) * speed;
+        const flick = 0.88 + 0.2 * Math.sin(frame * rate + phase)
+          + 0.05 * Math.sin(frame * rate * 2.7 + phase * 1.7);
+        const grow = clamp01(env * 1.35 - hash(seed * 73 + seedOff + i * 9.17) * 0.35);
+        const barH = hei * (0.22 + 0.78 * profile) * hVar * flick * grow;
+        if (barH < 1) continue;
+        const bobY = Math.sin(frame * rate + phase) * hei * 0.035 * grow;
+        const wigX = Math.sin(frame * rate * 0.7 + phase * 2.1) * slot * 0.16;
+        const bx = cx - wid / 2 + (i + 0.5) * slot + wigX - barW / 2;
+        const by = baseY - bobY - barH;
+        const heat = profile * 0.72 + (flick - 0.88) * 0.85 + heatBoost;
+        const lean = Math.sin(frame * rate * 0.85 + phase * 1.3) * 3.2 * grow;
+        out += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) +
+          '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) +
+          '" rx="' + (barW / 2).toFixed(1) + '" fill="' + heatColor(heat) +
+          '" transform="rotate(' + lean.toFixed(2) + ' ' + (bx + barW / 2).toFixed(1) + ' ' + baseY.toFixed(1) + ')"/>';
+      }
+      return out;
+    };
+    let body = '';
+    if (o.glow !== false && env > 0.01) {
+      const gid = 'flame-glow-' + Math.round(seed * 1000);
+      body += '<defs><radialGradient id="' + gid + '">' +
+        '<stop offset="0%" stop-color="' + colors[Math.min(1, colors.length - 1)] +
+        '" stop-opacity="' + (0.34 * env).toFixed(3) + '"/>' +
+        '<stop offset="100%" stop-color="' + colors[Math.min(1, colors.length - 1)] +
+        '" stop-opacity="0"/></radialGradient></defs>' +
+        '<ellipse cx="' + cx.toFixed(1) + '" cy="' + (baseY - height * 0.3).toFixed(1) +
+        '" rx="' + (width * 0.74).toFixed(1) + '" ry="' + (height * 0.64).toFixed(1) +
+        '" fill="url(#' + gid + ')"/>';
+    }
+    body += bars(cols, width, height, 0, 0);
+    body += bars(Math.max(3, Math.round(cols * 0.55)), width * 0.62, height * 0.56, 401, 0.3);
+    for (let j = 0; j < sparks; j++) {
+      const life = 46 + hash(seed * 131 + j * 11.3) * 44;
+      const t = ((frame + hash(seed * 137 + j * 6.71) * life) % life) / life;
+      const op = Math.sin(Math.PI * t) * 0.9 * env;
+      if (op < 0.02) continue;
+      const sx = cx + (hash(seed * 139 + j * 4.37) - 0.5) * width * 0.8
+        + Math.sin(t * 5 + j) * 14 + t * (hash(seed * 149 + j * 8.53) - 0.5) * 70;
+      const sy = baseY - height * 0.32 - t * height * 0.98;
+      const r = (1 - t) * 3.1 + 0.8;
+      body += '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) +
+        '" r="' + r.toFixed(1) + '" fill="' + heatColor(0.55 + hash(seed * 151 + j) * 0.4) +
+        '" opacity="' + op.toFixed(3) + '"/>';
+    }
+    return '<div style="position:absolute;inset:0;pointer-events:none;"><svg width="' + w +
+      '" height="' + h + '">' + body + '</svg></div>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6313,7 +6438,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

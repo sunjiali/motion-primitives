@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1446,6 +1446,41 @@ test('dotFill: a travelling light fills each letter as it passes — outline sta
   // a short arc that never reaches the last letters leaves them outline
   const short = ops(M.dotFill(90, { ...o, pts: [[300, 200], [500, 200]] }));
   assert.ok(short.length < 6, 'unreached letters stay outline: ' + short);
+});
+
+test('flame: abstract fire from bobbing bars — grows in, centre tallest and hottest, embers rise; out dies, sustain burns', () => {
+  const o = { at: 10, dur: 45, x: 640, y: 600, width: 520, height: 340, cols: 30 };
+  const rects = (h) => [...h.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="(#[0-9A-Fa-f]+)"/g)]
+    .map((m) => ({ x: parseFloat(m[1]), y: parseFloat(m[2]), w: parseFloat(m[3]), h: parseFloat(m[4]), c: m[5] }));
+  assert.equal(M.flame(80, { cols: 0 }), '', 'no cols returns nothing');
+  // before at: nothing standing yet
+  assert.equal(rects(M.flame(0, o)).length, 0, 'no bars before at');
+  assert.equal(rects(M.flame(10, o)).length, 0, 'window start still empty');
+  // fully grown: body cols + core layer (~55% more), centre tallest
+  const full = rects(M.flame(80, o));
+  assert.equal(full.length, 47, '30 body + 17 core bars: ' + full.length);
+  const body = full.slice(0, 30);
+  const centre = Math.max(body[14].h, body[15].h);
+  assert.ok(centre > body[0].h * 1.8 && centre > body[29].h * 1.8,
+    'centre tallest: centre ' + centre + ' edges ' + body[0].h + '/' + body[29].h);
+  assert.ok(Math.max(...full.map((r) => r.h)) > 300, 'flame reaches near full height');
+  // heat palette: all five inks appear, edges cold, core pale
+  const inks = new Set(full.map((r) => r.c));
+  assert.deepEqual([...inks].sort(), ['#C62F1D', '#E85D1F', '#F59E0B', '#FFC53D', '#FFF3C4']);
+  assert.ok(full.slice(30).some((r) => r.c === '#FFF3C4'), 'core burns palest');
+  // embers: sparks circles above the baseline, bobbing changes the picture
+  const circles = (M.flame(80, o).match(/<circle/g) || []).length;
+  assert.ok(circles > 0 && circles <= 26, 'embers rising: ' + circles);
+  assert.notEqual(M.flame(80, o), M.flame(95, o), 'bars bob between frames');
+  assert.equal(M.flame(80, o), M.flame(80, o), 'frame-pure');
+  assert.notEqual(M.flame(80, o), M.flame(80, { ...o, seed: 8 }), 'seed re-lays the flame');
+  // out dies to nothing; sustain ignores at
+  assert.equal(rects(M.flame(200, { ...o, mode: 'out', at: 120, dur: 30 })).length, 0, 'out dies down');
+  assert.ok(rects(M.flame(130, { ...o, mode: 'out', at: 120, dur: 30 })).length > 0, 'still burning mid-out');
+  assert.equal(rects(M.flame(0, { ...o, mode: 'sustain', at: 999 })).length, 47, 'sustain ignores at');
+  // caller palette rides through (blue flame)
+  const blue = rects(M.flame(80, { ...o, colors: ['#1D4ED8', '#38BDF8', '#FFFFFF'] }));
+  assert.ok(blue.every((r) => ['#1D4ED8', '#38BDF8', '#FFFFFF'].includes(r.c)), 'caller palette only');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

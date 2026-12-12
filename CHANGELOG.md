@@ -2,6 +2,41 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.100.0] — 2026-12-12
+
+### Added — `flame` primitive + `flame` composition
+
+- **`flame(frame, { x?, y?, width?, height?, cols?, colors?, sparks?, seed?, speed?, glow?, mode?, at?, dur?, fn?, w?, h? })`** —
+  abstract fire from bobbing bars: many small rounded rectangles
+  of hash-varied heights stand on a baseline, tallest and hottest
+  at the centre, each bobbing vertically on its own seeded phase
+  with a positional wiggle and a slight lean, a paler shorter
+  core layer in front, ember sparks floating up on top, and a
+  soft heat glow behind. `mode:'in'` (default) grows the flames
+  up over `dur` (default 45), each bar on its own hash-staggered
+  share of the envelope, eased on `fn` (cubicOut default); 'out'
+  dies down to nothing; 'sustain' burns forever. `x`/`y` is the
+  baseline centre, `width`/`height` the flame body (default
+  420x300), `cols` the bar count (default 28; the core layer
+  adds ~55% more), `colors` the heat palette cold to hot
+  (default deep red -> orange -> amber -> gold -> pale cream; a
+  bar's colour keys to its profile height and flicker, so the
+  centre burns palest), `sparks` the ember count (default 26),
+  `seed` (default 7) lays out heights, phases and embers,
+  `speed` (default 1) the bob rate, `glow` (default true) the
+  heat halo. Source: @dash_nc's "Fire Breakdown" (small
+  orange/yellow rectangles moving up and down at the bottom,
+  more rectangles in varying heights and colours, wiggle,
+  floating sparks, https://www.instagram.com/reel/DXfQRrvD1WN/).
+  Distinct from `particleField` (ambient dots, no flame body)
+  and from `noiseGlow` (a glow overlay, no bar construction).
+- **Demo + composition**: site demo card (hero flame grows
+  10-55, two blue side flames ignite 62/74, hero dies 118-148)
+  and the `flame` composition (150 f — hero flame 520x340
+  grows 10-55 and burns, blue side flames ignite at 62 and 74,
+  the hero dies down 118-148 while the sides keep burning),
+  plus a Prompt Gallery entry with the rendered video.
+
 ## [0.99.0] — 2026-12-11
 
 ### Added — `dotFill` primitive + `dot-fill` composition
