@@ -791,4 +791,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.100.0 发布（flame 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与代码行 / 55 帧主火焰燃烧、余烬升起 / 100 帧主火焰 + 两团蓝焰 / 149 帧主火焰熄灭、蓝焰仍烧）通过；首版静帧偏音频均衡器感（条太细、高度方差太尖），条宽放宽到 0.84 槽宽、hash 方差收窄、加倾斜后才读作火。node 实测：at 前 0 根条、全长 47 根（30 本体 + 17 芯层）、中心条 355.8px vs 边缘 88.3/125.6px（height 340）、五色热力墨齐全、80 帧 26 颗余烬。成片 mp4 抽帧（55 / 100 帧）与静帧像素比对均值通道差 1.22 与 1.41（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 22.9 秒。渲染门说明：沿用仓库 CI 同款 chrome-headless-shell（linux-157.0.8103.38）渲染通过，站点演示卡也在同一浏览器里验证：98 卡、flame 卡 demo-97、hover 重播后 DOM 探针 rect 数 0→37（主火焰）→81（三团齐燃）→44（主火焰熄灭中）→0（循环重启）、0 控制台报错。研发手记：headless shell 下 rAF 只随 CDP 驱动零星推进，探针须截图驱动 + 连续采样，只等时间会读到冻结帧误判静止。',
   },
+  {
+    id: 'fold-plane',
+    title: 'Fold Plane — Paper Fan Accordion',
+    blurb: 'A coral FOLD panel folds like a paper fan — six horizontal strips hinged alternately in perspective with alternate shading — while a teal sub-panel stands folded on the vertical axis breathing, then the hero unfolds flat.',
+    video: 'videos/fold-plane.mp4',
+    tags: ['fx', 'fold', '3d', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.101',
+    prompt:
+`用 motion-primitives 做一条 5 秒的透视折叠展示片，composition 名 fold-plane，核心只用一个新原语 M.foldPlane。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「foldPlane」（56px，800 字重，奶油色，居中，top 48）全程静止；中央一块珊瑚面板（x 140、y 190、宽 1000、高 300，底 #F4604E，奶油大字「FOLD」190px 居中），10–55 帧以 'in' 模式折起来（folds 6、angle 42，横向条带交替铰链、交替明暗），110–150 帧切 'out' 模式展开回平；下方一块青色小面板（x 340、y 530、宽 600、高 104，底 #1F8A8C，奶油字「paper fan」52px），以 'sustain' 模式全程站立折叠（axis 'y' 竖向条带、folds 10、angle 32、perspective 1500、speed 0.05 缓慢呼吸）；左下角一行等宽小字「M.foldPlane(frame, { html, folds: 6, mode: 'in' })」（22px，奶油 55% 透明）全程静止。
+
+纪律：折叠是条带铰链的构造、不是整块翻转也不是百叶窗揭开——画面切成 folds 条裁剪窗，每条绕领先边交替 ±angle 在透视里旋转，translateZ 把每条的铰链送到上一条远边的深度上（深度锯齿 0、+d、0、+d…），条带才真正接得上像纸扇；折叠后画面按 cos(angle) 压缩并在区域内居中；交替条带加暗影、迎光条带加 faint 亮影，折痕才读得出来；区域必须贴紧元素且元素要有实底，否则影带会条纹化背景；hero 的 'in' 与 'out' 是同一个原语的两个 mode、按帧门切换（110 帧前 'in'、之后 'out'），不要另写退场；副行 axis 'y' 要把 perspective 拉远（1500）并减小 angle，否则竖条带因近相机透视高矮脱节；除标题、两块面板、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.101.0 发布（foldPlane 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧 hero 平展、副行已折 / 32 帧半折 FOLD 仍可读 / 80 帧全折成纸扇锯齿、交替明暗 / 149 帧 hero 展开回平、副行仍折）通过；副行首版 axis y 用 folds 8 / angle 38 / 默认 perspective 900，竖条带高矮脱节，改 folds 10 / angle 32 / perspective 1500 后接合。node 实测：平展时 html 原样直通、全折 6 条 rotateX 交替 ±42°、条带 pitch = 50×cos42°、铰链深度锯齿 0/33.5px、axis y 十条 rotateY、angle 钳制 80。成片 mp4 抽帧（32 / 80 帧）与静帧像素比对均值通道差 1.49 与 1.44（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 12.4 秒。',
+  },
 ];

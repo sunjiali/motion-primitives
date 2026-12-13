@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1481,6 +1481,50 @@ test('flame: abstract fire from bobbing bars — grows in, centre tallest and ho
   // caller palette rides through (blue flame)
   const blue = rects(M.flame(80, { ...o, colors: ['#1D4ED8', '#38BDF8', '#FFFFFF'] }));
   assert.ok(blue.every((r) => ['#1D4ED8', '#38BDF8', '#FFFFFF'].includes(r.c)), 'caller palette only');
+});
+
+test('foldPlane: perspective accordion fold — strips hinge alternately, picture compresses by cos(angle), out unfolds, sustain holds/breathes', () => {
+  const html = '<div style="position:absolute;left:140px;top:190px;width:1000px;height:300px;background:#F4604E;">FOLD</div>';
+  const o = { html, at: 10, dur: 45, x: 140, y: 190, w: 1000, h: 300, folds: 6, angle: 42 };
+  const rots = (h) => [...h.matchAll(/rotateX\((-?[\d.]+)deg\)/g)].map((m) => parseFloat(m[1]));
+  const tops = (h) => [...h.matchAll(/left:140\.0px;top:([\d.]+)px;width:1000\.0px/g)].map((m) => parseFloat(m[1]));
+  assert.equal(M.foldPlane(80, { html: '' }), '', 'empty html returns nothing');
+  // flat before at / after out: html passes through untouched
+  assert.equal(M.foldPlane(0, o), html, 'flat before at');
+  assert.equal(M.foldPlane(10, o), html, 'window start still flat');
+  assert.equal(M.foldPlane(200, { ...o, mode: 'out', at: 110, dur: 40 }), html, 'out unfolds to flat');
+  // fully folded: 6 strips alternating +42/-42, tops compress by cos(42)
+  const full = M.foldPlane(80, o);
+  assert.deepEqual(rots(full), [42, -42, 42, -42, 42, -42], 'alternate hinge directions');
+  const t = tops(full);
+  assert.equal(t.length, 6, 'six strips');
+  const stripH = 300 / 6, cosA = Math.cos(42 * Math.PI / 180);
+  assert.ok(Math.abs(t[0] - (190 + (300 - 300 * cosA) / 2)) < 0.2, 'fold centred in region: ' + t[0]);
+  for (let i = 1; i < 6; i++) assert.ok(Math.abs((t[i] - t[i - 1]) - stripH * cosA) < 0.2, 'strip pitch = stripH*cos(angle)');
+  // hinge depth zigzag: odd strips carry translateZ = stripH*sin(angle)
+  const zs = [...full.matchAll(/translateZ\(([\d.]+)px\)/g)].map((m) => parseFloat(m[1]));
+  const depth = stripH * Math.sin(42 * Math.PI / 180);
+  assert.ok(zs.every((z, i) => Math.abs(z - (i % 2 ? depth : 0)) < 0.1), 'hinge depth zigzag: ' + zs);
+  // alternate shading present; shade 0 removes it
+  assert.ok(full.includes('rgba(0,0,0,0.320)'), 'dark alternate strips');
+  assert.ok(!M.foldPlane(80, { ...o, shade: 0 }).includes('rgba('), 'shade 0 = no bands');
+  // mid-window angle rides cubicInOut (p=0.5 -> half angle)
+  const mid = rots(M.foldPlane(32.5, o));
+  assert.ok(Math.abs(Math.abs(mid[0]) - 21) < 0.6, 'mid-window half fold: ' + mid[0]);
+  // out mirrors in; sustain ignores at, still without speed, breathes with it
+  assert.deepEqual(rots(M.foldPlane(130, { ...o, mode: 'out', at: 110, dur: 40 })).map(Math.abs),
+    rots(M.foldPlane(32.5, o)).map(Math.abs), 'out is the mirror of in');
+  assert.deepEqual(rots(M.foldPlane(0, { ...o, mode: 'sustain', at: 999 })), [42, -42, 42, -42, 42, -42], 'sustain holds full fold');
+  assert.equal(M.foldPlane(10, { ...o, mode: 'sustain' }), M.foldPlane(90, { ...o, mode: 'sustain' }), 'sustain still without speed');
+  assert.notEqual(M.foldPlane(10, { ...o, mode: 'sustain', speed: 0.05 }),
+    M.foldPlane(40, { ...o, mode: 'sustain', speed: 0.05 }), 'sustain breathes with speed');
+  // axis y: vertical strips rotateY, lefts compress by cos
+  const vy = M.foldPlane(80, { ...o, axis: 'y', folds: 10, angle: 32 });
+  assert.equal((vy.match(/rotateY/g) || []).length, 10, 'ten vertical strips');
+  assert.equal((vy.match(/rotateX/g) || []).length, 0, 'no rotateX on axis y');
+  // angle clamps at 80; frame-pure
+  assert.equal(Math.abs(rots(M.foldPlane(80, { ...o, angle: 200 }))[0]), 80, 'angle clamped');
+  assert.equal(M.foldPlane(80, o), M.foldPlane(80, o), 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

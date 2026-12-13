@@ -6,6 +6,43 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.101)
+- ~~`foldPlane`~~ — shipped in v0.101.0 (see Implemented). Original note: perspective fold of stacked content: the wrapped
+  html is duplicated into `folds` strips (default 6,
+  horizontal), alternate strips hinged and rotated in
+  perspective (rotateX, translateZ carrying each hinge to the
+  previous strip's far edge so the depth zigzags 0, +d, 0, +d
+  and the strips actually join) so the picture folds like a
+  paper fan / accordion, alternate strips shaded (dark
+  `shade`, faint light on facing strips) so the fold reads —
+  the CC Power Pin beat of @sebastian_jelic's Motion Tips
+  Ep.8 (https://www.instagram.com/reel/DW1-62EESSf/).
+  `mode:'in'` (default) folds flat -> folded over [at, at +
+  dur] (default dur 45), eased on `fn` (cubicInOut default);
+  'out' unfolds back to flat (html passes through untouched);
+  'sustain' holds the fold, breathing 78%-100% when `speed` >
+  0. `angle` (default 42, clamped 0-80) peak fold — the
+  picture compresses to cos(angle), centred in the region;
+  `perspective` (default 900), `axis:'y'` vertical strips
+  (rotateY; pull perspective far / angle down or narrow
+  strips disjoint from near-camera scaling — composition
+  sub-panel runs folds 10 / angle 32 / perspective 1500).
+  Region `x`/`y`/`w`/`h` confines the fold, html keeps stage
+  coordinates; confine to the element with a solid ground or
+  shade bands stripe the background. Node-asserted: flat
+  pass-through, 6 strips rotateX alternating +-42, strip
+  pitch 50*cos(42), hinge depth 0/33.5px, mid-window half
+  angle, out mirrors in, sustain still/breathing, axis y
+  rotateY x10, angle clamp 80. Stills: frame 0 hero flat +
+  sub folded; frame 32 half-folded, FOLD legible; frame 80
+  full paper-fan zigzag; frame 149 hero flat again. Distinct
+  from `flipIn` (whole element flips, no strips) and from
+  `venetianBlinds` (slats reveal, no hinge shading). Demo
+  card + `fold-plane` composition (150 f) + Prompt Gallery
+  entry. Remaining backlog: `tileScroll` / `vegasStroke` /
+  `particleTunnel` / `emitterTrail` (2026-12-13 sweep: 0 new
+  filed).
+
 ### FX (v0.100)
 - ~~`flame`~~ — shipped in v0.100.0 (see Implemented). Original note: abstract fire from bobbing bars: many small rounded
   rectangles of hash-varied heights stand on a baseline, tallest
@@ -2894,3 +2931,16 @@ round, take from the top, one per round.
   traveller itself) and from `burst` (one explosion, no moving
   producer). Demo card + `emitter-trail` composition + Prompt
   Gallery entry.
+
+## Backlog — 2026-12-13 sweep (paper fold / seamless loop / variable font / SVG stroke + Remotion / parallax / logo reveal / UI micro-interaction)
+
+Filed from tonight's rotated social.search (2 calls, ~98 results
+read); sources and dedup notes in research/x-motion-sweep-log.md.
+Backlog was `foldPlane` / `tileScroll` / `vegasStroke` /
+`particleTunnel` / `emitterTrail` after `flame` (v0.100.0);
+`foldPlane` shipped this round, take from the top, one per
+round. No new buildable primitive filed tonight: the paper-fold
+queries returned physical paper craft, the rest deduped against
+the existing API (smear, pillSlide, parallax, drawOn, gooey,
+tileScroll's @adobevideo seamless ceiling re-appearing) or was
+tooling/guidance.

@@ -2,6 +2,41 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.101.0] — 2026-12-13
+
+### Added — `foldPlane` primitive + `fold-plane` composition
+
+- **`foldPlane(frame, { html, folds?, angle?, perspective?, shade?, speed?, axis?, mode?, at?, dur?, fn?, x?, y?, w?, h? })`** —
+  perspective fold of stacked content: the wrapped html is
+  duplicated into `folds` strips (default 6, horizontal),
+  alternate strips hinged and rotated in perspective (rotateX,
+  translateZ carrying each hinge to the previous strip's far
+  edge so the zigzag joins) so the picture folds like a paper
+  fan / accordion, alternate strips shaded so the fold reads.
+  `mode:'in'` (default) folds flat -> folded over `dur`
+  (default 45), eased on `fn` (cubicInOut default); 'out'
+  unfolds back to flat; 'sustain' holds the fold, breathing
+  between 78% and full fold when `speed` > 0. `angle` (default
+  42, clamped 0-80) is the peak fold in degrees — the folded
+  picture compresses to cos(angle) of its height, centred in
+  the region; `perspective` (default 900) the camera distance,
+  `shade` (default 0.32) the alternate-strip darkening,
+  `axis:'y'` folds vertical strips around the Y axis.
+  `x`/`y`/`w`/`h` confines the fold to a region while the html
+  keeps its stage coordinates. Flat passes the html through
+  untouched. Source: @sebastian_jelic's Motion Tips Ep.8 (a
+  text comp duplicated, stacked, CC Power Pin perspective
+  manipulated into a dynamic folding 3-D loop,
+  https://www.instagram.com/reel/DW1-62EESSf/). Distinct from
+  `flipIn` (whole element flips, no strips) and from
+  `venetianBlinds` (slats reveal, no hinge shading).
+- **Demo + composition**: site demo card (hero panel folds
+  10-55, unfolds 110-150, vertical-axis sub-panel breathing)
+  and the `fold-plane` composition (150 f — coral FOLD panel
+  folds in 10-55 at angle 42, teal sub-panel stands folded on
+  axis 'y' breathing at speed 0.05, the hero unfolds 110-150),
+  plus a Prompt Gallery entry with the rendered video.
+
 ## [0.100.0] — 2026-12-12
 
 ### Added — `flame` primitive + `flame` composition

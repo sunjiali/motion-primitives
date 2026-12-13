@@ -1249,6 +1249,20 @@
           M.flame(lf, { at: 74, dur: 34, mode: 'in', x: 468, y: 228, width: 96, height: 84, cols: 14, seed: 33, colors: BLUE, sparks: 10, w: 560, h: 260 });
       },
     },
+    {
+      name: 'foldPlane', desc: 'Perspective accordion fold — the picture is cut into strips, alternate strips hinged and rotated in perspective with alternate shading, so it folds like a paper fan; `mode` folds it in, unfolds it, or holds the fold breathing, `axis` picks horizontal or vertical strips, `angle` is the peak fold.',
+      code: 'M.foldPlane(frame, { html, folds, angle, mode })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const heroHtml = '<div style="position:absolute;left:60px;top:36px;width:440px;height:128px;background:#F4604E;display:flex;align-items:center;justify-content:center;font:800 84px system-ui;color:#FBF6EC;letter-spacing:4px;">FOLD</div>';
+        const subHtml = '<div style="position:absolute;left:140px;top:196px;width:280px;height:44px;background:#1F8A8C;display:flex;align-items:center;justify-content:center;font:700 24px system-ui;color:#FBF6EC;">paper fan</div>';
+        const hero = lf < 110
+          ? M.foldPlane(lf, { html: heroHtml, at: 10, dur: 45, mode: 'in', x: 60, y: 36, w: 440, h: 128, folds: 6, angle: 42, perspective: 620 })
+          : M.foldPlane(lf, { html: heroHtml, at: 110, dur: 40, mode: 'out', x: 60, y: 36, w: 440, h: 128, folds: 6, angle: 42, perspective: 620 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          M.foldPlane(lf, { html: subHtml, mode: 'sustain', speed: 0.05, axis: 'y', x: 140, y: 196, w: 280, h: 44, folds: 10, angle: 32, perspective: 900 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

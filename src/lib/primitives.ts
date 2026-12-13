@@ -1017,6 +1017,40 @@ interface FlameOpts extends EaseOpts {
   mode?: 'in' | 'out' | 'sustain';
   w?: number; h?: number;
 }
+// FoldPlaneOpts: perspective fold of stacked content — the wrapped
+// html is duplicated into `folds` strips (horizontal by default),
+// alternate strips hinged and rotated in perspective (rotateX with
+// a shared vanishing point, translateZ carrying each hinge to the
+// previous strip's far edge so the zigzag actually joins) so the
+// picture folds like a paper fan / accordion, alternate strips
+// shaded so the fold reads — the CC Power Pin beat of
+// @sebastian_jelic's Motion Tips Ep.8 (a text comp duplicated,
+// stacked, Power Pin perspective manipulated into a dynamic
+// folding 3-D loop, https://www.instagram.com/reel/DW1-62EESSf/,
+// 2026-12-10 sweep). `mode:'in'` (default) folds flat -> folded
+// over [at, at + dur] (default dur 45), eased on `fn` (cubicInOut
+// default); 'out' unfolds back to flat; 'sustain' holds the fold
+// (`at`/`dur` ignored), breathing between 78% and full fold when
+// `speed` > 0 (rad/frame, default 0 = still). `angle` (default
+// 42, clamped 0-80) is the peak fold in degrees; the folded
+// picture compresses to cos(angle) of its height, centred in the
+// region. `folds` (default 6) is the strip count, `perspective`
+// (default 900) the camera distance in px, `shade` (default
+// 0.32) the alternate-strip darkening at full fold, `axis:'y'`
+// folds vertical strips around the Y axis instead. `x`/`y`/`w`/`h`
+// confines the fold to a region (default the whole stage) while
+// the wrapped html keeps its stage coordinates — confine the
+// region to the element and give it a solid ground, or the shade
+// bands stripe the background. Flat (amount 0) passes the html
+// through untouched. Distinct from `flipIn` (the whole element
+// flips, no strips) and from `venetianBlinds` (slats reveal, no
+// hinge shading). Frame-pure; empty html returns ''.
+interface FoldPlaneOpts extends EaseOpts {
+  html: string; folds?: number; angle?: number;
+  perspective?: number; shade?: number; speed?: number;
+  axis?: 'x' | 'y'; mode?: 'in' | 'out' | 'sustain';
+  x?: number; y?: number; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -6023,6 +6057,69 @@ __root.Motion = (function () {
       '" height="' + h + '">' + body + '</svg></div>';
   }
 
+  // foldPlane — perspective accordion fold over wrapped HTML: the
+  // picture is cut into `folds` strips (the venetianBlinds crop
+  // window), each strip hinged on its leading edge and rotated
+  // alternately +/- angle*amount in perspective. Strip i starts
+  // where strip i-1's projected far edge lands (positions compress
+  // by cos), and translateZ carries its hinge to that edge's
+  // depth (the depth zigzags 0, +d, 0, +d...), so the strips join
+  // like a real paper fan instead of floating as separate slats.
+  // Alternate strips take a dark shade overlay (and the facing
+  // strips a faint light one) so the fold reads even on flat
+  // colour. Flat passes the html through untouched.
+  function foldPlane(frame: number, o: FoldPlaneOpts): string {
+    o = o || ({} as FoldPlaneOpts);
+    const html = o.html || '';
+    if (!html) return '';
+    const mode = o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+    const easeFn = Easing[o.fn || 'cubicInOut'] || Easing.cubicInOut;
+    const speed = o.speed || 0;
+    const amt = mode === 'sustain'
+      ? (speed > 0 ? 0.89 + 0.11 * Math.sin(frame * speed - Math.PI / 2) : 1)
+      : mode === 'out' ? 1 - easeFn(clamp01((frame - at) / dur))
+      : easeFn(clamp01((frame - at) / dur));
+    if (amt <= 0.001) return html;
+    const x = o.x || 0, y = o.y || 0;
+    const w = o.w || 1280, h = o.h || 720;
+    const folds = Math.max(1, Math.round(o.folds == null ? 6 : o.folds));
+    const angle = Math.min(80, Math.max(0, o.angle == null ? 42 : o.angle)) * amt;
+    const persp = o.perspective == null ? 900 : Math.max(50, o.perspective);
+    const shade = Math.min(0.8, Math.max(0, o.shade == null ? 0.32 : o.shade));
+    const rad = angle * Math.PI / 180;
+    const cosA = Math.cos(rad), sinA = Math.sin(rad);
+    const vertical = o.axis === 'y';
+    const span = vertical ? w : h;
+    const strip = span / folds;
+    const start = (vertical ? x : y) + (span - span * cosA) / 2;
+    const depth = strip * sinA;
+    let out = '';
+    for (let i = 0; i < folds; i++) {
+      const dir = i % 2 === 0 ? 1 : -1;
+      const z = i % 2 === 0 ? 0 : depth;
+      const pos = start + i * strip * cosA;
+      const rot = (vertical ? 'rotateY(' : 'rotateX(') + (dir * angle).toFixed(2) + 'deg)';
+      const transform = 'transform:perspective(' + persp + 'px) translateZ(' + z.toFixed(1) + 'px) ' + rot + ';';
+      const origin = vertical ? 'transform-origin:0% 50%;' : 'transform-origin:50% 0%;';
+      const shadeDiv = shade > 0
+        ? '<div style="position:absolute;inset:0;background:' +
+          (dir > 0 ? 'rgba(255,255,255,' + (shade * 0.45 * amt).toFixed(3) + ')'
+                   : 'rgba(0,0,0,' + (shade * amt).toFixed(3) + ')') + ';"></div>'
+        : '';
+      const outer = vertical
+        ? 'left:' + pos.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + strip.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px;'
+        : 'left:' + x.toFixed(1) + 'px;top:' + pos.toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + strip.toFixed(1) + 'px;';
+      const inner = vertical
+        ? 'left:' + (-(x + i * strip)).toFixed(1) + 'px;top:' + (-y).toFixed(1) + 'px;'
+        : 'left:' + (-x).toFixed(1) + 'px;top:' + (-(y + i * strip)).toFixed(1) + 'px;';
+      out += '<div style="position:absolute;' + outer + 'overflow:hidden;' + origin + transform + '">' +
+        '<div style="position:absolute;' + inner + 'width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px;">' + html + '</div>' +
+        shadeDiv + '</div>';
+    }
+    return '<div style="position:absolute;inset:0;overflow:hidden;">' + out + '</div>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6438,7 +6535,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

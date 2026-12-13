@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (130 functions)
+# motion-primitives API — the full catalog (131 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -977,6 +977,14 @@ M.flame(frame: number, o: { x?: number; y?: number; width?: number; height?: num
 ```
 
 Abstract fire from bobbing bars: many small rounded rectangles of hash-varied heights stand on a baseline, tallest and hottest at the centre, each bobbing vertically on its own seeded phase with a positional wiggle and a slight lean, a paler shorter core layer in front, ember sparks floating up on top, and a soft heat glow behind. `mode:'in'` (default) grows the flames up over [at, at + dur] (default dur 45), each bar on its own hash-staggered share of the envelope, eased on `fn` (cubicOut default); `mode:'out'` dies down to nothing; `mode:'sustain'` burns forever (`at`/`dur` ignored). `x`/`y` is the baseline centre (default stage centre x, 78% of the stage height), `width`/`height` the flame body (default 420x300), `cols` the bar count (default 28; the core layer adds ~55% more), `colors` the heat palette cold to hot (default deep red -> orange -> amber -> gold -> pale cream; a bar's colour keys to its profile height and flicker, so the centre burns palest), `sparks` the ember count (default 26), `seed` (default 7) lays out heights, phases and embers, `speed` (default 1) the bob rate, `glow` (default true) the heat halo, `w`/`h` the stage (default 1280x720). Distinct from `particleField` (ambient dots, no flame body) and from `noiseGlow` (a glow overlay, no bar construction). Returns '' for cols <= 0.
+
+### `foldPlane`
+
+```ts
+M.foldPlane(frame: number, o: { html: string; folds?: number; angle?: number; perspective?: number; shade?: number; speed?: number; axis?: 'x' | 'y'; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+Perspective fold of stacked content: the wrapped html is duplicated into `folds` strips (default 6, horizontal), alternate strips hinged and rotated in perspective (rotateX, translateZ carrying each hinge to the previous strip's far edge so the zigzag joins) so the picture folds like a paper fan / accordion, alternate strips shaded so the fold reads. `mode:'in'` (default) folds flat -> folded over [at, at + dur] (default dur 45), eased on `fn` (cubicInOut default); 'out' unfolds back to flat; 'sustain' holds the fold (`at`/`dur` ignored), breathing between 78% and full fold when `speed` > 0 (rad/frame, default 0). `angle` (default 42, clamped 0-80) is the peak fold in degrees — the folded picture compresses to cos(angle) of its height, centred in the region; `perspective` (default 900) the camera distance, `shade` (default 0.32) the alternate-strip darkening, `axis:'y'` folds vertical strips around the Y axis. `x`/`y`/`w`/`h` confines the fold to a region (default the whole stage) while the html keeps its stage coordinates — confine the region to the element and give it a solid ground, or the shade bands stripe the background. Flat passes the html through untouched. Distinct from `flipIn` (whole element flips, no strips) and from `venetianBlinds` (slats reveal, no hinge shading). Returns '' for empty html.
 
 ## Isometric kit
 
