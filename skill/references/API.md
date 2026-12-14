@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (131 functions)
+# motion-primitives API — the full catalog (132 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -985,6 +985,14 @@ M.foldPlane(frame: number, o: { html: string; folds?: number; angle?: number; pe
 ```
 
 Perspective fold of stacked content: the wrapped html is duplicated into `folds` strips (default 6, horizontal), alternate strips hinged and rotated in perspective (rotateX, translateZ carrying each hinge to the previous strip's far edge so the zigzag joins) so the picture folds like a paper fan / accordion, alternate strips shaded so the fold reads. `mode:'in'` (default) folds flat -> folded over [at, at + dur] (default dur 45), eased on `fn` (cubicInOut default); 'out' unfolds back to flat; 'sustain' holds the fold (`at`/`dur` ignored), breathing between 78% and full fold when `speed` > 0 (rad/frame, default 0). `angle` (default 42, clamped 0-80) is the peak fold in degrees — the folded picture compresses to cos(angle) of its height, centred in the region; `perspective` (default 900) the camera distance, `shade` (default 0.32) the alternate-strip darkening, `axis:'y'` folds vertical strips around the Y axis. `x`/`y`/`w`/`h` confines the fold to a region (default the whole stage) while the html keeps its stage coordinates — confine the region to the element and give it a solid ground, or the shade bands stripe the background. Flat passes the html through untouched. Distinct from `flipIn` (whole element flips, no strips) and from `venetianBlinds` (slats reveal, no hinge shading). Returns '' for empty html.
+
+### `tileScroll`
+
+```ts
+M.tileScroll(frame: number, o: { html: string; tileW?: number; tileH?: number; vx?: number; vy?: number; mirror?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+Seamless tiling of arbitrary html (CC RepeTile / Motion Tile): the wrapped content, authored in tile coordinates (0..tileW, 0..tileH), repeats in a grid filling the region and the whole field scrolls on `vx`/`vy` px/frame (default vx 2, vy 0), wrapping on the tile period so the loop is seamless. `tileW`/`tileH` (default 320x180, min 20) is the cell; `mirror` flips alternate cells (scaleX/scaleY -1) so edges always match even when the tile art does not wrap, and the wrap period doubles to two tiles so parity survives the wrap. `mode:'in'` (default) fades the field in over [at, at + dur] (default dur 45), eased on `fn` (cubicOut default); 'out' fades it out; 'sustain' holds it (`at`/`dur` ignored). `x`/`y`/`w`/`h` is the clipped region (default the whole stage). Distinct from `patternField` (a drawn motif, not arbitrary html) and from `marquee` (one row, no 2-D tiling). Returns '' for empty html and before an 'in' window / after an 'out' one.
 
 ## Isometric kit
 

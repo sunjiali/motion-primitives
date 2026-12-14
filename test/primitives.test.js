@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1525,6 +1525,36 @@ test('foldPlane: perspective accordion fold — strips hinge alternately, pictur
   // angle clamps at 80; frame-pure
   assert.equal(Math.abs(rots(M.foldPlane(80, { ...o, angle: 200 }))[0]), 80, 'angle clamped');
   assert.equal(M.foldPlane(80, o), M.foldPlane(80, o), 'frame-pure');
+});
+
+test('tileScroll: seamless tiling — field wraps on the tile period, mirror doubles it and flips alternate cells, in/out fade', () => {
+  const html = '<div>TILE</div>';
+  const o = { html, tileW: 200, tileH: 100, vx: 2, vy: 1, x: 0, y: 0, w: 1280, h: 720, mode: 'sustain' };
+  const cells = (h) => (h.match(/TILE/g) || []).length;
+  assert.equal(M.tileScroll(0, { html: '' }), '', 'empty html returns nothing');
+  // grid covers the region with margin cells: (ceil(1280/200)+3) x (ceil(720/100)+3)
+  assert.equal(cells(M.tileScroll(0, o)), 10 * 11, 'cell grid covers region plus margin');
+  // seamless: one tile period in x (100 f at vx 2) and y (100 f at vy 1) is identity
+  assert.equal(M.tileScroll(0, o), M.tileScroll(100, o), 'wraps on tile period');
+  assert.notEqual(M.tileScroll(0, o), M.tileScroll(50, o), 'mid-period differs');
+  // negative velocity wraps the same way
+  assert.equal(M.tileScroll(0, { ...o, vx: -2, vy: 0 }), M.tileScroll(100, { ...o, vx: -2, vy: 0 }), 'negative vx wraps');
+  // mirror: alternate cells flip, period doubles so parity survives the wrap
+  const mo = { ...o, mirror: true };
+  assert.ok(!M.tileScroll(0, o).includes('scale('), 'no flips without mirror');
+  assert.ok(M.tileScroll(0, mo).includes('transform:scale(-1,1)'), 'odd columns flip x');
+  assert.ok(M.tileScroll(0, mo).includes('transform:scale(1,-1)'), 'odd rows flip y');
+  assert.equal(M.tileScroll(0, mo), M.tileScroll(200, mo), 'mirror period is two tiles');
+  assert.notEqual(M.tileScroll(0, mo), M.tileScroll(100, mo), 'one tile shifts parity');
+  // in/out fade envelope; sustain ignores at
+  assert.equal(M.tileScroll(0, { ...o, mode: 'in', at: 10, dur: 45 }), '', 'in: nothing before at');
+  assert.ok(M.tileScroll(80, { ...o, mode: 'in', at: 10, dur: 45 }).includes('opacity:1.000'), 'in: full after window');
+  assert.equal(M.tileScroll(200, { ...o, mode: 'out', at: 110, dur: 40 }), '', 'out: gone after window');
+  assert.ok(M.tileScroll(0, { ...o, at: 999 }).includes('opacity:1.000'), 'sustain ignores at');
+  // region clips; tile size clamps at 20
+  assert.ok(M.tileScroll(0, { ...o, x: 140, y: 170, w: 1000, h: 320 }).includes('left:140.0px;top:170.0px;width:1000.0px;height:320.0px;overflow:hidden'), 'region box');
+  assert.ok(M.tileScroll(0, { ...o, tileW: 5 }).includes('width:20.0px'), 'tileW clamps at 20');
+  assert.equal(M.tileScroll(37, o), M.tileScroll(37, o), 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

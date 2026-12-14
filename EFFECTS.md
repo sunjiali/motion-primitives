@@ -6,6 +6,38 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.102)
+- ~~`tileScroll`~~ — shipped in v0.102.0 (see Implemented). Original note: seamless tiling of arbitrary html: the wrapped
+  content, authored in tile coordinates (0..tileW, 0..tileH),
+  repeats in a grid filling the region and the whole field
+  scrolls on `vx`/`vy` px/frame (default vx 2, vy 0), wrapping
+  on the tile period so the loop is seamless — the CC RepeTile /
+  Motion Tile beat of @adobevideo's seamless ceiling loop
+  (https://www.instagram.com/reel/DdcD6qqgVEL/), corroborated by
+  @santhosh_graphics' Motion Tile
+  (https://www.instagram.com/reel/DNtIyU2WNOp/). `tileW`/`tileH`
+  (default 320x180, min 20) is the cell; `mirror` flips alternate
+  cells (scaleX/scaleY -1) so edges always match even when the
+  tile art does not wrap, and the wrap period doubles to two
+  tiles so parity survives the wrap. `mode:'in'` (default) fades
+  the field in over [at, at + dur] (default dur 45), eased on
+  `fn` (cubicOut default); 'out' fades it out; 'sustain' holds
+  it. `x`/`y`/`w`/`h` is the clipped region (cells are positioned
+  region-relative — the first stills round double-offset them by
+  the region origin and pushed the sub-strip offstage; caught
+  and fixed). Node-asserted: 10x11 cells cover 1280x720 at
+  200x100 tiles, identity after one tile period (100 f at vx 2 /
+  vy 1), negative vx wraps, mirror flips odd columns/rows with a
+  two-tile period, in/out envelopes, tileW clamp 20. Stills:
+  frame 0 title + strip only; frame 40 mirrored TILE field
+  drifting (mirrored glyphs read as the mirror proof) + strip;
+  frame 149 hero faded out, strip still scrolling. Distinct from
+  `patternField` (a drawn motif, not arbitrary html) and from
+  `marquee` (one row, no 2-D tiling). Demo card + `tile-scroll`
+  composition (150 f) + Prompt Gallery entry. Remaining
+  backlog: `vegasStroke` / `particleTunnel` / `emitterTrail`
+  (2026-12-14 sweep: 0 new filed).
+
 ### FX (v0.101)
 - ~~`foldPlane`~~ — shipped in v0.101.0 (see Implemented). Original note: perspective fold of stacked content: the wrapped
   html is duplicated into `folds` strips (default 6,
@@ -2944,3 +2976,15 @@ queries returned physical paper craft, the rest deduped against
 the existing API (smear, pillSlide, parallax, drawOn, gooey,
 tileScroll's @adobevideo seamless ceiling re-appearing) or was
 tooling/guidance.
+
+## Backlog — 2026-12-14 sweep (AE expressions / kinetic typography / isometric / transitions + GSAP scroll / SVG path / parallax / logo reveal)
+
+Filed from tonight's rotated social.search (2 calls, ~100 results
+read); sources and dedup notes in research/x-motion-sweep-log.md.
+Backlog was `tileScroll` / `vegasStroke` / `particleTunnel` /
+`emitterTrail` after `foldPlane` (v0.101.0); `tileScroll` shipped
+this round, take from the top, one per round. No new buildable
+primitive filed tonight: AE expression tutorials (linear /
+valueAtTime / wiggle / loopOut / index) dedupe against
+interpolate/spring/wiggle/stagger, GSAP scroll work against
+parallax/kenBurns, the rest was tooling/guidance.

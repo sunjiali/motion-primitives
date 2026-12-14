@@ -1263,6 +1263,18 @@
           M.foldPlane(lf, { html: subHtml, mode: 'sustain', speed: 0.05, axis: 'y', x: 140, y: 196, w: 280, h: 44, folds: 10, angle: 32, perspective: 900 });
       },
     },
+    {
+      name: 'tileScroll', desc: 'Seamless tiling of arbitrary html — the tile repeats in a grid and the whole field scrolls, wrapping on the tile period; `mirror` flips alternate cells so edges always match, `vx`/`vy` set the drift.',
+      code: 'M.tileScroll(frame, { html, tileW, vx, mirror })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const tile = '<div style="position:absolute;inset:0;background:#F4604E;"><div style="position:absolute;left:18px;top:14px;width:44px;height:44px;border-radius:50%;background:#FBF6EC;"></div><div style="position:absolute;left:74px;top:52px;font:800 30px system-ui;color:#FBF6EC;">TILE</div></div>';
+        const strip = '<div style="position:absolute;inset:0;background:#1F8A8C;"><div style="position:absolute;left:0;top:0;width:36px;height:52px;background:#FFC53D;"></div><div style="position:absolute;left:72px;top:10px;font:800 24px system-ui;color:#FBF6EC;">scroll</div></div>';
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' +
+          M.tileScroll(lf, { html: tile, tileW: 140, tileH: 90, vx: 2, vy: 1, mirror: true, mode: 'sustain', x: 40, y: 24, w: 480, h: 150 }) +
+          M.tileScroll(lf, { html: strip, tileW: 150, tileH: 52, vx: -3, mode: 'sustain', x: 40, y: 192, w: 480, h: 52 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

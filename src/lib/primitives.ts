@@ -1051,6 +1051,12 @@ interface FoldPlaneOpts extends EaseOpts {
   axis?: 'x' | 'y'; mode?: 'in' | 'out' | 'sustain';
   x?: number; y?: number; w?: number; h?: number;
 }
+interface TileScrollOpts extends EaseOpts {
+  html: string; tileW?: number; tileH?: number;
+  vx?: number; vy?: number; mirror?: boolean;
+  mode?: 'in' | 'out' | 'sustain';
+  x?: number; y?: number; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -6120,6 +6126,54 @@ __root.Motion = (function () {
     return '<div style="position:absolute;inset:0;overflow:hidden;">' + out + '</div>';
   }
 
+  // tileScroll — seamless tiling of arbitrary html (CC RepeTile /
+  // Motion Tile): the wrapped content, authored in tile coordinates
+  // (0..tileW, 0..tileH), repeats in a grid filling the region and
+  // the whole field scrolls on vx/vy px/frame, wrapping on the tile
+  // period so the loop is seamless. With mirror, alternate cells
+  // flip (scaleX/scaleY -1) so edges always match even when the
+  // tile art does not wrap, and the wrap period doubles to 2 tiles
+  // so parity survives the wrap. mode in/out fades the field over
+  // the window; sustain holds it. The region clips.
+  function tileScroll(frame: number, o: TileScrollOpts): string {
+    o = o || ({} as TileScrollOpts);
+    const html = o.html || '';
+    if (!html) return '';
+    const mode = o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+    const easeFn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    const env = mode === 'sustain' ? 1
+      : mode === 'out' ? 1 - easeFn(clamp01((frame - at) / dur))
+      : easeFn(clamp01((frame - at) / dur));
+    if (env <= 0.001) return '';
+    const x = o.x || 0, y = o.y || 0;
+    const w = o.w || 1280, h = o.h || 720;
+    const tileW = Math.max(20, o.tileW == null ? 320 : o.tileW);
+    const tileH = Math.max(20, o.tileH == null ? 180 : o.tileH);
+    const mirror = !!o.mirror;
+    const wrap = (v: number, period: number): number => ((v % period) + period) % period;
+    const ox = wrap(frame * (o.vx == null ? 2 : o.vx), mirror ? tileW * 2 : tileW);
+    const oy = wrap(frame * (o.vy || 0), mirror ? tileH * 2 : tileH);
+    const cols = Math.min(64, Math.ceil(w / tileW) + 3);
+    const rows = Math.min(64, Math.ceil(h / tileH) + 3);
+    let cells = '';
+    for (let j = -1; j < rows - 1; j++) {
+      for (let i = -1; i < cols - 1; i++) {
+        const fx = mirror && ((i % 2) + 2) % 2 === 1;
+        const fy = mirror && ((j % 2) + 2) % 2 === 1;
+        const flip = fx || fy
+          ? 'transform:scale(' + (fx ? -1 : 1) + ',' + (fy ? -1 : 1) + ');'
+          : '';
+        cells += '<div style="position:absolute;left:' + (i * tileW - ox).toFixed(1) +
+          'px;top:' + (j * tileH - oy).toFixed(1) + 'px;width:' + tileW.toFixed(1) +
+          'px;height:' + tileH.toFixed(1) + 'px;overflow:hidden;' + flip + '">' + html + '</div>';
+      }
+    }
+    return '<div style="position:absolute;left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) +
+      'px;width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) +
+      'px;overflow:hidden;opacity:' + env.toFixed(3) + ';">' + cells + '</div>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6535,7 +6589,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

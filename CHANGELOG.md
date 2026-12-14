@@ -2,6 +2,36 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.102.0] — 2026-12-14
+
+### Added — `tileScroll` primitive + `tile-scroll` composition
+
+- **`tileScroll(frame, { html, tileW?, tileH?, vx?, vy?, mirror?, mode?, at?, dur?, fn?, x?, y?, w?, h? })`** —
+  seamless tiling of arbitrary html (CC RepeTile / Motion Tile):
+  the wrapped content, authored in tile coordinates, repeats in
+  a grid filling the region and the whole field scrolls on
+  `vx`/`vy` px/frame (default vx 2), wrapping on the tile period
+  so the loop is seamless. `tileW`/`tileH` (default 320x180) is
+  the cell; `mirror` flips alternate cells so edges always match
+  even when the tile art does not wrap, and the wrap period
+  doubles to two tiles so parity survives the wrap. `mode:'in'`
+  (default) fades the field in over `dur` (default 45), eased on
+  `fn` (cubicOut default); 'out' fades it out; 'sustain' holds
+  it. `x`/`y`/`w`/`h` is the clipped region. Source:
+  @adobevideo's seamless ceiling loop (panels isolated, CC
+  RepeTile duplicates them, position keyframed to loop,
+  https://www.instagram.com/reel/DdcD6qqgVEL/), corroborated by
+  @santhosh_graphics' Motion Tile
+  (https://www.instagram.com/reel/DNtIyU2WNOp/). Distinct from
+  `patternField` (a drawn motif, not arbitrary html) and from
+  `marquee` (one row, no 2-D tiling).
+- **Demo + composition**: site demo card (mirrored TILE field
+  drifting diagonally + unmirrored strip scrolling back) and
+  the `tile-scroll` composition (150 f — coral mirrored field
+  fades in 10-40, drifts at vx 3 / vy 1.5, fades out 110-145,
+  teal strip scrolls at vx -4 throughout), plus a Prompt
+  Gallery entry with the rendered video.
+
 ## [0.101.0] — 2026-12-13
 
 ### Added — `foldPlane` primitive + `fold-plane` composition

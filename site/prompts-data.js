@@ -807,4 +807,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.101.0 发布（foldPlane 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧 hero 平展、副行已折 / 32 帧半折 FOLD 仍可读 / 80 帧全折成纸扇锯齿、交替明暗 / 149 帧 hero 展开回平、副行仍折）通过；副行首版 axis y 用 folds 8 / angle 38 / 默认 perspective 900，竖条带高矮脱节，改 folds 10 / angle 32 / perspective 1500 后接合。node 实测：平展时 html 原样直通、全折 6 条 rotateX 交替 ±42°、条带 pitch = 50×cos42°、铰链深度锯齿 0/33.5px、axis y 十条 rotateY、angle 钳制 80。成片 mp4 抽帧（32 / 80 帧）与静帧像素比对均值通道差 1.49 与 1.44（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 12.4 秒。',
   },
+  {
+    id: 'tile-scroll',
+    title: 'Tile Scroll — Seamless Mirrored Field',
+    blurb: 'A coral TILE motif repeats in a mirrored grid drifting diagonally — edges always match — while a teal strip scrolls the other way unmirrored, then the hero field fades out.',
+    video: 'videos/tile-scroll.mp4',
+    tags: ['fx', 'tile', 'loop', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.102',
+    prompt:
+`用 motion-primitives 做一条 5 秒的无缝平铺展示片，composition 名 tile-scroll，核心只用一个新原语 M.tileScroll。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「tileScroll」（56px，800 字重，奶油色，居中，top 48）全程静止；中央一块区域（x 140、y 150、宽 1000、高 320）里，珊瑚色 tile（250×160，底 #F4604E，左上奶油圆点、右下奶油大字「TILE」52px）以 mirror 镜像平铺成网格，vx 3、vy 1.5 斜向漂移，10–40 帧 'in' 淡入、110–145 帧切 'out' 淡出；下方一条青色带（x 140、y 510、宽 1000、高 104），tile 300×104（底 #1F8A8C，左侧金色竖条、奶油字「scroll」44px）不镜像、vx -4 反向滚动，全程 'sustain'；左下角一行等宽小字「M.tileScroll(frame, { html, tileW: 250, vx: 3, mirror: true })」（22px，奶油 55% 透明）全程静止。
+
+纪律：平铺是任意 html 按 tile 坐标重复、不是画好的图案也不是单行跑马灯——tile 内容按 0..tileW / 0..tileH 坐标创作，整片场按 vx/vy 每帧滚动并在 tile 周期上回绕，循环才无缝；mirror 时交替格子翻转（scaleX/scaleY -1），tile 图案本身不回绕边缘也接得上，且回绕周期翻倍到两个 tile，奇偶性才不跳；镜像格里的文字是反的，这是镜像的证据不要「修」；hero 的 'in' 与 'out' 是同一个原语的两个 mode、按帧门切换（110 帧前 'in'、之后 'out'），滚动相位骑原始帧号、切换不许跳；除标题、两块平铺场、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.102.0 发布（tileScroll 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与青色带 / 40 帧镜像 TILE 场斜漂、镜像字形可读作镜像证据、青色带反向滚动 / 149 帧 hero 淡出、青色带仍滚）通过；首版静帧抓到真 bug：格子坐标叠加了区域原点（双重偏移），副行被推到画外，改区域内相对坐标后修复。node 实测：200×100 tile 覆盖 1280×720 共 10×11 格、一个 tile 周期（vx 2 / vy 1 下 100 帧）恒等、负 vx 同样回绕、mirror 交替翻转且周期翻倍、tileW 钳制 20。成片 mp4 抽帧（40 帧）与静帧像素比对均值通道差 1.45（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 14.3 秒。站点演示卡验证：100 卡、tileScroll 卡 demo-99、hover 后 innerHTML 采样持续变化、0 控制台报错。',
+  },
 ];
