@@ -1275,6 +1275,18 @@
           M.tileScroll(lf, { html: strip, tileW: 150, tileH: 52, vx: -3, mode: 'sustain', x: 40, y: 192, w: 480, h: 52 });
       },
     },
+    {
+      name: 'vegasStroke', desc: 'Contour light segments racing around letter outlines — the word stands as a faint outline and bright neon segments chase along the glyph contours, glow layers under a bright core; `segs`/`len` shape the segments, `speed` signs the direction.',
+      code: 'M.vegasStroke(frame, { text, segs, speed })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const hero = lf < 110
+          ? M.vegasStroke(lf, { text: 'VEGAS', x: 280, y: 92, size: 104, segs: 3, speed: 5, color: '#4EA8FF', mode: 'in', at: 10, dur: 30, w: 560, h: 260 })
+          : M.vegasStroke(lf, { text: 'VEGAS', x: 280, y: 92, size: 104, segs: 3, speed: 5, color: '#4EA8FF', mode: 'out', at: 110, dur: 35, w: 560, h: 260 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          M.vegasStroke(lf, { text: 'neon contour', x: 280, y: 205, size: 44, segs: 5, len: 0.4, speed: -3, color: '#FFC53D', core: '#FFF6DE', glow: 0.55, mode: 'sustain', w: 560, h: 260 });
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

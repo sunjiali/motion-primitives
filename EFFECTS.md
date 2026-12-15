@@ -6,6 +6,40 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Text (v0.103)
+- ~~`vegasStroke`~~ — shipped in v0.103.0 (see Implemented). Original note: contour light segments racing around letter
+  outlines: the word stands as a faint full outline (opacity
+  `base`, default 0.2) and short bright segments travel along
+  the glyph contours — SVG text stroke-dasharray whose
+  dashoffset advances by frame, duplicated as two wider,
+  fainter glow layers (`glow` scales their width, 0 disables)
+  under a bright `core`, so the streaks bloom like neon — the
+  AE Vegas beat of @mayankg.design's process breakdown
+  (https://www.instagram.com/reel/DdlI57FROu-/). `segs`
+  (default 3) is how many segment periods fit a size×2.4
+  contour run (more = shorter, denser segments), `len`
+  (default 0.32) the lit fraction of each period, `speed`
+  (default size×0.045) the travel in px/frame, sign flips
+  direction, pattern repeats every period/speed frames.
+  `mode:'in'` (default) fades only the racing segments in
+  over [at, at + dur] (default dur 45) while the base outline
+  always stands; 'out' fades the segments away; 'sustain'
+  holds them lit. Node-asserted: dash 51.20/108.80 at size
+  200 / segs 3 / len 0.32, 4 layers (base + 2 glow + core),
+  identity after one period (20 f at speed 8), negative speed
+  wraps the other way, segs 6 halves the period, len clamps
+  0.95, glow 0 leaves base + core, in/out leave the outline
+  standing alone. Stills: frame 0 faint VEGAS outline + gold
+  sub-line racing; frame 40 blue neon segments mid-chase;
+  frame 149 hero segments gone, outline stands, sub-line
+  still racing (sub-line glow cut to 0.55 after first stills —
+  small glyphs bloomed blobby at full glow). Distinct from
+  `shine` (band across content), `drawOn` (draws once),
+  `borderBeam` (rect border) and `marchingAnts` (editor
+  dashes). Demo card + `vegas-stroke` composition (150 f) +
+  Prompt Gallery entry. Remaining backlog: `particleTunnel` /
+  `emitterTrail` (2026-12-15 sweep: 0 new filed).
+
 ### FX (v0.102)
 - ~~`tileScroll`~~ — shipped in v0.102.0 (see Implemented). Original note: seamless tiling of arbitrary html: the wrapped
   content, authored in tile coordinates (0..tileW, 0..tileH),
@@ -2988,3 +3022,14 @@ primitive filed tonight: AE expression tutorials (linear /
 valueAtTime / wiggle / loopOut / index) dedupe against
 interpolate/spring/wiggle/stagger, GSAP scroll work against
 parallax/kenBurns, the rest was tooling/guidance.
+
+## Backlog — 2026-12-15 sweep (spring physics / easing / Lottie / neon stroke + morphing / liquid blob / card stack / countdown)
+
+Filed from tonight's rotated social.search (2 calls, 82 results
+read); sources and dedup notes in research/x-motion-sweep-log.md.
+Backlog was `vegasStroke` / `particleTunnel` / `emitterTrail`
+after `tileScroll` (v0.102.0); `vegasStroke` shipped this round,
+take from the top, one per round. No new buildable primitive
+filed tonight: spring-vs-curve explainers dedupe against
+spring/Easing, morph/liquid-blob tutorials against
+morphShape/morphPoly/gooey, the rest was tooling/guidance.

@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (132 functions)
+# motion-primitives API — the full catalog (133 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -429,6 +429,14 @@ M.dotText(frame: number, o: { text?: string; x?: number; y?: number; w?: number;
 ```
 
 Halftone dot-filled text: the letterforms are rendered as a field of dots — an SVG dot grid clipped by a text mask — so the word reads as a printed halftone poster. `mode:'in'` (default) grows the dots in on a hash stagger, eased on `fn`; `mode:'pulse'` breathes every dot on its own hash phase (sustained, `at`/`dur` ignored); `mode:'out'` shrinks them away. `gap` is the dot spacing, `dot` the dot radius as a fraction of it (default 0.42). Before `at` an 'in' dotText is '', after `at + dur` it settles to the full dot field. Returns an SVG string ('' for empty text).
+
+### `vegasStroke`
+
+```ts
+M.vegasStroke(frame: number, o: { text?: string; x?: number; y?: number; size?: number; weight?: number; fontFamily?: string; letterSpacing?: number; color?: string; core?: string; fill?: string; base?: number; segs?: number; len?: number; speed?: number; strokeWidth?: number; glow?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; w?: number; h?: number }): string
+```
+
+Contour light segments racing around letter outlines (the AE Vegas beat): the word stands as a faint full outline (opacity `base`, default 0.2) and short bright segments travel along the glyph contours — SVG text stroke-dasharray whose dashoffset advances by frame, duplicated as two wider, fainter glow layers (`glow` scales their width, default 1, 0 disables) under a bright `core` (default #EAF6FF) over the `color` ink (default #4EA8FF). `segs` (default 3) is how many segment periods fit a size×2.4 contour run — more means shorter, denser segments; `len` (default 0.32) is the lit fraction of each period; `speed` (default size×0.045) is the travel in px/frame, sign flips direction, and the pattern repeats every period/speed frames. `mode:'in'` (default) fades only the racing segments in over [at, at + dur] (default dur 45, cubicOut default) while the base outline always stands; 'out' fades the segments away; 'sustain' holds them lit (`at`/`dur` ignored). `x`/`y` is the word centre (default the stage centre), `size` the font size (default 160), `strokeWidth` default size×0.045, `fill` default 'none', `w`/`h` the stage (default 1280×720). Distinct from `shine` (a band across the content, not along contours), `drawOn` (a path draws once and stays), `borderBeam` (a rect border, not glyph contours) and `marchingAnts` (discrete editor dashes on a rect). Returns '' for empty text.
 
 ## Shapes & drawing
 

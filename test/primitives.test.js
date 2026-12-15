@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1555,6 +1555,36 @@ test('tileScroll: seamless tiling — field wraps on the tile period, mirror dou
   assert.ok(M.tileScroll(0, { ...o, x: 140, y: 170, w: 1000, h: 320 }).includes('left:140.0px;top:170.0px;width:1000.0px;height:320.0px;overflow:hidden'), 'region box');
   assert.ok(M.tileScroll(0, { ...o, tileW: 5 }).includes('width:20.0px'), 'tileW clamps at 20');
   assert.equal(M.tileScroll(37, o), M.tileScroll(37, o), 'frame-pure');
+});
+
+test('vegasStroke: contour segments race the glyph outline — dash period repeats, glow layers stack, in/out fade only the segments', () => {
+  const o = { text: 'VEGAS', size: 200, segs: 3, len: 0.32, speed: 8, mode: 'sustain' };
+  assert.equal(M.vegasStroke(0, { text: '' }), '', 'empty text returns nothing');
+  // period = 200*2.4/3 = 160px, dash = 51.2 lit of it; base + 2 glow + core = 4 text layers
+  const h0 = M.vegasStroke(0, o);
+  assert.ok(h0.includes('stroke-dasharray="51.20 108.80"'), 'dash is len fraction of the period');
+  assert.equal((h0.match(/<text/g) || []).length, 4, 'base outline + two glow layers + core');
+  assert.ok(h0.includes('opacity="0.200"'), 'base outline stands faint');
+  // travel: one period at speed 8 = 20 frames is identity, half period differs, sign flips direction
+  assert.equal(M.vegasStroke(0, o), M.vegasStroke(20, o), 'pattern repeats every period/speed frames');
+  assert.notEqual(M.vegasStroke(0, o), M.vegasStroke(10, o), 'mid-period segments moved');
+  assert.ok(M.vegasStroke(5, o).includes('stroke-dashoffset="-40.00"'), 'offset advances with frame');
+  assert.ok(M.vegasStroke(5, { ...o, speed: -8 }).includes('stroke-dashoffset="-120.00"'), 'negative speed wraps the other way');
+  // segs denser = shorter period; len clamps; glow 0 drops the halo layers
+  assert.ok(M.vegasStroke(0, { ...o, segs: 6 }).includes('stroke-dasharray="25.60 54.40"'), 'more segs, shorter segments');
+  assert.ok(M.vegasStroke(0, { ...o, len: 5 }).includes('stroke-dasharray="152.00 8.00"'), 'len clamps at 0.95');
+  assert.equal((M.vegasStroke(0, { ...o, glow: 0 }).match(/<text/g) || []).length, 2, 'glow 0: base + core only');
+  // in/out fade only the segments: before at / after out, the base outline still stands alone
+  const before = M.vegasStroke(0, { ...o, mode: 'in', at: 10, dur: 30 });
+  assert.equal((before.match(/<text/g) || []).length, 1, 'in: outline only before at');
+  assert.ok(before.includes('VEGAS'), 'word legible before the light arrives');
+  assert.equal((M.vegasStroke(80, { ...o, mode: 'in', at: 10, dur: 30 }).match(/<text/g) || []).length, 4, 'in: segments lit after window');
+  assert.equal((M.vegasStroke(200, { ...o, mode: 'out', at: 110, dur: 35 }).match(/<text/g) || []).length, 1, 'out: segments gone, outline stands');
+  assert.equal((M.vegasStroke(0, { ...o, at: 999 }).match(/<text/g) || []).length, 4, 'sustain ignores at');
+  // caller ink + escaping; frame-pure
+  assert.ok(M.vegasStroke(0, { ...o, color: '#FFC53D', core: '#FFF6DE' }).includes('stroke="#FFC53D"'), 'caller colour rides through');
+  assert.ok(M.vegasStroke(0, { text: 'A<B' }).includes('A&lt;B'), 'text is escaped');
+  assert.equal(M.vegasStroke(37, o), M.vegasStroke(37, o), 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

@@ -2,6 +2,43 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.103.0] — 2026-12-15
+
+### Added — `vegasStroke` primitive + `vegas-stroke` composition
+
+- **`vegasStroke(frame, { text?, x?, y?, size?, weight?, fontFamily?, letterSpacing?, color?, core?, fill?, base?, segs?, len?, speed?, strokeWidth?, glow?, mode?, at?, dur?, fn?, w?, h? })`** —
+  contour light segments racing around letter outlines (the AE
+  Vegas beat): the word stands as a faint full outline (opacity
+  `base`, default 0.2) and short bright segments travel along
+  the glyph contours — SVG text stroke-dasharray whose
+  dashoffset advances by frame, duplicated as two wider,
+  fainter glow layers under a bright `core` so the streaks
+  bloom like neon. `segs` (default 3) is how many segment
+  periods fit a size×2.4 contour run (more = shorter, denser
+  segments), `len` (default 0.32) the lit fraction of each
+  period, `speed` (default size×0.045) the travel in px/frame —
+  sign flips direction and the pattern repeats every
+  period/speed frames. `mode:'in'` (default) fades only the
+  racing segments in over `dur` (default 45), eased on `fn`
+  (cubicOut default), while the base outline always stands;
+  'out' fades the segments away; 'sustain' holds them lit.
+  `x`/`y` is the word centre, `size` the font size (default
+  160). Source: @mayankg.design's AE Vegas process breakdown
+  (Vegas Length/Rotation animated for light streaks, duplicated
+  with Direction Blur + DeepGlow into a blue neon contour,
+  https://www.instagram.com/reel/DdlI57FROu-/). Distinct from
+  `shine` (a band across the content, not along contours),
+  `drawOn` (a path draws once and stays), `borderBeam` (a rect
+  border, not glyph contours) and `marchingAnts` (discrete
+  editor dashes on a rect).
+- **Demo + composition**: site demo card (blue VEGAS segments
+  fade in, race, fade out over a gold reverse line) and the
+  `vegas-stroke` composition (150 f — VEGAS at size 230 races
+  at speed 9, segments in 10-40 and out 110-145 over the
+  standing outline, gold 'neon contour' below races back at
+  speed -5 throughout), plus a Prompt Gallery entry with the
+  rendered video.
+
 ## [0.102.0] — 2026-12-14
 
 ### Added — `tileScroll` primitive + `tile-scroll` composition

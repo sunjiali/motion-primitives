@@ -823,4 +823,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.102.0 发布（tileScroll 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与青色带 / 40 帧镜像 TILE 场斜漂、镜像字形可读作镜像证据、青色带反向滚动 / 149 帧 hero 淡出、青色带仍滚）通过；首版静帧抓到真 bug：格子坐标叠加了区域原点（双重偏移），副行被推到画外，改区域内相对坐标后修复。node 实测：200×100 tile 覆盖 1280×720 共 10×11 格、一个 tile 周期（vx 2 / vy 1 下 100 帧）恒等、负 vx 同样回绕、mirror 交替翻转且周期翻倍、tileW 钳制 20。成片 mp4 抽帧（40 帧）与静帧像素比对均值通道差 1.45（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 14.3 秒。站点演示卡验证：100 卡、tileScroll 卡 demo-99、hover 后 innerHTML 采样持续变化、0 控制台报错。',
   },
+  {
+    id: 'vegas-stroke',
+    title: 'Vegas Stroke — Neon Contour Chase',
+    blurb: 'VEGAS stands as a faint blue outline while bright neon segments chase around the glyph contours, then fade out; a gold line below races the other way throughout.',
+    video: 'videos/vegas-stroke.mp4',
+    tags: ['text', 'neon', 'stroke', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.103',
+    prompt:
+`用 motion-primitives 做一条 5 秒的字形轮廓光段竞速展示片，composition 名 vegas-stroke，核心只用一个新原语 M.vegasStroke。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「vegasStroke」（56px，800 字重，奶油色，居中，top 48）全程静止；中央大字「VEGAS」（size 230，中心 640,330，蓝色 #4EA8FF）以淡轮廓（base 0.2）全程站立，亮色光段沿字形轮廓竞速（segs 3、len 0.32、speed 9，双层辉光垫在亮芯下），10–40 帧 'in' 淡入光段、110–145 帧切 'out' 熄灭光段只留轮廓；下方一行金色小字「neon contour」（size 84，中心 640,560，#FFC53D、亮芯 #FFF6DE、glow 0.55）segs 5、len 0.4、speed -5 反向竞速，全程 'sustain'；左下角一行等宽小字「M.vegasStroke(frame, { text: 'VEGAS', segs: 3, speed: 9 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：光段是沿字形轮廓跑的、不是横扫的光带也不是描边画一次——SVG 文本 stroke-dasharray 的 dashoffset 随帧推进，双层更宽更淡的辉光层垫在亮芯下才有霓虹 bloom；segs 决定 size×2.4 轮廓行程里塞几个光段周期（越多段越短越密），len 是每周期点亮的比例，speed 符号决定方向、图案每 period/speed 帧重复；'in'/'out' 只淡光段、淡轮廓全程站立，字在光到之前也可读；hero 的 'in' 与 'out' 是同一个原语的两个 mode、按帧门切换（110 帧前 'in'、之后 'out'），dash 相位骑原始帧号、切换不许跳；小字辉光要收（glow 0.55），全辉光会把小字形糊成团；除标题、两行字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.103.0 发布（vegasStroke 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧淡蓝 VEGAS 轮廓站立、金色副行已在竞速 / 40 帧蓝色霓虹光段沿轮廓追逐、双层辉光 / 149 帧 hero 光段熄灭只留轮廓、副行仍反向竞速）通过；副行首版全辉光小字形糊成团，glow 收到 0.55 后可读。node 实测：size 200 / segs 3 / len 0.32 时 dash 51.20/108.80、4 层（淡轮廓+双辉光+亮芯）、一个周期（speed 8 下 20 帧）恒等、负 speed 反向回绕、segs 6 周期减半、len 钳制 0.95、glow 0 只剩轮廓+亮芯、in/out 只淡光段轮廓独站。成片 mp4 抽帧（40 帧）与静帧像素比对均值通道差 1.42（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 26.5 秒。站点演示卡验证：101 卡、vegasStroke 卡 demo-100、hover 后 dashoffset 采样持续变化、0 控制台报错。',
+  },
 ];

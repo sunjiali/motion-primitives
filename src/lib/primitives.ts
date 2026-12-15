@@ -1057,6 +1057,13 @@ interface TileScrollOpts extends EaseOpts {
   mode?: 'in' | 'out' | 'sustain';
   x?: number; y?: number; w?: number; h?: number;
 }
+interface VegasStrokeOpts extends EaseOpts {
+  text?: string; x?: number; y?: number; size?: number;
+  weight?: number; fontFamily?: string; letterSpacing?: number;
+  color?: string; core?: string; fill?: string; base?: number;
+  segs?: number; len?: number; speed?: number; strokeWidth?: number;
+  glow?: number; mode?: 'in' | 'out' | 'sustain'; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -6174,6 +6181,74 @@ __root.Motion = (function () {
       'px;overflow:hidden;opacity:' + env.toFixed(3) + ';">' + cells + '</div>';
   }
 
+  // vegasStroke — contour light segments racing around letter
+  // outlines (the AE Vegas beat): the word stands as a faint full
+  // outline, and short bright segments travel along the glyph
+  // contours — SVG text stroke-dasharray whose dashoffset advances
+  // by frame, duplicated as two wider, fainter glow layers under a
+  // bright core so the streaks bloom like neon. `segs` is how many
+  // segment periods fit a size*2.4 contour run (more = shorter,
+  // denser segments), `len` the lit fraction of each period,
+  // `speed` the travel in px/frame (sign flips direction; the
+  // pattern is identical after period/speed frames). mode in/out
+  // fades only the racing segments over [at, at + dur] — the base
+  // outline (opacity `base`) always stands, so the word is legible
+  // before the light arrives; sustain holds the segments lit.
+  // Distinct from shine (a band across the content, not along
+  // contours), drawOn (a path draws once and stays), borderBeam
+  // (a rect border, not glyph contours) and marchingAnts (discrete
+  // editor dashes on a rect). Empty text returns ''.
+  function vegasStroke(frame: number, o: VegasStrokeOpts): string {
+    o = o || ({} as VegasStrokeOpts);
+    const text = String(o.text == null ? '' : o.text);
+    if (!text) return '';
+    const w = o.w || 1280, h = o.h || 720;
+    const size = Math.max(8, o.size || 160);
+    const x = o.x == null ? w / 2 : o.x;
+    const y = o.y == null ? h / 2 : o.y;
+    const mode = o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+    const easeFn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    const env = mode === 'sustain' ? 1
+      : mode === 'out' ? 1 - easeFn(clamp01((frame - at) / dur))
+      : easeFn(clamp01((frame - at) / dur));
+    const segs = Math.max(1, Math.min(24, Math.round(o.segs == null ? 3 : o.segs)));
+    const period = (size * 2.4) / segs;
+    const len = Math.max(0.02, Math.min(0.95, o.len == null ? 0.32 : o.len));
+    const dash = period * len, gap = period - dash;
+    const speed = o.speed == null ? size * 0.045 : o.speed;
+    const off = -(((frame * speed) % period) + period) % period;
+    const sw = Math.max(0.5, o.strokeWidth == null ? size * 0.045 : o.strokeWidth);
+    const glow = Math.max(0, o.glow == null ? 1 : o.glow);
+    const color = o.color || '#4EA8FF';
+    const core = o.core || '#EAF6FF';
+    const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const common = ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
+      '" text-anchor="middle" dominant-baseline="central"' +
+      ' font-family="' + (o.fontFamily || 'system-ui, sans-serif') +
+      '" font-size="' + size.toFixed(1) + '" font-weight="' + (o.weight || 800) + '"' +
+      (o.letterSpacing ? ' letter-spacing="' + o.letterSpacing + '"' : '');
+    const seg = (stroke: string, width: number, opacity: number): string =>
+      '<text' + common + ' fill="none" stroke="' + stroke +
+      '" stroke-width="' + width.toFixed(2) + '" stroke-linecap="round"' +
+      ' stroke-dasharray="' + dash.toFixed(2) + ' ' + gap.toFixed(2) +
+      '" stroke-dashoffset="' + off.toFixed(2) +
+      '" opacity="' + opacity.toFixed(3) + '">' + esc + '</text>';
+    let layers = '<text' + common + ' fill="' + (o.fill || 'none') +
+      '" stroke="' + color + '" stroke-width="' + sw.toFixed(2) +
+      '" opacity="' + Math.max(0, Math.min(1, o.base == null ? 0.2 : o.base)).toFixed(3) +
+      '">' + esc + '</text>';
+    if (env > 0.001) {
+      if (glow > 0) {
+        layers += seg(color, sw * (2 + 3.2 * glow), 0.16 * env);
+        layers += seg(color, sw * (1 + 1.4 * glow), 0.38 * env);
+      }
+      layers += seg(core, sw, env);
+    }
+    return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+      '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + layers + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6589,7 +6664,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,
