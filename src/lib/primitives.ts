@@ -1064,6 +1064,12 @@ interface VegasStrokeOpts extends EaseOpts {
   segs?: number; len?: number; speed?: number; strokeWidth?: number;
   glow?: number; mode?: 'in' | 'out' | 'sustain'; w?: number; h?: number;
 }
+interface ParticleTunnelOpts extends EaseOpts {
+  n?: number; speed?: number; spin?: number; streak?: number;
+  rMax?: number; color?: string; colors?: string[]; seed?: number;
+  mode?: 'in' | 'out' | 'sustain';
+  x?: number; y?: number; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -6249,6 +6255,86 @@ __root.Motion = (function () {
       '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + layers + '</svg>';
   }
 
+  // particleTunnel — particles streaming through a tunnel: dots
+  // spawn near a vanishing point and rush outward past the camera
+  // on a perspective scale (small/faint at the centre, large/bright
+  // at the edges), hash-seeded angles, lanes and depths looping
+  // seamlessly — each particle's depth phase is
+  // frac(hash + frame*speed), so the whole field repeats every
+  // 1/speed frames and a wrap is hidden by fading the particle in
+  // at birth and out as it passes the camera. The perspective
+  // scale s = 0.1/(1-p+0.1) (radius rides s^0.75) keeps the far
+  // field compressed near
+  // the vanishing point and lets the near field accelerate away,
+  // which is the rush read. `streak` (default 1, 0 disables) draws
+  // a radial motion streak behind each dot, lengthening as it
+  // nears; `spin` rotates the whole field in rad/frame. mode
+  // in/out/sustain rides the stream density (visible count =
+  // n * envelope), eased on fn (cubicOut default). Distinct from
+  // speedLines (streak lines at a fixed gap, no depth scale) and
+  // particleField (ambient drift, no vanishing point).
+  function particleTunnel(frame: number, o: ParticleTunnelOpts): string {
+    o = o || ({} as ParticleTunnelOpts);
+    const w = o.w || 1280, h = o.h || 720;
+    const cx = o.x == null ? w / 2 : o.x;
+    const cy = o.y == null ? h / 2 : o.y;
+    const mode = o.mode === 'out' ? 'out' : o.mode === 'sustain' ? 'sustain' : 'in';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+    const easeFn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    const env = mode === 'sustain' ? 1
+      : mode === 'out' ? 1 - easeFn(clamp01((frame - at) / dur))
+      : easeFn(clamp01((frame - at) / dur));
+    const n = Math.max(0, Math.min(600, Math.round(o.n == null ? 160 : o.n)));
+    const visible = Math.round(n * env);
+    if (visible <= 0) return '';
+    const speed = o.speed == null ? 0.009 : o.speed;
+    const spin = o.spin || 0;
+    const streak = Math.max(0, o.streak == null ? 1 : o.streak);
+    const rMax = Math.max(1, o.rMax == null ? 7 : o.rMax);
+    const seed = o.seed == null ? 1 : o.seed;
+    const colors = o.colors && o.colors.length ? o.colors : [o.color || '#BFE3FF'];
+    const maxR = Math.hypot(w, h) / 2 * 1.15;
+    interface Dot { p: number; html: string }
+    const dots: Dot[] = [];
+    for (let i = 0; i < visible; i++) {
+      const ha = hash(i * 12.9 + seed * 7.1 + 31);
+      const hl = hash(i * 78.2 + seed * 3.7 + 17);
+      const hd = hash(i * 37.7 + seed * 1.9 + 43);
+      const hs = hash(i * 53.3 + seed * 0.7 + 59);
+      const raw = hd + frame * speed;
+      const p = raw - Math.floor(raw);
+      const s = 0.1 / (1 - p + 0.1);
+      const ang = ha * Math.PI * 2 + frame * spin;
+      const lane = 0.3 + 0.85 * hl;
+      const rad = maxR * lane * Math.pow(s, 0.75);
+      const px = cx + Math.cos(ang) * rad;
+      const py = cy + Math.sin(ang) * rad;
+      const r = (0.7 + (rMax - 0.7) * Math.pow(s, 1.4)) * (0.6 + 0.7 * hs);
+      const fade = clamp01(p / 0.07) * clamp01((1 - p) / 0.06);
+      const op = fade * (0.22 + 0.78 * s);
+      if (op <= 0.004) continue;
+      const ink = colors[i % colors.length];
+      let html = '';
+      if (streak > 0) {
+        const back = Math.max(0, 1 - 0.16 * streak * (0.35 + s));
+        html += '<line x1="' + (cx + Math.cos(ang) * rad * back).toFixed(1) +
+          '" y1="' + (cy + Math.sin(ang) * rad * back).toFixed(1) +
+          '" x2="' + px.toFixed(1) + '" y2="' + py.toFixed(1) +
+          '" stroke="' + ink + '" stroke-width="' + Math.max(0.6, r * 0.85).toFixed(2) +
+          '" stroke-linecap="round" opacity="' + (op * 0.5).toFixed(3) + '"/>';
+      }
+      html += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) +
+        '" r="' + r.toFixed(2) + '" fill="' + ink +
+        '" opacity="' + op.toFixed(3) + '"/>';
+      dots.push({ p, html });
+    }
+    if (!dots.length) return '';
+    dots.sort((a, b) => a.p - b.p);
+    return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+      '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+      dots.map((d) => d.html).join('') + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6664,7 +6750,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1585,6 +1585,38 @@ test('vegasStroke: contour segments race the glyph outline — dash period repea
   assert.ok(M.vegasStroke(0, { ...o, color: '#FFC53D', core: '#FFF6DE' }).includes('stroke="#FFC53D"'), 'caller colour rides through');
   assert.ok(M.vegasStroke(0, { text: 'A<B' }).includes('A&lt;B'), 'text is escaped');
   assert.equal(M.vegasStroke(37, o), M.vegasStroke(37, o), 'frame-pure');
+});
+
+test('particleTunnel: dots rush from the vanishing point on a perspective scale — depth phase loops, mode rides density', () => {
+  const o = { n: 160, mode: 'sustain', speed: 1 / 128, colors: ['#4EA8FF', '#FFC53D', '#FF6B81'] };
+  const h = M.particleTunnel(0, o);
+  assert.equal((h.match(/<circle/g) || []).length, 160, 'n dots at full density');
+  assert.equal((h.match(/<line/g) || []).length, 160, 'a radial streak behind every dot');
+  for (const c of o.colors) assert.ok(h.includes('fill="' + c + '"'), 'palette ink ' + c + ' rides through');
+  // depth phase frac(hash + frame*speed): one full cycle (128 f at 1/128) is identity
+  assert.equal(M.particleTunnel(37, o), M.particleTunnel(37 + 128, o), 'field repeats every 1/speed frames');
+  assert.notEqual(M.particleTunnel(0, o), M.particleTunnel(20, o), 'dots rush outward between frames');
+  assert.notEqual(M.particleTunnel(20, { ...o, speed: -1 / 128 }), M.particleTunnel(20, o), 'negative speed reverses the rush');
+  assert.notEqual(M.particleTunnel(20, { ...o, spin: 0.01 }), M.particleTunnel(20, o), 'spin rotates the field');
+  // perspective: most dots compressed near the centre, a few large at the edges
+  const pts = [...h.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)"/g)]
+    .map((m) => ({ d: Math.hypot(+m[1] - 640, +m[2] - 360), r: +m[3] }));
+  const inner = pts.filter((p) => p.d < 300), outer = pts.filter((p) => p.d >= 300);
+  assert.ok(inner.length > outer.length * 2, 'far field compressed near the vanishing point');
+  assert.ok(outer.length > 0, 'near dots reach the edges');
+  const avg = (a) => a.reduce((x, p) => x + p.r, 0) / a.length;
+  assert.ok(avg(outer) > avg(inner) * 2, 'edge dots are much larger than centre dots');
+  // mode rides density: in ramps count up, out drains to nothing, sustain ignores at
+  assert.equal(M.particleTunnel(0, { ...o, mode: 'in', at: 10, dur: 30 }), '', 'in: empty before at');
+  const mid = (M.particleTunnel(25, { ...o, mode: 'in', at: 10, dur: 30 }).match(/<circle/g) || []).length;
+  assert.ok(mid > 0 && mid < 160, 'in: partial density mid-window');
+  assert.equal(M.particleTunnel(200, { ...o, mode: 'out', at: 110, dur: 35 }), '', 'out: drained after window');
+  assert.equal((M.particleTunnel(0, { ...o, at: 999 }).match(/<circle/g) || []).length, 160, 'sustain ignores at');
+  // streak 0 drops the lines; n 0 / caller ink; frame-pure
+  assert.equal((M.particleTunnel(0, { ...o, streak: 0 }).match(/<line/g) || []).length, 0, 'streak 0: dots only');
+  assert.equal(M.particleTunnel(0, { n: 0, mode: 'sustain' }), '', 'n 0 returns nothing');
+  assert.ok(M.particleTunnel(0, { n: 4, mode: 'sustain', color: '#FFC53D' }).includes('fill="#FFC53D"'), 'single ink rides through');
+  assert.equal(M.particleTunnel(37, o), M.particleTunnel(37, o), 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

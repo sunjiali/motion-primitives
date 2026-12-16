@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (133 functions)
+# motion-primitives API — the full catalog (134 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -1001,6 +1001,14 @@ M.tileScroll(frame: number, o: { html: string; tileW?: number; tileH?: number; v
 ```
 
 Seamless tiling of arbitrary html (CC RepeTile / Motion Tile): the wrapped content, authored in tile coordinates (0..tileW, 0..tileH), repeats in a grid filling the region and the whole field scrolls on `vx`/`vy` px/frame (default vx 2, vy 0), wrapping on the tile period so the loop is seamless. `tileW`/`tileH` (default 320x180, min 20) is the cell; `mirror` flips alternate cells (scaleX/scaleY -1) so edges always match even when the tile art does not wrap, and the wrap period doubles to two tiles so parity survives the wrap. `mode:'in'` (default) fades the field in over [at, at + dur] (default dur 45), eased on `fn` (cubicOut default); 'out' fades it out; 'sustain' holds it (`at`/`dur` ignored). `x`/`y`/`w`/`h` is the clipped region (default the whole stage). Distinct from `patternField` (a drawn motif, not arbitrary html) and from `marquee` (one row, no 2-D tiling). Returns '' for empty html and before an 'in' window / after an 'out' one.
+
+### `particleTunnel`
+
+```ts
+M.particleTunnel(frame: number, o: { n?: number; speed?: number; spin?: number; streak?: number; rMax?: number; color?: string; colors?: string[]; seed?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+Particles streaming through a tunnel: dots spawn near the vanishing point (`x`/`y`, default the stage centre) and rush outward past the camera on a perspective scale — small/faint at the centre, large/bright at the edges — hash-seeded angles, lanes and depths looping seamlessly (each depth phase is frac(hash + frame*speed), so the field repeats every 1/`speed` frames; `speed` default 0.009 depth-cycles/frame, sign reverses the rush). `n` (default 160) is the dot count, `streak` (default 1, 0 disables) the radial motion streak behind each dot, `spin` rotates the field in rad/frame, `rMax` (default 7) the near-camera radius, `colors` the palette (`color` single-ink default #BFE3FF), `seed` the layout, `w`/`h` the stage (default 1280x720). `mode:'in'` (default) ramps the stream density in over [at, at + dur] (default dur 45, cubicOut default), 'out' drains it, 'sustain' holds it (`at`/`dur` ignored). Distinct from `speedLines` (streak lines at a fixed gap, no depth scale) and `particleField` (ambient drift, no vanishing point). Returns '' when the density envelope is empty.
 
 ## Isometric kit
 

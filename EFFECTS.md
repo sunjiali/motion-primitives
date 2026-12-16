@@ -6,6 +6,36 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.104)
+- ~~`particleTunnel`~~ — shipped in v0.104.0 (see Implemented). Original note: particles streaming through a tunnel: dots
+  spawn near a vanishing point and rush outward past the camera
+  on a perspective scale (small/faint at centre, large/bright at
+  the edges), hash-seeded angles and depths looping seamlessly —
+  @danzeyss's particle tunnel tutorial
+  (https://www.instagram.com/reel/DH3WF85iIJC/). `n` (default
+  160) the dot count, `speed` (default 0.009 depth-cycles/frame)
+  the rush — each depth phase is frac(hash + frame*speed), so
+  the field repeats every 1/speed frames and sign reverses it;
+  perspective scale s = 0.1/(1-p+0.1), radius rides s^0.75 (the
+  first cut at 0.06/(1-p+0.06) packed 102/160 dots within 80px
+  of centre with only 2 past 500px — caught by node probe,
+  spread before stills). `streak` (default 1) draws a radial
+  motion streak behind each dot, lengthening as it nears;
+  `spin` rotates the field; `colors` the palette; `mode`
+  in/out/sustain rides the stream density (visible count =
+  n * envelope). Node-asserted: 160 circles + 160 streaks at
+  full density, identity after one cycle (128 f at speed
+  1/128), negative speed reverses, inner (<300px) dots
+  outnumber outer >2:1 with edge radii >2x centre radii,
+  in/out density envelope, streak 0 dots only. Stills: frame
+  0 title + TUNNEL only; frame 40 full rush around the word,
+  streaks radial; frame 149 drained, byte-identical to frame
+  0. Distinct from `speedLines` (streak lines, no depth scale)
+  and from `particleField` (ambient drift, no vanishing
+  point). Demo card + `particle-tunnel` composition (150 f) +
+  Prompt Gallery entry. Remaining backlog: `emitterTrail`
+  (2026-12-16 sweep: 0 new filed).
+
 ### Text (v0.103)
 - ~~`vegasStroke`~~ — shipped in v0.103.0 (see Implemented). Original note: contour light segments racing around letter
   outlines: the word stands as a faint full outline (opacity

@@ -1287,6 +1287,19 @@
           M.vegasStroke(lf, { text: 'neon contour', x: 280, y: 205, size: 44, segs: 5, len: 0.4, speed: -3, color: '#FFC53D', core: '#FFF6DE', glow: 0.55, mode: 'sustain', w: 560, h: 260 });
       },
     },
+    {
+      name: 'particleTunnel', desc: 'Particles streaming through a tunnel — dots spawn near the vanishing point and rush outward past the camera on a perspective scale, small and faint at the centre, large and streaking at the edges; `mode` rides the stream density.',
+      code: 'M.particleTunnel(frame, { n, speed })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { n: 150, speed: 0.012, spin: 0.0012, x: 280, y: 130, w: 560, h: 260, colors: ['#4EA8FF', '#FFC53D', '#FF6B81', '#BFE3FF'] };
+        const hero = lf < 110
+          ? M.particleTunnel(lf, { ...opts, mode: 'in', at: 10, dur: 40 })
+          : M.particleTunnel(lf, { ...opts, mode: 'out', at: 110, dur: 35 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:0;top:104px;width:560px;text-align:center;font:800 40px system-ui;letter-spacing:8px;color:#FBF6EC;">TUNNEL</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

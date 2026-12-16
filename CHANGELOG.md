@@ -2,6 +2,35 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.104.0] — 2026-12-16
+
+### Added — `particleTunnel` primitive + `particle-tunnel` composition
+
+- **`particleTunnel(frame, { n?, speed?, spin?, streak?, rMax?, color?, colors?, seed?, mode?, at?, dur?, fn?, x?, y?, w?, h? })`** —
+  particles streaming through a tunnel: dots spawn near the
+  vanishing point (`x`/`y`, default the stage centre) and rush
+  outward past the camera on a perspective scale — small/faint
+  at the centre, large/bright at the edges — hash-seeded
+  angles, lanes and depths looping seamlessly (each depth
+  phase is frac(hash + frame×speed), so the field repeats
+  every 1/`speed` frames; `speed` default 0.009
+  depth-cycles/frame, sign reverses the rush). `n` (default
+  160) is the dot count, `streak` (default 1, 0 disables) the
+  radial motion streak behind each dot, `spin` rotates the
+  field, `rMax` (default 7) the near-camera radius, `colors`
+  the palette. `mode:'in'` (default) ramps the stream density
+  in over `dur` (default 45), eased on `fn` (cubicOut
+  default); 'out' drains it; 'sustain' holds it. Source:
+  @danzeyss's particle tunnel tutorial
+  (https://www.instagram.com/reel/DH3WF85iIJC/). Distinct from
+  `speedLines` (streak lines at a fixed gap, no depth scale)
+  and `particleField` (ambient drift, no vanishing point).
+- **Demo + composition**: site demo card (150 dots ramping in
+  around a standing TUNNEL word, draining out) and the
+  `particle-tunnel` composition (150 f — 220 dots at speed
+  0.011 with a slow spin, density in 10-50 and out 110-145),
+  plus a Prompt Gallery entry with the rendered video.
+
 ## [0.103.0] — 2026-12-15
 
 ### Added — `vegasStroke` primitive + `vegas-stroke` composition

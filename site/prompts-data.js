@@ -839,4 +839,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.103.0 发布（vegasStroke 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧淡蓝 VEGAS 轮廓站立、金色副行已在竞速 / 40 帧蓝色霓虹光段沿轮廓追逐、双层辉光 / 149 帧 hero 光段熄灭只留轮廓、副行仍反向竞速）通过；副行首版全辉光小字形糊成团，glow 收到 0.55 后可读。node 实测：size 200 / segs 3 / len 0.32 时 dash 51.20/108.80、4 层（淡轮廓+双辉光+亮芯）、一个周期（speed 8 下 20 帧）恒等、负 speed 反向回绕、segs 6 周期减半、len 钳制 0.95、glow 0 只剩轮廓+亮芯、in/out 只淡光段轮廓独站。成片 mp4 抽帧（40 帧）与静帧像素比对均值通道差 1.42（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 26.5 秒。站点演示卡验证：101 卡、vegasStroke 卡 demo-100、hover 后 dashoffset 采样持续变化、0 控制台报错。',
   },
+  {
+    id: 'particle-tunnel',
+    title: 'Particle Tunnel — Rush Past the Camera',
+    blurb: '220 coloured dots spawn at the vanishing point behind TUNNEL and rush outward past the camera, streaking as they near; the stream ramps in, holds, then drains away.',
+    video: 'videos/particle-tunnel.mp4',
+    tags: ['particles', 'tunnel', 'perspective', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.104',
+    prompt:
+`用 motion-primitives 做一条 5 秒的粒子隧道展示片，composition 名 particle-tunnel，核心只用一个新原语 M.particleTunnel。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「particleTunnel」（56px，800 字重，奶油色，居中，top 48）全程静止；中央大字「TUNNEL」（92px，800 字重，字距 14px，居中，top 318）全程静止；粒子隧道消失点在 (640,368)——大字正后方，220 个粒子（蓝 #4EA8FF / 金 #FFC53D / 珊瑚 #FF6B81 / 浅蓝 #BFE3FF 四色轮换）从消失点附近出生、沿透视尺度向外冲过镜头，中心小而淡、边缘大而亮并带径向拖尾，speed 0.011、spin 0.0012 缓慢旋转整场；10–50 帧 'in' 让流密度爬满、110–145 帧切 'out' 排空，首尾两帧只有标题与大字；左下角一行等宽小字「M.particleTunnel(frame, { n: 220, speed: 0.011 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：粒子是沿深度冲的、不是平面漂移也不是固定间隙的速度线——每个粒子的深度相位是 frac(hash + frame×speed)，整场每 1/speed 帧无缝重复，出生与过镜头两端都要淡入淡出藏住回绕；透视尺度 s = 0.1/(1-p+0.1)、半径骑 s^0.75，远场压在消失点附近、近场加速甩出，太陡的曲线会把粒子全挤在中心（首版 102/160 挤在 80px 内，node 探针抓到后摊开）；'in'/'out' 骑的是流密度（可见数 = n×包络）不是整体透明度，hero 两个 mode 按帧门切换、深度相位骑原始帧号不许跳；拖尾是径向的、越近越长，streak 0 可关；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.104.0 发布（particleTunnel 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 TUNNEL / 40 帧粒子全速外冲、拖尾径向、中心密边缘大 / 149 帧流排空、与 0 帧字节一致）通过。node 实测：满密度 160 圆点+160 拖尾、一个深度周期（speed 1/128 下 128 帧）恒等、负 speed 反向、中心 300px 内粒子数两倍于外圈且边缘半径两倍于中心、in/out 密度包络、streak 0 只剩圆点。成片 mp4 抽帧（40 帧）与静帧像素比对均值通道差 1.145（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 15.1 秒。站点演示卡验证：102 卡、particleTunnel 卡末位、hover 后圆点数 0→150 爬升、0 控制台报错。',
+  },
 ];
