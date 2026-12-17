@@ -855,4 +855,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.104.0 发布（particleTunnel 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 TUNNEL / 40 帧粒子全速外冲、拖尾径向、中心密边缘大 / 149 帧流排空、与 0 帧字节一致）通过。node 实测：满密度 160 圆点+160 拖尾、一个深度周期（speed 1/128 下 128 帧）恒等、负 speed 反向、中心 300px 内粒子数两倍于外圈且边缘半径两倍于中心、in/out 密度包络、streak 0 只剩圆点。成片 mp4 抽帧（40 帧）与静帧像素比对均值通道差 1.145（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 15.1 秒。站点演示卡验证：102 卡、particleTunnel 卡末位、hover 后圆点数 0→150 爬升、0 控制台报错。',
   },
+  {
+    id: 'emitter-trail',
+    title: 'Emitter Trail — A Decaying Wake',
+    blurb: 'A paper plane swoops over WAKE leaving a three-colour spark wake that ages in place — drifting up, shrinking, fading — while a blue emitter runs a straight line underneath.',
+    video: 'videos/emitter-trail.mp4',
+    tags: ['particles', 'emitter', 'wake', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.105',
+    prompt:
+`用 motion-primitives 做一条 5 秒的发射器尾迹展示片，composition 名 emitter-trail，核心只用一个新原语 M.emitterTrail。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「emitterTrail」（56px，800 字重，奶油色，居中，top 48）全程静止；中央大字「WAKE」（92px，800 字重，字距 14px，居中，top 318）全程静止；hero 发射器沿路径 [[140,520],[420,300],[760,430],[1140,220]] 在 10–75 帧飞行，rate 3、life 55、r 7、spread 8、vy -0.35 缓升，金 #FFC53D / 珊瑚 #FF6B81 / 蓝 #4EA8FF 三色火花在移动的生产者处出生、原地老化（漂移、收缩、淡出）；奶油色纸飞机用同一条 pathFly 路径（同 pts/at/dur）骑在尾迹头部、按航向旋转，只在 10–75 帧出现；下方一条蓝色副发射器沿 [[180,630],[1100,630]] 在 70–110 帧直行，rate 4、life 34、r 4.5；hero 尾迹 130 帧前衰减干净，首尾两帧只有标题与大字；左下角一行等宽小字「M.emitterTrail(frame, { pts, rate: 3, life: 55 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：尾迹是原地老化的火花、不是旅行者的幽灵拷贝（那是 trail）也不是一次性爆炸（那是 burst）——第 k 个粒子在 at + k/rate 的分数时刻出生、出生点是该时刻生产者在 pathFly 弧长行走上的位置，整数帧出生会让快速路径上的火花串珠（首版静帧抓到后改分数出生）；出生只发生在 [at, at+dur] 内，生产者停下后尾迹在 at+dur+life 前衰减到无；旅行者必须与生产者共用同一条 pathFly 行走才严丝合缝骑在尾迹头；shrink 为负是烟团膨胀读法、本片不用；除标题、大字、飞机、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.105.0 发布（emitterTrail 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 WAKE / 45 帧飞机骑在连续三色尾迹头部、老火花在路径起点附近变小变淡 / 100 帧 hero 尾迹衰减到路径末端、蓝色副行在跑 / 149 帧与 0 帧字节一致）通过；首版整数帧出生尾迹串珠，改分数出生时刻后连续。node 实测：at 前与 at+dur+life 后为空、45 帧 106 火花+2 头部圆、生产者飞行时尾迹生长停下后衰减、rate/life 缩放数量、分数 rate 可发射、最老火花比新生更小更淡、新生在 pathFly 头部、vy 抬升、负 shrink 膨胀成烟团。成片 mp4 抽帧（45 帧）与静帧像素比对均值通道差 1.117（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 12.4 秒。站点演示卡验证：103 卡、emitterTrail 卡末位、hover 后圆点采样 9→84→45 变化、0 控制台报错。',
+  },
 ];

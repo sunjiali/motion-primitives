@@ -6,6 +6,41 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.105)
+- ~~`emitterTrail`~~ — shipped in v0.105.0 (see Implemented). Original note: a particle emitter riding a path: sparks are
+  born at a moving producer point (the `pathFly` walk), then age
+  in place with drift, shrink and fade over their longevity, so
+  the trail is a decaying wake behind the traveller —
+  @vishy_visuals' airplane smoke trail (CC Particle Systems II
+  producer expression-linked to the plane's position,
+  https://www.instagram.com/reel/DcBoru_omgF/). Births are
+  frame-pure and fractional (particle k born at at + k/rate,
+  at the producer position on that moment — integer birth
+  frames clustered sparks once per frame into beads along a
+  fast path, caught on the first stills and spread); only
+  births inside [at, at + dur] happen, so the wake decays to
+  nothing by at + dur + life. `rate` (default 3) births per
+  frame, `life` (default 45), `r` (default 6), `spread`
+  (default 7) birth jitter, `vx`/`vy` drift, `shrink`
+  (default 0.8; negative grows — smoke puffs), `wobble`
+  (default 2), `head` (default true) the producer core,
+  `colors` the wake palette. Node-asserted: empty before at
+  and at at+dur+life, 106 sparks + 2 head circles at frame
+  45 (rate 3), wake grows while the producer travels and
+  decays after it stops, rate/life scale the count,
+  fractional rate emits, oldest sparks smaller and fainter
+  than newborns, newborn at the pathFly head, oldest near
+  the path start, vy lifts, negative shrink puffs, seed
+  re-lays. Stills: frame 0 title + WAKE only; frame 45 plane
+  at the head of a continuous three-colour wake; frame 100
+  hero wake decayed to the path's end, blue sub-line running;
+  frame 149 byte-identical to frame 0. Distinct from `trail`
+  (ghost copies of the traveller itself) and from `burst`
+  (one explosion, no moving producer). Demo card +
+  `emitter-trail` composition (150 f) + Prompt Gallery entry.
+  Backlog now empty (2026-12-17 sweep: 0 new filed) — next
+  round opens with a research supplement.
+
 ### FX (v0.104)
 - ~~`particleTunnel`~~ — shipped in v0.104.0 (see Implemented). Original note: particles streaming through a tunnel: dots
   spawn near a vanishing point and rush outward past the camera
@@ -3063,3 +3098,16 @@ take from the top, one per round. No new buildable primitive
 filed tonight: spring-vs-curve explainers dedupe against
 spring/Easing, morph/liquid-blob tutorials against
 morphShape/morphPoly/gooey, the rest was tooling/guidance.
+
+## Backlog — 2026-12-17 sweep (displacement distortion / particle emitter / gradient animation / mask transition + GSAP scroll / kinetic typography / loop technique / UI micro-interaction)
+
+Filed from tonight's rotated social.search (2 calls, 50 results
+read); sources and dedup notes in research/x-motion-sweep-log.md.
+Backlog was `emitterTrail` after `particleTunnel` (v0.104.0);
+`emitterTrail` shipped this round and the backlog is now empty —
+the next round opens with a research supplement (X + GitHub)
+before taking an item. No new buildable primitive filed tonight:
+displacement/turbulent-displace tutorials dedupe against
+edgeBoil/waveWarp/meshWarp/bend/ribbedGlass, gradient-warp
+against meshBg, GSAP scroll/parallax against parallax/kenBurns,
+the rest was tooling/guidance.

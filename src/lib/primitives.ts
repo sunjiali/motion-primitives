@@ -1070,6 +1070,13 @@ interface ParticleTunnelOpts extends EaseOpts {
   mode?: 'in' | 'out' | 'sustain';
   x?: number; y?: number; w?: number; h?: number;
 }
+interface EmitterTrailOpts extends EaseOpts {
+  pts: Point2[]; rate?: number; life?: number; r?: number;
+  spread?: number; vx?: number; vy?: number; shrink?: number;
+  wobble?: number; head?: boolean;
+  color?: string; colors?: string[]; seed?: number;
+  w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -6335,6 +6342,89 @@ __root.Motion = (function () {
       dots.map((d) => d.html).join('') + '</svg>';
   }
 
+
+  // emitterTrail — a particle emitter riding a path: sparks are
+  // born at a moving producer point (the pathFly arc-length walk,
+  // so a traveller placed with pathFly on the same pts/at/dur/fn
+  // sits exactly at the head of its wake), then age in place —
+  // hash-jittered at birth, drifting on vx/vy, shrinking and
+  // fading over their longevity — so the trail is a decaying
+  // wake behind the traveller, not copies of it. Births are a
+  // pure function of the frame: particle k is born at
+  // at + k / rate (fractional, so births spread along the path
+  // instead of clustering once per frame), its birth position
+  // is the producer
+  // position on that frame, and it lives `life` frames; only
+  // births inside [at, at + dur] happen, so after the producer
+  // stops the wake decays to nothing by at + dur + life.
+  // `rate` (default 3) births per frame (fractional rates
+  // spread evenly), `life` (default 45) the longevity in
+  // frames, `r` (default 6) the birth radius, `spread`
+  // (default 7) the birth jitter radius, `vx`/`vy` the drift
+  // in px/frame (vy negative rises like smoke), `shrink`
+  // (default 0.8) the fraction of radius lost over a life —
+  // negative grows, the smoke-puff read — `wobble` (default 2)
+  // a per-particle sway in px, `head` (default true) draws a
+  // bright core at the producer while it travels. Distinct
+  // from trail (ghost copies of the traveller itself), burst
+  // (one explosion, no moving producer) and particleField
+  // (ambient drift, no producer at all).
+  function emitterTrail(frame: number, o: EmitterTrailOpts): string {
+    o = o || ({} as EmitterTrailOpts);
+    const pts = o.pts || [];
+    if (!pts.length) return '';
+    const w = o.w || 1280, h = o.h || 720;
+    const at = o.at || 0, dur = Math.max(1, o.dur || 90);
+    const rate = Math.max(0, Math.min(20, o.rate == null ? 3 : o.rate));
+    const life = Math.max(1, Math.min(300, o.life == null ? 45 : o.life));
+    if (rate <= 0 || frame < at || frame >= at + dur + life) return '';
+    const r0 = Math.max(0.5, o.r == null ? 6 : o.r);
+    const spread = Math.max(0, o.spread == null ? 7 : o.spread);
+    const vx = o.vx || 0, vy = o.vy || 0;
+    const shrink = Math.max(-3, Math.min(0.98, o.shrink == null ? 0.8 : o.shrink));
+    const wobble = Math.max(0, o.wobble == null ? 2 : o.wobble);
+    const seed = o.seed == null ? 1 : o.seed;
+    const colors = o.colors && o.colors.length ? o.colors : [o.color || '#FFC53D'];
+    const flyOpts: PathFlyOpts = { pts, at, dur, fn: o.fn };
+    // Particle k is born at at + k / rate; only births in
+    // [at, at + dur] and younger than `life` can be visible, so
+    // the k window is bounded by rate * life however long the
+    // producer has been travelling.
+    const kFirst = Math.max(0, Math.ceil((frame - life - at + 1) * rate));
+    const kLast = Math.min(Math.floor((dur + 1) * rate) - 1, Math.floor((frame - at + 1) * rate) - 1);
+    let body = '';
+    for (let k = kFirst; k <= kLast; k++) {
+      const birth = at + k / rate;
+      if (birth > at + dur) continue;
+      const age = frame - birth;
+      if (age < 0 || age >= life) continue;
+      const q = pathFly(birth, flyOpts);
+      const ha = hash(k * 12.9 + seed * 7.1 + 101) * Math.PI * 2;
+      const hj = Math.sqrt(hash(k * 78.2 + seed * 3.7 + 103)) * spread;
+      const hs = 0.55 + 0.75 * hash(k * 37.7 + seed * 1.9 + 107);
+      const hp = hash(k * 53.3 + seed * 0.7 + 109) * Math.PI * 2;
+      const f = age / life;
+      const px = q.x + Math.cos(ha) * hj + vx * age + Math.sin(age * 0.32 + hp) * wobble * f;
+      const py = q.y + Math.sin(ha) * hj + vy * age + Math.cos(age * 0.27 + hp) * wobble * f;
+      const r = Math.max(0.3, r0 * hs * (1 - shrink * f));
+      const op = clamp01((age + 1) / Math.max(1, life * 0.08)) * Math.pow(1 - f, 1.4) * 0.95;
+      if (op <= 0.004) continue;
+      body += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) +
+        '" r="' + r.toFixed(2) + '" fill="' + colors[k % colors.length] +
+        '" opacity="' + op.toFixed(3) + '"/>';
+    }
+    if (o.head !== false && frame >= at && frame <= at + dur) {
+      const q = pathFly(frame, flyOpts);
+      body += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) +
+        '" r="' + (r0 * 0.9).toFixed(2) + '" fill="#FFFFFF" opacity="0.95"/>' +
+        '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) +
+        '" r="' + (r0 * 0.45).toFixed(2) + '" fill="' + colors[0] + '" opacity="1"/>';
+    }
+    if (!body) return '';
+    return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+      '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6750,7 +6840,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1617,6 +1617,44 @@ test('particleTunnel: dots rush from the vanishing point on a perspective scale 
   assert.equal(M.particleTunnel(0, { n: 0, mode: 'sustain' }), '', 'n 0 returns nothing');
   assert.ok(M.particleTunnel(0, { n: 4, mode: 'sustain', color: '#FFC53D' }).includes('fill="#FFC53D"'), 'single ink rides through');
   assert.equal(M.particleTunnel(37, o), M.particleTunnel(37, o), 'frame-pure');
+});
+
+test('emitterTrail: sparks born at a moving producer age in place — decaying wake, births are frame-pure', () => {
+  const o = { pts: [[140, 520], [420, 300], [760, 430], [1140, 220]], at: 10, dur: 65, rate: 3, life: 55, colors: ['#FFC53D', '#FF6B81', '#4EA8FF'] };
+  const count = (h) => (h.match(/<circle/g) || []).length;
+  assert.equal(M.emitterTrail(9, o), '', 'nothing before at');
+  assert.equal(M.emitterTrail(130, o), '', 'wake fully decayed by at + dur + life');
+  assert.equal(M.emitterTrail(45, { pts: [] }), '', 'empty pts returns nothing');
+  assert.equal(M.emitterTrail(45, { ...o, rate: 0 }), '', 'rate 0 emits nothing');
+  const mid = M.emitterTrail(45, o);
+  assert.equal(count(mid), 108, 'rate x age births alive (fractional birth times) + 2 head circles at frame 45');
+  for (const c of o.colors) assert.ok(mid.includes('fill="' + c + '"'), 'palette ink ' + c + ' rides through');
+  assert.equal(count(M.emitterTrail(45, { ...o, head: false })), 106, 'head:false drops the producer core');
+  // steady state: alive count saturates at rate x life, then decays once births stop
+  assert.ok(count(M.emitterTrail(75, o)) > count(mid), 'wake still growing while producer travels');
+  assert.ok(count(M.emitterTrail(100, o)) < count(M.emitterTrail(75, o)), 'wake decays after the producer stops');
+  // rate / life scale the wake; fractional rate spreads births
+  assert.ok(count(M.emitterTrail(45, { ...o, rate: 6, head: false })) > 180, 'double rate, roughly double sparks');
+  assert.ok(count(M.emitterTrail(45, { ...o, life: 20, head: false })) < 70, 'shorter life, thinner wake');
+  assert.ok(count(M.emitterTrail(45, { ...o, rate: 0.5, head: false })) > 0, 'fractional rate still emits');
+  // ageing: the oldest sparks (drawn first) are smaller and fainter than newborns
+  const sparks = [...M.emitterTrail(45, { ...o, head: false }).matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="([\d.]+)" fill="[^"]+" opacity="([\d.]+)"/g)]
+    .map((m) => ({ x: +m[1], y: +m[2], r: +m[3], op: +m[4] }));
+  const avg = (a, k) => a.reduce((x, p) => x + p[k], 0) / a.length;
+  assert.ok(avg(sparks.slice(0, 15), 'r') < avg(sparks.slice(-15), 'r'), 'old sparks shrink');
+  assert.ok(avg(sparks.slice(0, 15), 'op') < avg(sparks.slice(-15), 'op'), 'old sparks fade');
+  // births ride the pathFly walk: newborns cluster at the producer, oldest near the path start
+  const q = M.pathFly(45, { pts: o.pts, at: 10, dur: 65 });
+  const newborn = sparks[sparks.length - 1];
+  assert.ok(Math.hypot(newborn.x - q.x, newborn.y - q.y) < 20, 'newborn at the producer head');
+  assert.ok(Math.hypot(sparks[0].x - 140, sparks[0].y - 520) < 30, 'oldest spark left near the path start');
+  // drift + grow: vy lifts the wake, negative shrink puffs it up
+  const lifted = [...M.emitterTrail(45, { ...o, head: false, vy: -1 }).matchAll(/cy="([\d.-]+)"/g)].map((m) => +m[1]);
+  assert.ok(avg(lifted.map((y) => ({ y })), 'y') < avg(sparks, 'y') - 5, 'vy drift lifts ageing sparks');
+  const puffed = [...M.emitterTrail(45, { ...o, head: false, shrink: -1.5 }).matchAll(/ r="([\d.]+)"/g)].map((m) => +m[1]);
+  assert.ok(avg(puffed.map((r) => ({ r })), 'r') > avg(sparks, 'r') * 1.5, 'negative shrink grows smoke puffs');
+  assert.notEqual(M.emitterTrail(45, { ...o, seed: 9 }), mid, 'seed re-lays the jitter');
+  assert.equal(M.emitterTrail(45, o), mid, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

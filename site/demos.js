@@ -1300,6 +1300,25 @@
           '<div style="position:absolute;left:0;top:104px;width:560px;text-align:center;font:800 40px system-ui;letter-spacing:8px;color:#FBF6EC;">TUNNEL</div>';
       },
     },
+    {
+      name: 'emitterTrail', desc: 'A particle emitter riding a path — sparks are born at the moving producer, then age in place, drifting, shrinking and fading over their life, so the trail is a decaying wake behind the traveller.',
+      code: 'M.emitterTrail(frame, { pts, rate, life })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const pts = [[50, 195], [180, 95], [340, 160], [510, 70]];
+        const hero = M.emitterTrail(lf, { pts, at: 10, dur: 65, rate: 3, life: 55, r: 5, spread: 6, vy: -0.25, colors: ['#FFC53D', '#FF6B81', '#4EA8FF'], w: 560, h: 260 });
+        let plane = '';
+        if (lf >= 10 && lf <= 75) {
+          const q = M.pathFly(lf, { pts, at: 10, dur: 65 });
+          plane = '<svg style="position:absolute;left:0;top:0;" width="560" height="260" viewBox="0 0 560 260">' +
+            '<polygon points="18,0 -12,9 -5,0 -12,-9" fill="#FBF6EC" transform="translate(' +
+            q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ') rotate(' + q.angle.toFixed(1) + ')"/></svg>';
+        }
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' +
+          '<div style="position:absolute;left:0;top:104px;width:560px;text-align:center;font:800 40px system-ui;letter-spacing:8px;color:#FBF6EC;">WAKE</div>' +
+          hero + plane;
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

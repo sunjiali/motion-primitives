@@ -2,6 +2,46 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.105.0] — 2026-12-17
+
+### Added — `emitterTrail` primitive + `emitter-trail` composition
+
+- **`emitterTrail(frame, { pts, rate?, life?, r?, spread?, vx?, vy?, shrink?, wobble?, head?, color?, colors?, seed?, at?, dur?, fn?, w?, h? })`** —
+  a particle emitter riding a path: sparks are born at a
+  moving producer point (the `pathFly` arc-length walk over
+  `pts`, so a traveller placed with `pathFly` on the same
+  pts/at/dur/fn sits exactly at the head of its wake), then
+  age in place — hash-jittered at birth, drifting on
+  `vx`/`vy`, shrinking and fading over their longevity — so
+  the trail is a decaying wake behind the traveller. Births
+  are a pure function of the frame (particle k is born at
+  at + k / `rate`, fractional so births spread along the
+  path instead of clustering once per frame, at the producer
+  position on that moment, and lives `life` frames); only
+  births inside [at, at + dur] happen, so after the producer
+  stops the wake decays to nothing by at + dur + life.
+  `rate` (default 3) births per frame, `life` (default 45),
+  `r` (default 6) the birth radius, `spread` (default 7) the
+  birth jitter radius, `shrink` (default 0.8) the fraction
+  of radius lost over a life — negative grows, the
+  smoke-puff read — `wobble` (default 2) a per-particle
+  sway, `head` (default true) a bright core at the producer
+  while it travels, `colors` the wake palette. Source:
+  @vishy_visuals' airplane smoke trail
+  (https://www.instagram.com/reel/DcBoru_omgF/ — CC Particle
+  Systems II producer expression-linked to the plane).
+  Distinct from `trail` (ghost copies of the traveller
+  itself), `burst` (one explosion, no moving producer) and
+  `particleField` (ambient drift, no producer).
+- **Demo + composition**: site demo card (a paper plane
+  swooping over WAKE, spark wake decaying behind it) and the
+  `emitter-trail` composition (150 f — hero emitter 10-75 at
+  rate 3 / life 55 with the plane riding the same pathFly
+  walk, a blue sub-line emitter 70-110 underneath, wake fully
+  decayed by frame 130), plus a Prompt Gallery entry with
+  the rendered video. With this the researched backlog is
+  empty; the next round opens with a research supplement.
+
 ## [0.104.0] — 2026-12-16
 
 ### Added — `particleTunnel` primitive + `particle-tunnel` composition

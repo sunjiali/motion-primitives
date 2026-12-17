@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (134 functions)
+# motion-primitives API — the full catalog (135 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -1009,6 +1009,14 @@ M.particleTunnel(frame: number, o: { n?: number; speed?: number; spin?: number; 
 ```
 
 Particles streaming through a tunnel: dots spawn near the vanishing point (`x`/`y`, default the stage centre) and rush outward past the camera on a perspective scale — small/faint at the centre, large/bright at the edges — hash-seeded angles, lanes and depths looping seamlessly (each depth phase is frac(hash + frame*speed), so the field repeats every 1/`speed` frames; `speed` default 0.009 depth-cycles/frame, sign reverses the rush). `n` (default 160) is the dot count, `streak` (default 1, 0 disables) the radial motion streak behind each dot, `spin` rotates the field in rad/frame, `rMax` (default 7) the near-camera radius, `colors` the palette (`color` single-ink default #BFE3FF), `seed` the layout, `w`/`h` the stage (default 1280x720). `mode:'in'` (default) ramps the stream density in over [at, at + dur] (default dur 45, cubicOut default), 'out' drains it, 'sustain' holds it (`at`/`dur` ignored). Distinct from `speedLines` (streak lines at a fixed gap, no depth scale) and `particleField` (ambient drift, no vanishing point). Returns '' when the density envelope is empty.
+
+### `emitterTrail`
+
+```ts
+M.emitterTrail(frame: number, o: { pts: [number, number][]; rate?: number; life?: number; r?: number; spread?: number; vx?: number; vy?: number; shrink?: number; wobble?: number; head?: boolean; color?: string; colors?: string[]; seed?: number; at?: number; dur?: number; fn?: string; w?: number; h?: number }): string
+```
+
+A particle emitter riding a path: sparks are born at a moving producer point (the `pathFly` arc-length walk over `pts`, so a traveller placed with `pathFly` on the same pts/at/dur/fn sits exactly at the head of its wake), then age in place — hash-jittered at birth, drifting on `vx`/`vy` px/frame, shrinking and fading over their longevity — so the trail is a decaying wake behind the traveller. Births are a pure function of the frame (particle k is born at at + k / `rate`, fractional so births spread along the path, at the producer position on that frame, and lives `life` frames); only births inside [at, at + dur] happen, so after the producer stops the wake decays to nothing by at + dur + life. `rate` (default 3) births per frame, fractional rates spread evenly; `life` (default 45) the longevity; `r` (default 6) the birth radius; `spread` (default 7) the birth jitter radius; `shrink` (default 0.8) the fraction of radius lost over a life — negative grows, the smoke-puff read; `wobble` (default 2) a per-particle sway in px; `head` (default true) draws a bright core at the producer while it travels; `colors` the wake palette (`color` single-ink default #FFC53D), `seed` the layout, `w`/`h` the stage (default 1280x720). Distinct from `trail` (ghost copies of the traveller itself), `burst` (one explosion, no moving producer) and `particleField` (ambient drift, no producer). Returns '' before `at`, after at + dur + life, and for empty `pts`.
 
 ## Isometric kit
 
