@@ -871,4 +871,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.105.0 发布（emitterTrail 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 WAKE / 45 帧飞机骑在连续三色尾迹头部、老火花在路径起点附近变小变淡 / 100 帧 hero 尾迹衰减到路径末端、蓝色副行在跑 / 149 帧与 0 帧字节一致）通过；首版整数帧出生尾迹串珠，改分数出生时刻后连续。node 实测：at 前与 at+dur+life 后为空、45 帧 106 火花+2 头部圆、生产者飞行时尾迹生长停下后衰减、rate/life 缩放数量、分数 rate 可发射、最老火花比新生更小更淡、新生在 pathFly 头部、vy 抬升、负 shrink 膨胀成烟团。成片 mp4 抽帧（45 帧）与静帧像素比对均值通道差 1.117（H.264 压缩噪声级，零超 100 差值像素），ffprobe 150 帧 = durationInFrames，整片渲染 12.4 秒。站点演示卡验证：103 卡、emitterTrail 卡末位、hover 后圆点采样 9→84→45 变化、0 控制台报错。',
   },
+  {
+    id: 'flow-field',
+    title: 'Flow Field — Silk Currents',
+    blurb: '150 streamlines grow through a seeded noise angle field around CURRENT, drift as the field re-routes, then retract; a tighter amber band runs along the bottom.',
+    video: 'videos/flow-field.mp4',
+    tags: ['generative', 'flow-field', 'streamlines', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.106',
+    prompt:
+`用 motion-primitives 做一条 5 秒的流线场展示片，composition 名 flow-field，核心只用一个新原语 M.flowField。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「flowField」（56px，800 字重，奶油色，居中，top 48）全程静止；中央大字「CURRENT」（92px，800 字重，字距 14px，居中，top 318）全程静止；hero 流线场 n 150、steps 46、step 9、scale 0.0016、curl 2、width 2.2，蓝 #4EA8FF / 天蓝 #3FB6FF / 浅蓝 #BFE3FF / 珊瑚 #FF6B81 四色轮换，10–55 帧 'in' 让每条流线沿自身长度错峰生长、115–145 帧切 'out' 同样错峰收回，中间场持续漂移使流线缓慢改道；下方一条琥珀色副带（y 560、h 110、n 46、scale 0.0032、curl 2.6、seed 7）55–95 帧生长、120–145 帧收回；首尾两帧只有标题与大字；左下角一行等宽小字「M.flowField(frame, { n: 150, curl: 2 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：流线是穿过种子噪声角度场的积分曲线、不是漂移的点（那是 particleField）也不是单条正弦带（那是 waveLine）——每一点的方向由值噪声（hash 节点 + smoothstep 插值）映射到 curl 圈，流线从 hash 散布的起点逐步积分，天然不自交成乱麻；场本身以 speed 漂移（噪声空间 y 轴偏移），sustain 时流线缓慢改道、speed 0 则逐字节冻结；'in'/'out' 骑的是每条线沿自身长度的生长/收回（hash 错峰）不是整体透明度，hero 两个 mode 按帧门切换、场漂移骑原始帧号不许跳；curl 0 时所有线沿 angle 成直线；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.106.0 发布（flowField 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 CURRENT / 45 帧流线绕字生长 / 100 帧满场 + 琥珀副带 / 149 帧与 0 帧字节一致）通过；副带首版 curl 3.2 读作乱涂，降 2.6 后成紧流。node 实测：满场 90 线、每线 steps+1 点、段长 = step、生长中错峰留短线、漂移改道、speed 0 跨帧字节一致、curl 0 水平/angle 转竖直、seed 重排。成片 mp4 抽帧（100 帧）与静帧像素比对均值通道差 2.988（2px 细线 H.264 噪声，邻帧差 9.5 证明帧对齐），ffprobe 150 帧 = durationInFrames，整片渲染 28.2 秒。站点演示卡验证见当轮报告。',
+  },
 ];

@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1655,6 +1655,42 @@ test('emitterTrail: sparks born at a moving producer age in place — decaying w
   assert.ok(avg(puffed.map((r) => ({ r })), 'r') > avg(sparks, 'r') * 1.5, 'negative shrink grows smoke puffs');
   assert.notEqual(M.emitterTrail(45, { ...o, seed: 9 }), mid, 'seed re-lays the jitter');
   assert.equal(M.emitterTrail(45, o), mid, 'frame-pure');
+});
+
+
+test('flowField: streamlines integrated through a seeded noise angle field — grow along their length, field drifts, speed 0 freezes', () => {
+  const o = { mode: 'sustain', colors: ['#4EA8FF', '#FFC53D', '#FF6B81'] };
+  const count = (h) => (h.match(/<polyline/g) || []).length;
+  const ptsOf = (h) => [...h.matchAll(/points="([^"]+)"/g)].map((m) => m[1].split(' ').map((q) => q.split(',').map(Number)));
+  assert.equal(M.flowField(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.flowField(60, { mode: 'out', at: 10, dur: 30 }), '', 'retracted after an out window');
+  assert.equal(M.flowField(40, { n: 0, mode: 'sustain' }), '', 'n 0 draws nothing');
+  const full = M.flowField(40, o);
+  assert.equal(count(full), 90, 'default n streamlines at full reveal');
+  for (const c of o.colors) assert.ok(full.includes('stroke="' + c + '"'), 'palette ink ' + c + ' rides through');
+  assert.equal(count(M.flowField(40, { ...o, n: 30 })), 30, 'n scales the line count');
+  // every full line has steps+1 points; consecutive points are one step apart
+  const lines = ptsOf(full);
+  assert.ok(lines.every((l) => l.length === 43), 'steps+1 points per line');
+  const seg = Math.hypot(lines[0][1][0] - lines[0][0][0], lines[0][1][1] - lines[0][0][1]);
+  assert.ok(Math.abs(seg - 9) < 0.15, 'segment length is the step');
+  // growth: mid-window lines are shorter than full, none longer
+  const mid = ptsOf(M.flowField(32, { at: 10, dur: 45 }));
+  assert.ok(mid.length > 0 && mid.length <= 90, 'some lines growing mid-window');
+  assert.ok(mid.every((l) => l.length <= 43), 'growing lines never overshoot');
+  assert.ok(mid.some((l) => l.length < 43), 'stagger leaves some lines still short');
+  // the field drifts by default and freezes exactly at speed 0
+  assert.notEqual(M.flowField(90, o), full, 'drift re-routes the currents');
+  assert.equal(M.flowField(10, { mode: 'sustain', speed: 0 }), M.flowField(99, { mode: 'sustain', speed: 0 }), 'speed 0 freezes the field');
+  // curl 0: every line straight along angle (default horizontal, angle rotates it)
+  const straight = ptsOf(M.flowField(0, { mode: 'sustain', curl: 0, n: 5 }));
+  assert.ok(straight.every((l) => l.every((q) => Math.abs(q[1] - l[0][1]) < 0.05)), 'curl 0 lines are horizontal');
+  const down = ptsOf(M.flowField(0, { mode: 'sustain', curl: 0, angle: Math.PI / 2, n: 5 }));
+  assert.ok(down.every((l) => l.every((q) => Math.abs(q[0] - l[0][0]) < 0.05)), 'angle rotates the straight field');
+  // curl actually bends: default lines wander off their start row
+  assert.ok(lines.some((l) => Math.abs(l[l.length - 1][1] - l[0][1]) > 40), 'curled lines leave their start row');
+  assert.notEqual(M.flowField(40, { ...o, seed: 9 }), full, 'seed re-lays the field');
+  assert.equal(M.flowField(40, o), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

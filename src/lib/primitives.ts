@@ -1077,6 +1077,13 @@ interface EmitterTrailOpts extends EaseOpts {
   color?: string; colors?: string[]; seed?: number;
   w?: number; h?: number;
 }
+interface FlowFieldOpts extends EaseOpts {
+  n?: number; steps?: number; step?: number; scale?: number;
+  curl?: number; speed?: number; angle?: number; width?: number;
+  color?: string; colors?: string[]; seed?: number;
+  mode?: 'in' | 'out' | 'sustain';
+  x?: number; y?: number; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -6425,6 +6432,87 @@ __root.Motion = (function () {
       '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
   }
 
+
+  // flowField — streamlines through a seeded noise angle field:
+  // every point of the stage holds a direction (value noise over
+  // hash knots, smoothstep-interpolated, scaled by `curl` turns),
+  // and `n` streamlines are integrated through it step by step
+  // from hash-scattered starts, so the picture is the classic
+  // generative flow field — silk currents that never cross
+  // themselves the way random walks do. The field itself drifts
+  // (`speed` noise-units/frame along the noise y axis), so in
+  // sustain the currents slowly re-route instead of freezing;
+  // speed 0 freezes the field exactly. `mode:'in'` (default)
+  // grows each streamline along its own length on a hash
+  // stagger over [at, at + dur]; 'out' retracts them the same
+  // way; 'sustain' holds them full (`at`/`dur` ignored).
+  // `steps` (default 42) x `step` px (default 9) is the line
+  // length, `scale` (default 0.0016) the noise frequency per
+  // px (smaller = broader currents), `curl` (default 2) how
+  // many full turns the noise range maps to — 0 makes every
+  // line straight along `angle` (default 0 rad). Distinct from
+  // particleField (drifting dots, no field), waveLine (one sine
+  // ribbon) and meshWarp (warps html, draws nothing).
+  function flowField(frame: number, o: FlowFieldOpts): string {
+    o = o || ({} as FlowFieldOpts);
+    const w = o.w || 1280, h = o.h || 720;
+    const x0 = o.x || 0, y0 = o.y || 0;
+    const at = o.at || 0, dur = Math.max(1, o.dur || 45);
+    const mode = o.mode || 'in';
+    const fnE = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    let env = 1;
+    if (mode === 'in') env = fnE(clamp01((frame - at) / dur));
+    else if (mode === 'out') env = 1 - fnE(clamp01((frame - at) / dur));
+    if (env <= 0) return '';
+    const n = Math.max(0, Math.min(600, Math.round(o.n == null ? 90 : o.n)));
+    if (!n) return '';
+    const steps = Math.max(2, Math.min(240, Math.round(o.steps == null ? 42 : o.steps)));
+    const step = Math.max(1, o.step == null ? 9 : o.step);
+    const scale = o.scale == null ? 0.0016 : o.scale;
+    const curl = o.curl == null ? 2 : o.curl;
+    const speed = o.speed == null ? 0.0035 : o.speed;
+    const base = o.angle || 0;
+    const width = Math.max(0.4, o.width == null ? 2 : o.width);
+    const seed = o.seed == null ? 1 : o.seed;
+    const colors = o.colors && o.colors.length ? o.colors : [o.color || '#4EA8FF'];
+    const drift = frame * speed;
+    const lat = (ix: number, iy: number): number =>
+      hash(ix * 127.1 + iy * 311.7 + seed * 74.7 + 13);
+    const noise = (nx: number, ny: number): number => {
+      const ix = Math.floor(nx), iy = Math.floor(ny);
+      const fx = nx - ix, fy = ny - iy;
+      const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const a = lat(ix, iy), b = lat(ix + 1, iy);
+      const c = lat(ix, iy + 1), d = lat(ix + 1, iy + 1);
+      return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+    };
+    let body = '';
+    for (let i = 0; i < n; i++) {
+      const hs = hash(i * 12.9 + seed * 7.1 + 211);
+      const reveal = clamp01(env * 1.35 - hs * 0.35);
+      const drawn = Math.floor(steps * reveal);
+      if (drawn < 2) continue;
+      let px = x0 + hash(i * 78.2 + seed * 3.7 + 223) * w;
+      let py = y0 + hash(i * 37.7 + seed * 1.9 + 227) * h;
+      let pts = px.toFixed(1) + ',' + py.toFixed(1);
+      for (let k = 0; k < drawn; k++) {
+        const ang = base + noise(px * scale, py * scale + drift) * curl * Math.PI * 2;
+        px += Math.cos(ang) * step;
+        py += Math.sin(ang) * step;
+        pts += ' ' + px.toFixed(1) + ',' + py.toFixed(1);
+      }
+      const op = (0.3 + 0.65 * hash(i * 53.3 + seed * 0.7 + 229)) * Math.min(1, reveal * 3);
+      body += '<polyline points="' + pts + '" fill="none" stroke="' +
+        colors[i % colors.length] + '" stroke-width="' + width.toFixed(2) +
+        '" stroke-linecap="round" stroke-linejoin="round" opacity="' +
+        op.toFixed(3) + '"/>';
+    }
+    if (!body) return '';
+    return '<svg style="position:absolute;left:0;top:0;" width="' + (x0 + w) +
+      '" height="' + (y0 + h) + '" viewBox="0 0 ' + (x0 + w) + ' ' + (y0 + h) +
+      '">' + body + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6840,7 +6928,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

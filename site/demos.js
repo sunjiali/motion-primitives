@@ -1319,6 +1319,19 @@
           hero + plane;
       },
     },
+    {
+      name: 'flowField', desc: 'Streamlines through a seeded noise angle field — silk currents integrated step by step, growing along their own length, the field drifting so they slowly re-route.',
+      code: 'M.flowField(frame, { n, curl })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { n: 80, steps: 36, step: 8, scale: 0.0028, curl: 2, width: 2, colors: ['#4EA8FF', '#3FB6FF', '#BFE3FF', '#FF6B81'], w: 560, h: 260 };
+        const hero = lf < 115
+          ? M.flowField(lf, { ...opts, mode: 'in', at: 10, dur: 45 })
+          : M.flowField(lf, { ...opts, mode: 'out', at: 115, dur: 30 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:0;top:104px;width:560px;text-align:center;font:800 40px system-ui;letter-spacing:8px;color:#FBF6EC;">CURRENT</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

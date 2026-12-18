@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (135 functions)
+# motion-primitives API — the full catalog (136 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -1017,6 +1017,14 @@ M.emitterTrail(frame: number, o: { pts: [number, number][]; rate?: number; life?
 ```
 
 A particle emitter riding a path: sparks are born at a moving producer point (the `pathFly` arc-length walk over `pts`, so a traveller placed with `pathFly` on the same pts/at/dur/fn sits exactly at the head of its wake), then age in place — hash-jittered at birth, drifting on `vx`/`vy` px/frame, shrinking and fading over their longevity — so the trail is a decaying wake behind the traveller. Births are a pure function of the frame (particle k is born at at + k / `rate`, fractional so births spread along the path, at the producer position on that frame, and lives `life` frames); only births inside [at, at + dur] happen, so after the producer stops the wake decays to nothing by at + dur + life. `rate` (default 3) births per frame, fractional rates spread evenly; `life` (default 45) the longevity; `r` (default 6) the birth radius; `spread` (default 7) the birth jitter radius; `shrink` (default 0.8) the fraction of radius lost over a life — negative grows, the smoke-puff read; `wobble` (default 2) a per-particle sway in px; `head` (default true) draws a bright core at the producer while it travels; `colors` the wake palette (`color` single-ink default #FFC53D), `seed` the layout, `w`/`h` the stage (default 1280x720). Distinct from `trail` (ghost copies of the traveller itself), `burst` (one explosion, no moving producer) and `particleField` (ambient drift, no producer). Returns '' before `at`, after at + dur + life, and for empty `pts`.
+
+### `flowField`
+
+```ts
+M.flowField(frame: number, o: { n?: number; steps?: number; step?: number; scale?: number; curl?: number; speed?: number; angle?: number; width?: number; color?: string; colors?: string[]; seed?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+Streamlines through a seeded noise angle field: every point holds a direction (value noise over hash knots, smoothstep-interpolated, mapped to `curl` full turns, default 2), and `n` (default 90) streamlines integrate through it `steps` (default 42) x `step` px (default 9) from hash-scattered starts — the generative flow-field silk-current read. The field drifts `speed` noise-units/frame (default 0.0035; 0 freezes it exactly), so sustained currents slowly re-route. `scale` (default 0.0016) is the noise frequency per px — smaller, broader currents; `angle` (default 0) rotates the whole field, and curl 0 makes every line straight along it. `mode:'in'` (default) grows each line along its own length on a hash stagger over [at, at + dur] (default dur 45, cubicOut default), 'out' retracts them, 'sustain' holds them full (`at`/`dur` ignored). `colors` the palette (`color` single-ink default #4EA8FF), `width` (default 2) the stroke, `seed` the layout, `x`/`y`/`w`/`h` the region (default the whole 1280x720 stage). Distinct from `particleField` (drifting dots, no field), `waveLine` (one sine ribbon) and `meshWarp` (warps html, draws nothing). Returns '' before an 'in' window, after an 'out' one, and for n 0.
 
 ## Isometric kit
 

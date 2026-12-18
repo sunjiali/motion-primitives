@@ -6,6 +6,39 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.106)
+- ~~`flowField`~~ — shipped in v0.106.0 (see Implemented). Original note: streamlines through a seeded noise
+  angle field: every point holds a direction (value noise over
+  hash knots, smoothstep-interpolated, mapped to `curl` full
+  turns, default 2) and `n` (default 90) streamlines integrate
+  through it `steps` (default 42) x `step` px (default 9) from
+  hash-scattered starts — the generative silk-current read of
+  @jaev.gallery's "a grid of directions" explainer
+  (https://www.instagram.com/reel/De7Fiugjc1O/), corroborated by
+  @devtools.en's flow-field-in-30-lines
+  (https://www.instagram.com/reel/DY2fP1sjDYe/) and
+  @switchlab.ch's curl-noise piece
+  (https://www.instagram.com/reel/Dgo2KY-TdrU/). The field
+  drifts `speed` noise-units/frame (default 0.0035; 0 freezes
+  it exactly) so sustained currents slowly re-route; `scale`
+  (default 0.0016) is the noise frequency per px, `angle`
+  rotates the whole field, curl 0 makes every line straight
+  along it. `mode:'in'` grows each line along its own length
+  on a hash stagger, 'out' retracts, 'sustain' holds full.
+  Node-asserted: 90 lines at full reveal, steps+1 points each,
+  segment = step, mid-window stagger leaves some lines short,
+  drift re-routes, speed 0 byte-identical across frames, curl 0
+  horizontal / angle-rotated vertical, seed re-lays. Stills:
+  frame 0 title + CURRENT only; frame 45 currents grown around
+  the word; frame 100 full field + amber sub-band (curl cut
+  3.2 -> 2.6 after first stills — the tight band read scribbly);
+  frame 149 byte-identical to frame 0. Distinct from
+  `particleField` (dots, no field) and `waveLine` (one sine
+  ribbon). Demo card + `flow-field` composition (150 f) +
+  Prompt Gallery entry. Backlog refilled by the 2026-12-18
+  research supplement (below): donutChart / waveform /
+  constellation / gauge / topoLines remain.
+
 ### FX (v0.105)
 - ~~`emitterTrail`~~ — shipped in v0.105.0 (see Implemented). Original note: a particle emitter riding a path: sparks are
   born at a moving producer point (the `pathFly` walk), then age
@@ -3111,3 +3144,26 @@ displacement/turbulent-displace tutorials dedupe against
 edgeBoil/waveWarp/meshWarp/bend/ribbedGlass, gradient-warp
 against meshBg, GSAP scroll/parallax against parallax/kenBurns,
 the rest was tooling/guidance.
+
+## Backlog — 2026-12-18 research supplement (backlog was empty)
+
+Sweep: 2 social.search calls (trim paths / halftone / chart /
+waveform + flow field / constellation / kaleidoscope / contour;
+86 results) + GitHub check (av/remotion-bits, charts among its
+ready-made components). Trim-paths tutorials are `drawOn`;
+halftone text is `dotText`. Filed, in order:
+
+- ~~`flowField`~~ — shipped in v0.106.0 (see Implemented).
+- `donutChart` — animated donut/pie: segments sweep in on a
+  stagger with centre label counting up; the chart gap next to
+  `bars` (remotion-bits ships charts as a headline category,
+  https://github.com/av/remotion-bits).
+- `waveform` — audio-style bar visualizer: seeded spectrum bars
+  bouncing on hash phases, optional mirrored reflection; pairs
+  with the sfx score for podcast/voice pieces.
+- `constellation` — network nodes drifting on hash orbits with
+  proximity links fading by distance; the plexus background.
+- `gauge` — dial with tick ring and a needle sweeping to a
+  value on an overshoot ease, arc fill riding the needle.
+- `topoLines` — concentric contour rings noise-displaced and
+  slowly breathing, the topographic-map read.

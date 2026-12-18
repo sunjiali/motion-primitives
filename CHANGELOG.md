@@ -2,6 +2,40 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.106.0] — 2026-12-18
+
+### Added — `flowField` primitive + `flow-field` composition
+
+- **`flowField(frame, { n?, steps?, step?, scale?, curl?, speed?, angle?, width?, color?, colors?, seed?, mode?, at?, dur?, fn?, x?, y?, w?, h? })`** —
+  streamlines through a seeded noise angle field: every point
+  holds a direction (value noise over hash knots,
+  smoothstep-interpolated, mapped to `curl` full turns,
+  default 2) and `n` (default 90) streamlines integrate
+  through it `steps` (default 42) x `step` px (default 9)
+  from hash-scattered starts — the generative silk-current
+  read. The field drifts `speed` noise-units/frame (default
+  0.0035; 0 freezes it exactly) so sustained currents slowly
+  re-route instead of freezing; `scale` (default 0.0016) is
+  the noise frequency per px (smaller = broader currents),
+  `angle` rotates the whole field and curl 0 makes every
+  line straight along it. `mode:'in'` (default) grows each
+  line along its own length on a hash stagger over
+  [at, at + dur], 'out' retracts them, 'sustain' holds them
+  full. Sources: @jaev.gallery's flow-field explainer
+  (https://www.instagram.com/reel/De7Fiugjc1O/),
+  @devtools.en's 30-lines version
+  (https://www.instagram.com/reel/DY2fP1sjDYe/),
+  @switchlab.ch's curl-noise piece
+  (https://www.instagram.com/reel/Dgo2KY-TdrU/). Distinct
+  from `particleField` (drifting dots, no field) and
+  `waveLine` (one sine ribbon).
+- **`flow-field` composition** (150 f) — 150 currents grow
+  around CURRENT, drift, retract; a tighter-curl amber band
+  runs along the bottom. Demo card + Prompt Gallery entry.
+- Backlog refilled by the 2026-12-18 research supplement
+  (it had emptied at v0.105): donutChart / waveform /
+  constellation / gauge / topoLines filed in EFFECTS.md.
+
 ## [0.105.0] — 2026-12-17
 
 ### Added — `emitterTrail` primitive + `emitter-trail` composition
