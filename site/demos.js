@@ -1332,6 +1332,22 @@
           '<div style="position:absolute;left:0;top:104px;width:560px;text-align:center;font:800 40px system-ui;letter-spacing:8px;color:#FBF6EC;">CURRENT</div>';
       },
     },
+    {
+      name: 'donutChart', desc: 'An animated donut chart — each datum sweeps its share of the ring in on a stagger while the centre counts up by exactly what has landed.',
+      code: 'M.donutChart(frame, { data, r })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = {
+          data: [{ v: 42, k: 'Video' }, { v: 27, k: 'Audio' }, { v: 18, k: 'Code' }, { v: 13, k: 'Docs' }],
+          x: 210, y: 130, r: 90, labelSize: 15, centerLabel: 'SHARE', suffix: '%', highlight: 0, w: 560, h: 260,
+        };
+        const hero = lf < 115
+          ? M.donutChart(lf, { ...opts, mode: 'in', at: 10, dur: 42, stagger: 7 })
+          : M.donutChart(lf, { ...opts, mode: 'out', at: 115, dur: 18, stagger: 3 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:360px;top:104px;width:190px;text-align:center;font:800 40px system-ui;letter-spacing:6px;color:#FBF6EC;">SHARE</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

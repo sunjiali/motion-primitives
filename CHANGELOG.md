@@ -2,6 +2,42 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.107.0] — 2026-12-19
+
+### Added — `donutChart` primitive + `donut-chart` composition
+
+- **`donutChart(frame, { data, x?, y?, r?, thick?, gap?, start?, reverse?, stagger?, mode?, at?, dur?, fn?, color?, colors?, track?, labels?, labelSize?, labelColor?, centerLabel?, suffix?, decimals?, centerSize?, highlight?, pull?, w?, h? })`** —
+  animated donut/pie chart: each datum in `data`
+  ([{ v, k?, c? }], like `bars`) owns its share of the ring
+  (v / total) and sweeps in clockwise from its slot start on
+  a `stagger` (default 6), each slice over `dur` (default
+  36), while the centre number counts up by exactly the
+  share that has landed — it reads the total the moment the
+  last slice settles. `r` (default 180) is the outer radius,
+  `thick` (default r×0.42) the ring thickness (`thick` = `r`
+  is a pie), `gap` (default 2) degrees between slices,
+  `start` (default -90, the top) and `reverse` set the
+  sweep; outside labels name each slice with its percent and
+  slide out as it lands, `centerLabel` sits under the
+  counted total (`suffix`/`decimals` format it), `highlight`
+  pulls one slice radially out by `pull` (default 14) px, a
+  faint `track` ring stands behind the slices. `mode:'out'`
+  drains in reverse stagger (centre counts back down),
+  'sustain' holds the finished chart. Source: the chart gap
+  next to `bars` — remotion-bits ships charts as a headline
+  category (https://github.com/av/remotion-bits), filed by
+  the 2026-12-18 research supplement. Distinct from `bars`
+  (columns, no shares) and `rings` (ambient pulses, no
+  data).
+- **`donut-chart` composition** (150 f) — a 42/27/18/13
+  share donut sweeps in around its counting centre, a
+  smaller 55/30/15 donut runs bottom-right, both drain in
+  reverse stagger. Demo card + Prompt Gallery entry.
+- X/social sweep (isometric / spring physics / Lottie /
+  easing, 50 results): 0 new buildable primitives filed —
+  isometric illustration tutorials dedupe against the iso
+  kit, easing/spring explainers against `Easing`/`spring`.
+
 ## [0.106.0] — 2026-12-18
 
 ### Added — `flowField` primitive + `flow-field` composition

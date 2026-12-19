@@ -5708,6 +5708,135 @@ __root.Motion = (function () {
             '" height="' + (y0 + h) + '" viewBox="0 0 ' + (x0 + w) + ' ' + (y0 + h) +
             '">' + body + '</svg>';
     }
+    // donutChart — an animated donut/pie: each datum owns a slice
+    // of the ring (share = v / total) and sweeps in clockwise from
+    // its slot start on a stagger (the chart gap next to `bars`;
+    // remotion-bits ships charts as a headline category), while
+    // the centre number counts up by exactly the share that has
+    // landed, so it reads the total the moment the last slice
+    // settles. `data` is [{ v, k?, c? }] like `bars`; `r`
+    // (default 180) is the outer radius, `thick` (default r*0.42)
+    // the ring thickness — thick = r is a pie. `gap` (default 2)
+    // degrees of breathing room between slices, `start` (default
+    // -90, the top) where the first slice begins, `reverse`
+    // sweeps counter-clockwise. Each slice sweeps over `dur`
+    // (default 36) starting `stagger` (default 6) frames after
+    // the previous, eased on `fn` (cubicOut default);
+    // `mode:'out'` drains in reverse stagger (centre counts back
+    // down), 'sustain' holds the finished chart. Outside labels
+    // (`labels`, default true) name each slice with its percent
+    // and slide out as it lands; `centerLabel` sits under the
+    // counted total (`suffix`/`decimals` format it), `highlight`
+    // pulls one slice radially out by `pull` (default 14) px as
+    // it lands. A faint `track` ring (default true) stands
+    // behind the slices while the chart is on stage. Label ink
+    // defaults cream for dark stages; pass `labelColor` on light
+    // grounds. Distinct from `bars` (columns, no shares) and
+    // `rings` (ambient pulses, no data).
+    function donutChart(frame, o) {
+        o = o || {};
+        const data = (o.data || []).filter((d) => d && d.v > 0);
+        if (!data.length)
+            return '';
+        const total = data.reduce((a, d) => a + d.v, 0);
+        const w = o.w || 1280, h = o.h || 720;
+        const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? h / 2 : o.y;
+        const r = Math.max(10, o.r == null ? 180 : o.r);
+        const thick = Math.max(2, Math.min(r, o.thick == null ? r * 0.42 : o.thick));
+        const rm = r - thick / 2;
+        const gap = Math.max(0, o.gap == null ? 2 : o.gap);
+        const start = o.start == null ? -90 : o.start;
+        const dir = o.reverse ? -1 : 1;
+        const at = o.at || 0, dur = Math.max(1, o.dur || 36);
+        const stagger = o.stagger == null ? 6 : o.stagger;
+        const mode = o.mode || 'in';
+        const fnE = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        const n = data.length;
+        const prog = data.map((d, i) => {
+            if (mode === 'sustain')
+                return 1;
+            if (mode === 'out')
+                return 1 - fnE(clamp01((frame - at - (n - 1 - i) * stagger) / dur));
+            return fnE(clamp01((frame - at - i * stagger) / dur));
+        });
+        if (prog.every((p) => p <= 0))
+            return '';
+        const palette = o.colors && o.colors.length ? o.colors :
+            ['#4EA8FF', '#FFC53D', '#FF6B81', '#3FB6A8', '#B18CFF', '#FF8A4C'];
+        const ink = o.labelColor || '#FBF6EC';
+        const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const pt = (ccx, ccy, deg, rad) => {
+            const a = deg * Math.PI / 180;
+            return [ccx + Math.cos(a) * rad, ccy + Math.sin(a) * rad];
+        };
+        let body = '';
+        if (o.track !== false) {
+            body += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+                '" r="' + rm.toFixed(1) + '" fill="none" stroke="' + ink +
+                '" stroke-width="' + thick.toFixed(1) + '" opacity="0.12"/>';
+        }
+        let acc = 0, landed = 0;
+        const labelEls = [];
+        data.forEach((d, i) => {
+            const frac = d.v / total;
+            const slot = frac * 360;
+            const p = prog[i];
+            landed += d.v * p;
+            const a0 = start + dir * (acc + gap / 2);
+            const sweep = Math.max(0, (slot - gap) * p);
+            const mid = start + dir * (acc + slot / 2);
+            acc += slot;
+            if (sweep <= 0.01)
+                return;
+            const pull = (o.highlight === i ? (o.pull == null ? 14 : o.pull) : 0) * p;
+            const [pcx, pcy] = pt(cx, cy, mid, pull);
+            const col = d.c || o.color || palette[i % palette.length];
+            if (sweep >= 359.9) {
+                body += '<circle cx="' + pcx.toFixed(1) + '" cy="' + pcy.toFixed(1) +
+                    '" r="' + rm.toFixed(1) + '" fill="none" stroke="' + col +
+                    '" stroke-width="' + thick.toFixed(1) + '"/>';
+            }
+            else {
+                const [sx, sy] = pt(pcx, pcy, a0, rm);
+                const [ex, ey] = pt(pcx, pcy, a0 + dir * sweep, rm);
+                body += '<path d="M ' + sx.toFixed(1) + ' ' + sy.toFixed(1) +
+                    ' A ' + rm.toFixed(1) + ' ' + rm.toFixed(1) + ' 0 ' +
+                    (sweep > 180 ? 1 : 0) + ' ' + (dir > 0 ? 1 : 0) + ' ' +
+                    ex.toFixed(1) + ' ' + ey.toFixed(1) + '" fill="none" stroke="' + col +
+                    '" stroke-width="' + thick.toFixed(1) + '"/>';
+            }
+            if (o.labels !== false && p > 0.01) {
+                const lr = r + 16 + 14 * p + pull;
+                const [lx, ly] = pt(cx, cy, mid, lr);
+                const anchor = Math.cos(mid * Math.PI / 180) > 0.25 ? 'start' :
+                    Math.cos(mid * Math.PI / 180) < -0.25 ? 'end' : 'middle';
+                const name = d.k ? esc(d.k) + ' ' : '';
+                labelEls.push('<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) +
+                    '" text-anchor="' + anchor + '" dominant-baseline="middle" font-family="system-ui" font-size="' +
+                    (o.labelSize || 24) + '" font-weight="700" fill="' + ink +
+                    '" opacity="' + p.toFixed(3) + '">' + name +
+                    Math.round(frac * 100) + '%</text>');
+            }
+        });
+        body += labelEls.join('');
+        const dec = Math.max(0, Math.min(3, Math.round(o.decimals || 0)));
+        const cSize = o.centerSize || Math.round(r * 0.4);
+        body += '<text x="' + cx.toFixed(1) + '" y="' +
+            (cy + (o.centerLabel ? -cSize * 0.18 : 0)).toFixed(1) +
+            '" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="' +
+            cSize + '" font-weight="800" fill="' + ink + '">' +
+            landed.toFixed(dec) + esc(o.suffix || '') + '</text>';
+        if (o.centerLabel) {
+            body += '<text x="' + cx.toFixed(1) + '" y="' +
+                (cy + cSize * 0.52).toFixed(1) +
+                '" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="' +
+                Math.max(11, Math.round(cSize * 0.3)) +
+                '" font-weight="600" letter-spacing="3" fill="' + ink +
+                '" opacity="0.65">' + esc(o.centerLabel) + '</text>';
+        }
+        return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+            '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6114,7 +6243,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

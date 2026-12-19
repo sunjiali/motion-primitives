@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1691,6 +1691,45 @@ test('flowField: streamlines integrated through a seeded noise angle field — g
   assert.ok(lines.some((l) => Math.abs(l[l.length - 1][1] - l[0][1]) > 40), 'curled lines leave their start row');
   assert.notEqual(M.flowField(40, { ...o, seed: 9 }), full, 'seed re-lays the field');
   assert.equal(M.flowField(40, o), full, 'frame-pure');
+});
+
+test('donutChart: slices sweep their share in on a stagger, centre counts what has landed, out drains in reverse', () => {
+  const data = [{ v: 42, k: 'Video' }, { v: 27, k: 'Audio' }, { v: 18, k: 'Code' }, { v: 13, k: 'Docs' }];
+  const o = { data, x: 470, y: 385, r: 190, centerLabel: 'SHARE', suffix: '%' };
+  const paths = (h) => (h.match(/<path/g) || []).length;
+  const texts = (h) => [...h.matchAll(/>([^<]+)<\/text>/g)].map((m) => m[1]);
+  assert.equal(M.donutChart(9, { ...o, at: 10 }), '', 'nothing before at');
+  assert.equal(M.donutChart(200, { ...o, mode: 'out', at: 115, dur: 18, stagger: 3 }), '', 'drained after an out window');
+  assert.equal(M.donutChart(0, { data: [] }), '', 'empty data draws nothing');
+  assert.equal(M.donutChart(0, { data: [{ v: 0 }, { v: -3 }] }), '', 'non-positive data draws nothing');
+  const full = M.donutChart(80, { ...o, at: 10 });
+  assert.equal(paths(full), 4, 'one arc per datum at full sweep');
+  assert.deepEqual(texts(full), ['Video 42%', 'Audio 27%', 'Code 18%', 'Docs 13%', '100%', 'SHARE'],
+    'percent labels + centre total + centre label');
+  // centre counts only what has landed: mid-window it is between 0 and the total
+  const midCentre = texts(M.donutChart(35, { ...o, at: 10 }))[4];
+  assert.ok(parseInt(midCentre, 10) > 0 && parseInt(midCentre, 10) < 100,
+    'mid-window centre is a partial total, got ' + midCentre);
+  // stagger: just after at, only the first slice has started sweeping
+  assert.equal(paths(M.donutChart(12, { ...o, at: 10, dur: 42, stagger: 7 })), 1,
+    'stagger starts slices one at a time');
+  // sustain ignores at/dur and holds the finished chart
+  assert.equal(M.donutChart(0, { ...o, mode: 'sustain' }), M.donutChart(500, { ...o, mode: 'sustain' }),
+    'sustain holds');
+  // reverse mirrors the sweep: first slice ends on the other side of the centre
+  const endX = (h) => +h.match(/<path d="M [\d.-]+ [\d.-]+ A [\d.]+ [\d.]+ 0 [01] [01] ([\d.-]+)/)[1];
+  const fwd = M.donutChart(0, { data, mode: 'sustain', labels: false });
+  const rev = M.donutChart(0, { data, mode: 'sustain', labels: false, reverse: true });
+  assert.ok(endX(fwd) > 640 && endX(rev) < 640, 'reverse sweeps counter-clockwise');
+  // highlight pulls its slice radially out: the arc start moves off the ring centre
+  const hl = M.donutChart(0, { data, mode: 'sustain', labels: false, highlight: 0 });
+  assert.notEqual(hl.match(/<path d="([^"]+)"/)[1], fwd.match(/<path d="([^"]+)"/)[1],
+    'highlighted slice is pulled out');
+  // a single datum at gap 0 is a full ring (circle, not a degenerate arc)
+  const single = M.donutChart(0, { data: [{ v: 5 }], mode: 'sustain', gap: 0, track: false });
+  assert.equal(paths(single), 0, 'full ring is not an arc path');
+  assert.ok(single.includes('<circle'), 'full ring draws a circle');
+  assert.equal(M.donutChart(80, { ...o, at: 10 }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

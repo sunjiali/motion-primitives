@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (136 functions)
+# motion-primitives API — the full catalog (137 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -503,6 +503,14 @@ M.bars(frame: number, o: AtOpts & { data: number[]; labels?: string[]; color?: s
 ```
 
 Animated bar chart. Returns an HTML string.
+
+### `donutChart`
+
+```ts
+M.donutChart(frame: number, o: { data: { v: number; k?: string; c?: string }[]; x?: number; y?: number; r?: number; thick?: number; gap?: number; start?: number; reverse?: boolean; stagger?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; track?: boolean; labels?: boolean; labelSize?: number; labelColor?: string; centerLabel?: string; suffix?: string; decimals?: number; centerSize?: number; highlight?: number; pull?: number; w?: number; h?: number }): string
+```
+
+Animated donut/pie chart: each datum in `data` ([{ v, k?, c? }], like `bars`) owns its share of the ring (v / total) and sweeps in clockwise from its slot start on a stagger, while the centre number counts up by exactly the share that has landed — it reads the total the moment the last slice settles. `x`/`y` is the centre (default the stage centre), `r` (default 180) the outer radius, `thick` (default r*0.42) the ring thickness (`thick` = `r` is a pie), `gap` (default 2) degrees between slices, `start` (default -90, the top) where the first slice begins, `reverse` sweeps counter-clockwise. Each slice sweeps over `dur` (default 36) starting `stagger` (default 6) frames after the previous, eased on `fn` (cubicOut default); `mode:'out'` drains in reverse stagger (centre counts back down), 'sustain' holds the finished chart (`at`/`dur` ignored). Outside labels (`labels`, default true, `labelSize` default 24) name each slice with its percent and slide out as it lands; `centerLabel` sits under the counted total (`suffix`/`decimals` format it, `centerSize` default r*0.4); `highlight` pulls one slice radially out by `pull` (default 14) px; a faint `track` ring (default true) stands behind the slices. `colors` is the slice palette (`color` single-ink override, datum `c` wins); label ink defaults cream for dark stages — pass `labelColor` on light grounds. `w`/`h` is the stage (default 1280x720). Distinct from `bars` (columns, no shares) and `rings` (ambient pulses, no data). Returns '' before an 'in' window, after an 'out' one, and for empty/non-positive data.
 
 ### `morphShape`
 

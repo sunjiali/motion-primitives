@@ -887,4 +887,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.106.0 发布（flowField 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 CURRENT / 45 帧流线绕字生长 / 100 帧满场 + 琥珀副带 / 149 帧与 0 帧字节一致）通过；副带首版 curl 3.2 读作乱涂，降 2.6 后成紧流。node 实测：满场 90 线、每线 steps+1 点、段长 = step、生长中错峰留短线、漂移改道、speed 0 跨帧字节一致、curl 0 水平/angle 转竖直、seed 重排。成片 mp4 抽帧（100 帧）与静帧像素比对均值通道差 2.988（2px 细线 H.264 噪声，邻帧差 9.5 证明帧对齐），ffprobe 150 帧 = durationInFrames，整片渲染 28.2 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'donut-chart',
+    title: 'Donut Chart — Shares Sweep In',
+    blurb: 'A 42/27/18/13 share donut sweeps in slice by slice around a centre that counts up to 100%, a smaller donut runs bottom-right, then both drain in reverse stagger.',
+    video: 'videos/donut-chart.mp4',
+    tags: ['chart', 'donut', 'data', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.107',
+    prompt:
+`用 motion-primitives 做一条 5 秒的环形图展示片，composition 名 donut-chart，核心只用一个新原语 M.donutChart。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「donutChart」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「SHARE」（92px，800 字重，字距 14px，left 800、top 190、宽 450 居中）全程静止；hero 环形图中心 (470,385)、r 190，数据 Video 42 / Audio 27 / Code 18 / Docs 13，10–73 帧 'in'（dur 42、stagger 7）让每段从顶部顺时针错峰扫入自己的份额、段间留 2 度间隙，外侧百分比标签随段落地滑出，中心数字只数已落地的份额、末段落定时正好 100%，中心小字「SHARE」，highlight 0 把 Video 段径向外拉 14px，115–142 帧切 'out'（dur 18、stagger 3）反序排空、中心倒数回 0；右下小环中心 (1025,520)、r 88，数据 55/30/15、无外标签、中心小字「DONE」，青 #3FB6A8 / 金 #FFC53D / 珊瑚 #FF6B81 三色，55–95 帧扫入、120–142 帧排空；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.donutChart(frame, { data, r: 190 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：每段的份额是 v/total、从自己槽位起点顺时针扫入，不是整环旋转也不是柱状图（那是 bars）——中心计数必须只数已落地份额（中途帧读数是部分总和、末段落定时才到总数）；'out' 是反序错峰排空、中心倒数，hero 与 sub 两个 mode 按帧门切换；标签墨色默认奶油是给深底的，浅底要传 labelColor；thick 等于 r 是饼图、本片不用；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.107.0 发布（donutChart 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 SHARE / 35 帧 hero 中心 75%、两段未满、track 环可见 / 80 帧 hero 落定 100%、小环 97% / 100 帧双环 100% / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、空/非正数据不画、满扫 4 段弧 + 百分比标签 + 中心 100%、中途中心为部分总和、stagger 逐段启动、sustain 保持、reverse 镜像扫向、highlight 外拉、单数据 gap 0 为整环圆。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.274（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.3 秒。站点演示卡验证见当轮报告。',
+  },
 ];

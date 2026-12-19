@@ -6,6 +6,40 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Chart (v0.107)
+- ~~`donutChart`~~ — shipped in v0.107.0 (see Implemented). Original note: animated donut/pie: segments sweep in on a
+  stagger with centre label counting up; the chart gap next to
+  `bars` (remotion-bits ships charts as a headline category,
+  https://github.com/av/remotion-bits). As shipped: each datum
+  ([{ v, k?, c? }], the `bars` shape) owns its share of the
+  ring and sweeps clockwise from its slot start, `stagger`
+  (default 6) apart, each over `dur` (default 36) on `fn`
+  (cubicOut default); the centre number counts up by exactly
+  the share that has landed, so it reads the total when the
+  last slice settles (mid-window frame 35 of the composition
+  reads 75% with two slices still short). `r` (default 180),
+  `thick` (default r*0.42; thick = r is a pie), `gap`
+  (default 2 degrees), `start` (default -90), `reverse`
+  counter-clockwise; outside percent labels slide out as
+  slices land, `centerLabel` under the counted total
+  (`suffix`/`decimals`), `highlight` pulls one slice out by
+  `pull` (default 14), faint `track` ring behind.
+  `mode:'out'` drains in reverse stagger, 'sustain' holds.
+  Node-asserted: nothing before `at`, drained after `out`,
+  empty/non-positive data draws nothing, 4 arcs + percent
+  labels + 100% centre at full sweep, partial centre
+  mid-window, stagger starts one slice at a time, sustain
+  holds, reverse mirrors the sweep, highlight pulls out,
+  single datum at gap 0 is a full ring circle. Stills:
+  frame 0 title + SHARE only; frame 35 hero at 75% over the
+  track ring; frame 80 hero settled 100%, sub-donut at 97%;
+  frame 100 both at 100%; frame 149 byte-identical to
+  frame 0. Distinct from `bars` (columns, no shares) and
+  `rings` (ambient pulses, no data). Demo card +
+  `donut-chart` composition (150 f) + Prompt Gallery entry.
+  Remaining backlog: waveform / constellation / gauge /
+  topoLines (2026-12-19 sweep: 0 new filed).
+
 ### FX (v0.106)
 - ~~`flowField`~~ — shipped in v0.106.0 (see Implemented). Original note: streamlines through a seeded noise
   angle field: every point holds a direction (value noise over
@@ -3154,10 +3188,7 @@ ready-made components). Trim-paths tutorials are `drawOn`;
 halftone text is `dotText`. Filed, in order:
 
 - ~~`flowField`~~ — shipped in v0.106.0 (see Implemented).
-- `donutChart` — animated donut/pie: segments sweep in on a
-  stagger with centre label counting up; the chart gap next to
-  `bars` (remotion-bits ships charts as a headline category,
-  https://github.com/av/remotion-bits).
+- ~~`donutChart`~~ — shipped in v0.107.0 (see Implemented).
 - `waveform` — audio-style bar visualizer: seeded spectrum bars
   bouncing on hash phases, optional mirrored reflection; pairs
   with the sfx score for podcast/voice pieces.
@@ -3167,3 +3198,15 @@ halftone text is `dotText`. Filed, in order:
   value on an overshoot ease, arc fill riding the needle.
 - `topoLines` — concentric contour rings noise-displaced and
   slowly breathing, the topographic-map read.
+
+## Backlog — 2026-12-19 sweep (isometric / spring physics / Lottie / easing)
+
+Filed from tonight's rotated social.search (1 call, 4 queries,
+50 results read); sources and dedup notes in
+research/x-motion-sweep-log.md. Backlog was `donutChart` /
+`waveform` / `constellation` / `gauge` / `topoLines` after
+`flowField` (v0.106.0); `donutChart` shipped this round, take
+from the top, one per round. No new buildable primitive filed
+tonight: isometric posts were illustration/Figma tutorials
+against the shipped iso kit, easing/spring explainers against
+`Easing`/`spring`, the rest was tooling/guidance.
