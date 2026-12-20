@@ -903,4 +903,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.107.0 发布（donutChart 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 SHARE / 35 帧 hero 中心 75%、两段未满、track 环可见 / 80 帧 hero 落定 100%、小环 97% / 100 帧双环 100% / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、空/非正数据不画、满扫 4 段弧 + 百分比标签 + 中心 100%、中途中心为部分总和、stagger 逐段启动、sustain 保持、reverse 镜像扫向、highlight 外拉、单数据 gap 0 为整环圆。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.274（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.3 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'waveform',
+    title: 'Waveform — Voice Spectrum',
+    blurb: 'A 44-bar bell spectrum bounces on seeded phases, colours grading blue to pink with level, peak caps hanging over the bars and a mirrored reflection below; a teal fall-profile analyser runs bottom-right, then both ramp down.',
+    video: 'videos/waveform.mp4',
+    tags: ['audio', 'spectrum', 'visualizer', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.108',
+    prompt:
+`用 motion-primitives 做一条 5 秒的音频频谱展示片，composition 名 waveform，核心只用一个新原语 M.waveform。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「waveform」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「VOICE」（84px，800 字重，字距 12px，left 880、top 190、宽 340 居中）全程静止；hero 频谱区 x 70、y 240、宽 780、高 310，n 44 根圆角柱，bell 轮廓（中间高、两边低），colors 两站渐变 #4EA8FF→#FF6B81 按电平上色（安静蓝、响亮粉），mirror 0.35 在基线下做倒影，caps 峰值帽悬在每根柱的近 24 帧最高点，10–40 帧 'in'（dur 30）整体电平升起、118–138 帧 'out'（dur 20）落下；右下小频谱 x 880、y 470、宽 340、高 130，n 24，fall 轮廓（低频端高），青 #3FB6A8 单色，无倒影无峰值帽，seed 5，55–79 帧升起、122–138 帧落下；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.waveform(frame, { n: 44 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：柱子是种子相位双正弦跳动、相邻柱不许齐步走，不是数据柱状图（那是 bars，落地不动）也不是单条正弦带（那是 waveLine）；峰值帽必须取近 24 帧最大值悬停下落，不许贴着柱顶走；倒影在基线下、高度 mirror 比例、透明度衰减；'in'/'out' 是整体电平包络升降，sustain 才是满电平持续跳；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.108.0 发布（waveform 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 VOICE / 45 帧 bell 频谱跳动中、峰值帽成弧悬在柱顶上方、倒影在基线下 / 90 帧 hero 电平回落、右下青色 fall 小频谱运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 145 个 rect（基线+48×3）、sustain 持续跳、speed 0 静止、seed 重排、mirror/caps 关剩 49、data 定柱数、fall/bell 轮廓如名、两站 colors 渐变插值。成片 mp4 抽帧（90 帧）与静帧像素比对均值通道差 1.322（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 17.5 秒。站点演示卡验证见当轮报告。',
+  },
 ];

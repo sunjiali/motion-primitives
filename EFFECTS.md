@@ -6,6 +6,38 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.108)
+- ~~`waveform`~~ — shipped in v0.108.0 (see Implemented). Original note: audio-style bar visualizer: seeded spectrum bars
+  bouncing on hash phases, optional mirrored reflection; pairs
+  with the sfx score for podcast/voice pieces. As shipped:
+  `n` (default 48) rounded bars bounce on two sines per bar at
+  hash-drawn frequencies/phases (neighbours never in lockstep);
+  `profile` 'bell' (default, centre tall) / 'fall' (low end
+  tall) / 'flat' shapes the resting spectrum, `data` (levels
+  0..1) drives bars from real levels with the bounce shrunk to
+  a breathing modulation. `speed` (default 0.16 rad/frame, 0
+  freezes exactly), `mirror` (default 0.35) reflects each bar
+  under the baseline at fading opacity, `caps` (default true)
+  floats a peak cap at the trailing-24-frame maximum so caps
+  hang and fall like a real analyser's peak hold (visible in
+  stills as the dotted arc over the bars). `colors` 2+ stops =
+  level gradient (quiet blue -> loud pink in the composition),
+  `color` single ink. `mode:'in'` ramps the spectrum up over
+  [at, at + dur] (default dur 30), 'out' down, 'sustain'
+  bounces at full level. Node-asserted: nothing before `at`,
+  drained after `out`, n 0 empty, 145 rects at default
+  (baseline + 48x3), sustain keeps bouncing, speed 0 static,
+  seed re-lays, mirror/caps off leaves 49, data sets count,
+  fall/bell profiles tower as named, gradient interpolates.
+  Stills: frame 0 title + VOICE only; frame 45 bell spectrum
+  mid-bounce with caps arcing over it; frame 90 hero lower,
+  teal fall-profile sub-analyser running bottom-right; frame
+  149 byte-identical to frame 0. Distinct from `bars` (data
+  columns that land and stay) and `waveLine` (one sine
+  ribbon). Demo card + `waveform` composition (150 f) +
+  Prompt Gallery entry. Remaining backlog: constellation /
+  gauge / topoLines (2026-12-20 sweep: 0 new filed).
+
 ### Chart (v0.107)
 - ~~`donutChart`~~ — shipped in v0.107.0 (see Implemented). Original note: animated donut/pie: segments sweep in on a
   stagger with centre label counting up; the chart gap next to
@@ -3189,7 +3221,7 @@ halftone text is `dotText`. Filed, in order:
 
 - ~~`flowField`~~ — shipped in v0.106.0 (see Implemented).
 - ~~`donutChart`~~ — shipped in v0.107.0 (see Implemented).
-- `waveform` — audio-style bar visualizer: seeded spectrum bars
+- ~~`waveform`~~ — shipped in v0.108.0 (see Implemented). Original note: audio-style bar visualizer: seeded spectrum bars
   bouncing on hash phases, optional mirrored reflection; pairs
   with the sfx score for podcast/voice pieces.
 - `constellation` — network nodes drifting on hash orbits with
@@ -3210,3 +3242,16 @@ from the top, one per round. No new buildable primitive filed
 tonight: isometric posts were illustration/Figma tutorials
 against the shipped iso kit, easing/spring explainers against
 `Easing`/`spring`, the rest was tooling/guidance.
+
+## Backlog — 2026-12-20 sweep (motion graphics / GSAP / Remotion / text animation)
+
+Filed from tonight's rotated social.search (1 call, 4 queries,
+60 results read); sources and dedup notes in
+research/x-motion-sweep-log.md. Backlog was `waveform` /
+`constellation` / `gauge` / `topoLines` after `donutChart`
+(v0.107.0); `waveform` shipped this round, take from the top,
+one per round. No new buildable primitive filed tonight:
+text-animation tutorials (CapCut/AE/Alight Motion) dedupe
+against splitText/waveText/letterTrack, liquid-text against
+gooey/morphShape, pop-up text against pop/splitText, the rest
+was tooling/guidance.

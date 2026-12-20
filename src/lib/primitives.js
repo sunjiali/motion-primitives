@@ -5837,6 +5837,123 @@ __root.Motion = (function () {
         return '<svg style="position:absolute;left:0;top:0;" width="' + w +
             '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
     }
+    // waveform — an audio-style spectrum visualizer: `n` (default
+    // 48) rounded bars bounce on seeded hash phases (two sines per
+    // bar at hash-drawn frequencies, so neighbours never move in
+    // lockstep), the podcast / voice-note read that pairs with the
+    // sfx score. `profile` shapes the resting spectrum: 'bell'
+    // (default, centre tall — a voice), 'fall' (low end tall, the
+    // classic analyser slope) or 'flat'. Pass `data` (levels 0..1)
+    // to drive the bars from real levels instead — n follows the
+    // data and the bounce shrinks to a breathing modulation.
+    // `speed` (default 0.16) is the bounce rate in rad/frame
+    // (0 freezes the spectrum exactly), `mirror` (default 0.35)
+    // reflects each bar under the baseline at that height fraction
+    // and fading opacity (0 disables), `caps` (default true) floats
+    // a peak cap over each bar at its trailing-24-frame maximum,
+    // so caps hang and fall like a real analyser's peak hold.
+    // `colors` with 2+ stops is a level gradient (quiet bars take
+    // the first stop, loud bars the last); `color` is single ink.
+    // `x`/`y`/`w`/`h` is the region (default centred 1000x300 on
+    // the 1280x720 stage; the baseline sits at y + h*(1-mirror)
+    // scaled so bar + reflection fit), `gap` (default 0.38) the
+    // gutter fraction of each slot, `radius` the corner radius
+    // (default half the bar width — pills), `baseline` (default
+    // true) the hairline the bars stand on. `mode:'in'` (default)
+    // ramps the whole spectrum up over [at, at + dur] (default dur
+    // 30, cubicOut default), 'out' ramps it back down, 'sustain'
+    // bounces at full level (`at`/`dur` ignored). Distinct from
+    // `bars` (data columns that land and stay) and `waveLine` (one
+    // sine ribbon, no spectrum). Returns '' before an 'in' window,
+    // after an 'out' one, and for n 0 / empty data.
+    function waveform(frame, o) {
+        o = o || {};
+        const data = o.data && o.data.length ? o.data : null;
+        const n = data ? data.length : Math.max(0, Math.round(o.n == null ? 48 : o.n));
+        if (!n)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 30);
+        const mode = o.mode || 'in';
+        const fnE = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        const env = mode === 'sustain' ? 1 :
+            mode === 'out' ? 1 - fnE(clamp01((frame - at) / dur)) :
+                fnE(clamp01((frame - at) / dur));
+        if (env <= 0)
+            return '';
+        const x = o.x == null ? 140 : o.x, y = o.y == null ? 210 : o.y;
+        const w = o.w || 1000, h = o.h || 300;
+        const mirror = Math.max(0, Math.min(1, o.mirror == null ? 0.35 : o.mirror));
+        const speed = o.speed == null ? 0.16 : o.speed;
+        const seed = o.seed || 0;
+        const profile = o.profile || 'bell';
+        const slot = w / n;
+        const gapF = Math.max(0, Math.min(0.9, o.gap == null ? 0.38 : o.gap));
+        const bw = Math.max(1, slot * (1 - gapF));
+        const rx = o.radius == null ? bw / 2 : Math.max(0, o.radius);
+        const barH = h / (1 + mirror);
+        const baseY = y + barH;
+        const stops = o.colors && o.colors.length ? o.colors : null;
+        const lerpCol = (t) => {
+            if (!stops)
+                return o.color || '#4EA8FF';
+            if (stops.length === 1)
+                return stops[0];
+            const pos = clamp01(t) * (stops.length - 1);
+            const i = Math.min(stops.length - 2, Math.floor(pos));
+            const f = pos - i;
+            const ch = (c, k) => parseInt(c.slice(1 + k * 2, 3 + k * 2), 16);
+            const mix = [0, 1, 2].map((k) => Math.round(ch(stops[i], k) + (ch(stops[i + 1], k) - ch(stops[i], k)) * f));
+            return 'rgb(' + mix.join(',') + ')';
+        };
+        const level = (i, f) => {
+            const ph1 = hash(seed * 131 + i * 17 + 3) * Math.PI * 2;
+            const ph2 = hash(seed * 197 + i * 29 + 11) * Math.PI * 2;
+            const fr1 = 0.7 + hash(seed * 71 + i * 7 + 5) * 0.9;
+            const bounce = 0.55 + 0.45 * Math.sin(f * speed * fr1 + ph1) *
+                (0.6 + 0.4 * Math.sin(f * speed * 2.7 + ph2));
+            if (data)
+                return clamp01(data[i]) * (0.85 + 0.15 * bounce);
+            const u = (i + 0.5) / n;
+            const shape = profile === 'flat' ? 1 :
+                profile === 'fall' ? 1 - u * 0.62 :
+                    0.3 + 0.7 * Math.pow(Math.sin(Math.PI * u), 0.8);
+            return clamp01(shape * (0.18 + 0.82 * bounce));
+        };
+        let body = '';
+        if (o.baseline !== false) {
+            body += '<rect x="' + x.toFixed(1) + '" y="' + baseY.toFixed(1) +
+                '" width="' + w.toFixed(1) + '" height="2" fill="' +
+                (o.color || (stops ? stops[0] : '#4EA8FF')) + '" opacity="0.25"/>';
+        }
+        for (let i = 0; i < n; i++) {
+            const lv = level(i, frame) * env;
+            const bh = Math.max(2, lv * barH);
+            const bx = x + i * slot + (slot - bw) / 2;
+            const col = lerpCol(lv);
+            body += '<rect x="' + bx.toFixed(1) + '" y="' + (baseY - bh).toFixed(1) +
+                '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) +
+                '" rx="' + rx.toFixed(1) + '" fill="' + col + '"/>';
+            if (mirror > 0) {
+                const mh = Math.max(1, bh * mirror);
+                body += '<rect x="' + bx.toFixed(1) + '" y="' + (baseY + 4).toFixed(1) +
+                    '" width="' + bw.toFixed(1) + '" height="' + mh.toFixed(1) +
+                    '" rx="' + rx.toFixed(1) + '" fill="' + col + '" opacity="0.28"/>';
+            }
+            if (o.caps !== false) {
+                let peak = lv;
+                for (let k = 1; k <= 24; k++) {
+                    peak = Math.max(peak, level(i, frame - k) * env);
+                }
+                const capY = baseY - Math.max(2, peak * barH) - 7;
+                body += '<rect x="' + bx.toFixed(1) + '" y="' + capY.toFixed(1) +
+                    '" width="' + bw.toFixed(1) + '" height="4" rx="2" fill="' +
+                    col + '" opacity="0.9"/>';
+            }
+        }
+        return '<svg style="position:absolute;left:0;top:0;" width="' + (x + w) +
+            '" height="' + (y + h) + '" viewBox="0 0 ' + (x + w) + ' ' + (y + h) +
+            '">' + body + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6243,7 +6360,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

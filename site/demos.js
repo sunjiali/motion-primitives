@@ -1348,6 +1348,19 @@
           '<div style="position:absolute;left:360px;top:104px;width:190px;text-align:center;font:800 40px system-ui;letter-spacing:6px;color:#FBF6EC;">SHARE</div>';
       },
     },
+    {
+      name: 'waveform', desc: 'An audio spectrum visualizer — seeded bars bounce on hash phases with peak caps hanging over them and a mirrored reflection under the baseline.',
+      code: 'M.waveform(frame, { n: 36 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { n: 36, x: 28, y: 66, w: 344, h: 142, colors: ['#4EA8FF', '#FF6B81'] };
+        const hero = lf < 118
+          ? M.waveform(lf, { ...opts, mode: 'in', at: 10, dur: 30 })
+          : M.waveform(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:392px;top:104px;width:160px;text-align:center;font:800 38px system-ui;letter-spacing:5px;color:#FBF6EC;">VOICE</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

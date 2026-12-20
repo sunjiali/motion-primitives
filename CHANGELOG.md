@@ -2,6 +2,40 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.108.0] — 2026-12-20
+
+### Added — `waveform` primitive + `waveform` composition
+
+- **`waveform(frame, { n?, data?, speed?, seed?, profile?, mirror?, caps?, gap?, radius?, baseline?, mode?, at?, dur?, fn?, color?, colors?, x?, y?, w?, h? })`** —
+  audio-style spectrum visualizer: `n` (default 48) rounded
+  bars bounce on seeded hash phases (two sines per bar at
+  hash-drawn frequencies, so neighbours never move in
+  lockstep) — the podcast / voice-note read that pairs with
+  the sfx score. `profile` shapes the resting spectrum:
+  'bell' (default, centre tall), 'fall' (low end tall) or
+  'flat'; pass `data` (levels 0..1) to drive the bars from
+  real levels instead. `speed` (default 0.16 rad/frame, 0
+  freezes the spectrum exactly), `mirror` (default 0.35)
+  reflects each bar under the baseline, `caps` (default
+  true) floats a peak cap at each bar's trailing-24-frame
+  maximum so caps hang and fall like a real analyser's peak
+  hold. `colors` with 2+ stops is a level gradient, `color`
+  single ink. `mode:'in'` ramps the spectrum up over
+  [at, at + dur] (default dur 30), 'out' ramps it down,
+  'sustain' bounces at full level. Filed by the 2026-12-18
+  research supplement. Distinct from `bars` (data columns
+  that land and stay) and `waveLine` (one sine ribbon).
+- **`waveform` composition** (150 f) — a 44-bar bell spectrum
+  grades blue to pink with level under hanging peak caps,
+  mirrored under the baseline; a smaller teal fall-profile
+  analyser runs bottom-right, both ramp down. Demo card +
+  Prompt Gallery entry.
+- X/social sweep (motion graphics techniques / GSAP tips /
+  Remotion / text animation, 60 results): 0 new buildable
+  primitives filed — text-animation tutorials dedupe against
+  splitText/waveText/letterTrack, liquid-text against
+  gooey/morphShape, pop-up text against pop/splitText.
+
 ## [0.107.0] — 2026-12-19
 
 ### Added — `donutChart` primitive + `donut-chart` composition

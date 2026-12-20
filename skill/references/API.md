@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (137 functions)
+# motion-primitives API — the full catalog (138 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -511,6 +511,14 @@ M.donutChart(frame: number, o: { data: { v: number; k?: string; c?: string }[]; 
 ```
 
 Animated donut/pie chart: each datum in `data` ([{ v, k?, c? }], like `bars`) owns its share of the ring (v / total) and sweeps in clockwise from its slot start on a stagger, while the centre number counts up by exactly the share that has landed — it reads the total the moment the last slice settles. `x`/`y` is the centre (default the stage centre), `r` (default 180) the outer radius, `thick` (default r*0.42) the ring thickness (`thick` = `r` is a pie), `gap` (default 2) degrees between slices, `start` (default -90, the top) where the first slice begins, `reverse` sweeps counter-clockwise. Each slice sweeps over `dur` (default 36) starting `stagger` (default 6) frames after the previous, eased on `fn` (cubicOut default); `mode:'out'` drains in reverse stagger (centre counts back down), 'sustain' holds the finished chart (`at`/`dur` ignored). Outside labels (`labels`, default true, `labelSize` default 24) name each slice with its percent and slide out as it lands; `centerLabel` sits under the counted total (`suffix`/`decimals` format it, `centerSize` default r*0.4); `highlight` pulls one slice radially out by `pull` (default 14) px; a faint `track` ring (default true) stands behind the slices. `colors` is the slice palette (`color` single-ink override, datum `c` wins); label ink defaults cream for dark stages — pass `labelColor` on light grounds. `w`/`h` is the stage (default 1280x720). Distinct from `bars` (columns, no shares) and `rings` (ambient pulses, no data). Returns '' before an 'in' window, after an 'out' one, and for empty/non-positive data.
+
+### `waveform`
+
+```ts
+M.waveform(frame: number, o: { n?: number; data?: number[]; speed?: number; seed?: number; profile?: 'bell' | 'fall' | 'flat'; mirror?: number; caps?: boolean; gap?: number; radius?: number; baseline?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+Audio-style spectrum visualizer: `n` (default 48) rounded bars bounce on seeded hash phases (two sines per bar at hash-drawn frequencies, so neighbours never move in lockstep) — the podcast / voice-note read that pairs with the sfx score. `profile` shapes the resting spectrum: 'bell' (default, centre tall — a voice), 'fall' (low end tall, the classic analyser slope) or 'flat'. Pass `data` (levels 0..1) to drive the bars from real levels instead — n follows the data and the bounce shrinks to a breathing modulation. `speed` (default 0.16) is the bounce rate in rad/frame (0 freezes the spectrum exactly), `mirror` (default 0.35) reflects each bar under the baseline at that height fraction and fading opacity (0 disables), `caps` (default true) floats a peak cap over each bar at its trailing-24-frame maximum, so caps hang and fall like a real analyser's peak hold. `colors` with 2+ stops is a level gradient (quiet bars take the first stop, loud bars the last); `color` is single ink (default #4EA8FF). `x`/`y`/`w`/`h` is the region (default centred 1000x300 on the 1280x720 stage), `gap` (default 0.38) the gutter fraction of each slot, `radius` the corner radius (default half the bar width — pills), `baseline` (default true) the hairline the bars stand on, `seed` the phase layout. `mode:'in'` (default) ramps the spectrum up over [at, at + dur] (default dur 30, cubicOut default), 'out' ramps it back down, 'sustain' bounces at full level (`at`/`dur` ignored). Distinct from `bars` (data columns that land and stay) and `waveLine` (one sine ribbon, no spectrum). Returns '' before an 'in' window, after an 'out' one, and for n 0 / empty data.
 
 ### `morphShape`
 
