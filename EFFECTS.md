@@ -6,6 +6,36 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.109)
+- ~~`constellation`~~ — shipped in v0.109.0 (see Implemented). Original note: network nodes drifting on hash orbits with
+  proximity links fading by distance; the plexus background.
+  As shipped: `n` (default 64) nodes ride hash-drawn
+  elliptical orbits (radius scale `drift` default 30, rate
+  `speed` default 0.016 rad/frame, per-node rate/direction,
+  0 freezes exactly — packets included) around anchors inset
+  4% from the region edges (first stills clipped a hub at the
+  left edge); every pair under `linkDist` (default 170) gets
+  a hairline at opacity (1-d/linkDist)^1.5 x `linkOpacity`
+  (default 0.55), `linkWidth` default 1.2. `r` (default 3)
+  base radius, ~1 in 7 nodes a hub at 1.9x with a 3.1x halo;
+  `pulse` (default true) runs a bright packet along the
+  ~16% of links the hash picks, fading in/out over the trip.
+  `colors` hash-picked per node, `color` single ink.
+  `mode:'in'` fades in over [at, at + dur] (default dur 36),
+  'out' away, 'sustain' holds. Node-asserted: nothing before
+  `at`, drained after `out`, n 0 empty, default frame 60 has
+  305 lines / 111 circles, sustain drifts, speed 0 static,
+  seed re-lays, linkDist 1 links nothing, huge linkDist links
+  all 45 pairs at n 10, pulse adds packets, drift 0 pins,
+  palette reaches nodes. Stills: frame 0 title + PLEXUS only;
+  frame 45 three-colour web mid-drift, hubs haloed; frame 90
+  hero settled, amber sub-web running bottom-right; frame
+  149 byte-identical to frame 0. Distinct from
+  `particleField` (dots, no links) and `flowField`
+  (streamlines, no nodes). Demo card + `constellation`
+  composition (150 f) + Prompt Gallery entry. Remaining
+  backlog: gauge / topoLines (2026-12-21 sweep: 0 new filed).
+
 ### FX (v0.108)
 - ~~`waveform`~~ — shipped in v0.108.0 (see Implemented). Original note: audio-style bar visualizer: seeded spectrum bars
   bouncing on hash phases, optional mirrored reflection; pairs
@@ -3224,7 +3254,7 @@ halftone text is `dotText`. Filed, in order:
 - ~~`waveform`~~ — shipped in v0.108.0 (see Implemented). Original note: audio-style bar visualizer: seeded spectrum bars
   bouncing on hash phases, optional mirrored reflection; pairs
   with the sfx score for podcast/voice pieces.
-- `constellation` — network nodes drifting on hash orbits with
+- ~~`constellation`~~ — shipped in v0.109.0 (see Implemented). Original note: network nodes drifting on hash orbits with
   proximity links fading by distance; the plexus background.
 - `gauge` — dial with tick ring and a needle sweeping to a
   value on an overshoot ease, arc fill riding the needle.

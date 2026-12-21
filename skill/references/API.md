@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (138 functions)
+# motion-primitives API — the full catalog (139 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -517,8 +517,6 @@ Animated donut/pie chart: each datum in `data` ([{ v, k?, c? }], like `bars`) ow
 ```ts
 M.waveform(frame: number, o: { n?: number; data?: number[]; speed?: number; seed?: number; profile?: 'bell' | 'fall' | 'flat'; mirror?: number; caps?: boolean; gap?: number; radius?: number; baseline?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; x?: number; y?: number; w?: number; h?: number }): string
 ```
-
-Audio-style spectrum visualizer: `n` (default 48) rounded bars bounce on seeded hash phases (two sines per bar at hash-drawn frequencies, so neighbours never move in lockstep) — the podcast / voice-note read that pairs with the sfx score. `profile` shapes the resting spectrum: 'bell' (default, centre tall — a voice), 'fall' (low end tall, the classic analyser slope) or 'flat'. Pass `data` (levels 0..1) to drive the bars from real levels instead — n follows the data and the bounce shrinks to a breathing modulation. `speed` (default 0.16) is the bounce rate in rad/frame (0 freezes the spectrum exactly), `mirror` (default 0.35) reflects each bar under the baseline at that height fraction and fading opacity (0 disables), `caps` (default true) floats a peak cap over each bar at its trailing-24-frame maximum, so caps hang and fall like a real analyser's peak hold. `colors` with 2+ stops is a level gradient (quiet bars take the first stop, loud bars the last); `color` is single ink (default #4EA8FF). `x`/`y`/`w`/`h` is the region (default centred 1000x300 on the 1280x720 stage), `gap` (default 0.38) the gutter fraction of each slot, `radius` the corner radius (default half the bar width — pills), `baseline` (default true) the hairline the bars stand on, `seed` the phase layout. `mode:'in'` (default) ramps the spectrum up over [at, at + dur] (default dur 30, cubicOut default), 'out' ramps it back down, 'sustain' bounces at full level (`at`/`dur` ignored). Distinct from `bars` (data columns that land and stay) and `waveLine` (one sine ribbon, no spectrum). Returns '' before an 'in' window, after an 'out' one, and for n 0 / empty data.
 
 ### `morphShape`
 
@@ -1041,6 +1039,14 @@ M.flowField(frame: number, o: { n?: number; steps?: number; step?: number; scale
 ```
 
 Streamlines through a seeded noise angle field: every point holds a direction (value noise over hash knots, smoothstep-interpolated, mapped to `curl` full turns, default 2), and `n` (default 90) streamlines integrate through it `steps` (default 42) x `step` px (default 9) from hash-scattered starts — the generative flow-field silk-current read. The field drifts `speed` noise-units/frame (default 0.0035; 0 freezes it exactly), so sustained currents slowly re-route. `scale` (default 0.0016) is the noise frequency per px — smaller, broader currents; `angle` (default 0) rotates the whole field, and curl 0 makes every line straight along it. `mode:'in'` (default) grows each line along its own length on a hash stagger over [at, at + dur] (default dur 45, cubicOut default), 'out' retracts them, 'sustain' holds them full (`at`/`dur` ignored). `colors` the palette (`color` single-ink default #4EA8FF), `width` (default 2) the stroke, `seed` the layout, `x`/`y`/`w`/`h` the region (default the whole 1280x720 stage). Distinct from `particleField` (drifting dots, no field), `waveLine` (one sine ribbon) and `meshWarp` (warps html, draws nothing). Returns '' before an 'in' window, after an 'out' one, and for n 0.
+
+### `constellation`
+
+```ts
+M.constellation(frame: number, o: { n?: number; linkDist?: number; drift?: number; speed?: number; r?: number; linkWidth?: number; linkOpacity?: number; pulse?: boolean; seed?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+The plexus network background: `n` (default 64) nodes drift on small hash-drawn elliptical orbits around seeded anchors, and every pair closer than `linkDist` (default 170) is joined by a hairline whose opacity fades with distance, so links kindle and die as nodes wander — the network / AI / data backdrop. `drift` (default 30) is the orbit radius scale in px (0 pins nodes to their anchors), `speed` (default 0.016) the orbit rate in rad/frame (0 freezes the whole web exactly; each node draws its own rate and direction from the hash). `r` (default 3) is the base node radius; roughly one node in seven is a hub — bigger, with a soft halo. `linkWidth` (default 1.2) and `linkOpacity` (default 0.55) style the hairlines; `pulse` (default true) sends a bright packet travelling along a hash-chosen subset of links. `colors` is the node palette (hash-picked per node), `color` single ink (default #7FD4FF). `x`/`y`/`w`/`h` is the region (default 80/110/1120x500 on the 1280x720 stage), `seed` the layout. `mode:'in'` (default) fades the web in over [at, at + dur] (default dur 36, cubicOut default), 'out' fades it away, 'sustain' holds it at full strength (`at`/`dur` ignored). Distinct from `particleField` (drifting dots, no links) and `flowField` (streamlines, no nodes). Returns '' before an 'in' window, after an 'out' one, and for n 0.
 
 ## Isometric kit
 

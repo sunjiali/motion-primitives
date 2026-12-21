@@ -1361,6 +1361,19 @@
           '<div style="position:absolute;left:392px;top:104px;width:160px;text-align:center;font:800 38px system-ui;letter-spacing:5px;color:#FBF6EC;">VOICE</div>';
       },
     },
+    {
+      name: 'constellation', desc: 'A plexus network — nodes drift on hash orbits while proximity links kindle and fade by distance, packets travelling a subset of the hairlines.',
+      code: 'M.constellation(frame, { n: 30 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { n: 30, x: 24, y: 36, w: 344, h: 168, linkDist: 82, colors: ['#7FD4FF', '#3FB6A8', '#FF6B81'] };
+        const hero = lf < 118
+          ? M.constellation(lf, { ...opts, mode: 'in', at: 10, dur: 36 })
+          : M.constellation(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:386px;top:108px;width:180px;text-align:center;font:800 32px system-ui;letter-spacing:4px;color:#FBF6EC;">PLEXUS</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

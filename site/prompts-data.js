@@ -919,4 +919,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.108.0 发布（waveform 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 VOICE / 45 帧 bell 频谱跳动中、峰值帽成弧悬在柱顶上方、倒影在基线下 / 90 帧 hero 电平回落、右下青色 fall 小频谱运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 145 个 rect（基线+48×3）、sustain 持续跳、speed 0 静止、seed 重排、mirror/caps 关剩 49、data 定柱数、fall/bell 轮廓如名、两站 colors 渐变插值。成片 mp4 抽帧（90 帧）与静帧像素比对均值通道差 1.322（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 17.5 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'constellation',
+    title: 'Constellation — Plexus Web',
+    blurb: 'A 54-node three-colour plexus web drifts on hash orbits, proximity links kindling and fading by distance with packets travelling a subset; a smaller amber web runs bottom-right, then both fade away.',
+    video: 'videos/constellation.mp4',
+    tags: ['plexus', 'network', 'background', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.109',
+    prompt:
+`用 motion-primitives 做一条 5 秒的 plexus 网络展示片，composition 名 constellation，核心只用一个新原语 M.constellation。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「constellation」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「PLEXUS」（84px，800 字重，字距 12px，left 880、top 190、宽 340 居中）全程静止；hero 网络区 x 60、y 170、宽 760、高 430，n 54 个节点，linkDist 150，colors 三色 #7FD4FF/#3FB6A8/#FF6B81 按 hash 分给节点，节点绕种子锚点做小椭圆轨道漂移，近距节点间连 hairline、透明度随距离衰减，约七分之一节点是带光晕的 hub，部分连线上有亮色 packet 沿线跑，10–46 帧 'in'（dur 36）整体淡入、118–138 帧 'out'（dur 20）淡出；右下小网络 x 880、y 470、宽 340、高 130，n 22，linkDist 95，琥珀 #FFC53D 单色，seed 5，55–79 帧淡入、122–138 帧淡出；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.constellation(frame, { n: 54 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：连线只连 linkDist 内的节点对、透明度必须随距离衰减（远的先灭、近的亮），不是全连接也不是固定拓扑；节点漂移是各自 hash 轨道（速率/方向各异），不许整网同相位脉动；packet 只跑 hash 选中的一小部分连线并在两端淡入淡出；hub 必须明显大于普通节点并带光晕；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.109.0 发布（constellation 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 PLEXUS / 45 帧三色网络漂移中、hub 光晕可见 / 90 帧 hero 落定、右下琥珀小网络运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 60 帧 305 条连线/111 个圆、sustain 持续漂移、speed 0 精确冻结（含 packet）、seed 重排、linkDist 1 无连线、linkDist 极大时 n 10 全 45 对相连、pulse 增加 packet、drift 0 钉住锚点。成片 mp4 抽帧（90 帧）与静帧像素比对均值通道差 1.241（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染约 20 秒。站点演示卡验证见当轮报告。',
+  },
 ];

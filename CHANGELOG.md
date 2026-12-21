@@ -2,6 +2,38 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.109.0] — 2026-12-21
+
+### Added — `constellation` primitive + `constellation` composition
+
+- **`constellation(frame, { n?, linkDist?, drift?, speed?, r?, linkWidth?, linkOpacity?, pulse?, seed?, mode?, at?, dur?, fn?, color?, colors?, x?, y?, w?, h? })`** —
+  the plexus network background: `n` (default 64) nodes drift
+  on small hash-drawn elliptical orbits around seeded anchors,
+  and every pair closer than `linkDist` (default 170) is
+  joined by a hairline whose opacity fades with distance, so
+  links kindle and die as nodes wander. `drift` (default 30)
+  is the orbit radius scale (0 pins nodes to anchors),
+  `speed` (default 0.016 rad/frame, 0 freezes the web
+  exactly) the orbit rate; `r` (default 3) the base node
+  radius, roughly one node in seven a bigger haloed hub;
+  `pulse` (default true) sends bright packets travelling
+  along a hash-chosen subset of links. `colors` is the node
+  palette, `color` single ink. `mode:'in'` fades the web in
+  over [at, at + dur] (default dur 36), 'out' fades it away,
+  'sustain' holds it. Filed by the 2026-12-18 research
+  supplement. Distinct from `particleField` (dots, no links)
+  and `flowField` (streamlines, no nodes).
+- **`constellation` composition** (150 f) — a 54-node
+  three-colour plexus web drifts left of PLEXUS, packets
+  riding its hairlines; a smaller amber web runs
+  bottom-right, both fade away. Demo card + Prompt Gallery
+  entry.
+- X/social sweep (animation breakdown / particle network /
+  data visualization / kinetic typography, 50 results): 0 new
+  buildable primitives filed — breakdown/smear tutorials
+  dedupe against smear/squash/anticipate, the rest was
+  traditional-animation craft and tooling.
+
 ## [0.108.0] — 2026-12-20
 
 ### Added — `waveform` primitive + `waveform` composition

@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1756,6 +1756,32 @@ test('waveform: seeded spectrum bars bounce on hash phases, mirror + peak caps, 
   assert.ok(M.waveform(40, { mode: 'sustain', colors: ['#4EA8FF', '#FF6B81'] }).includes('rgb('),
     'two-stop colors interpolate as a level gradient');
   assert.equal(M.waveform(40, { mode: 'sustain' }), full, 'frame-pure');
+});
+
+test('constellation: plexus nodes drift on hash orbits, proximity links fade by distance, packets ride a subset', () => {
+  const lines = (h) => (h.match(/<line/g) || []).length;
+  const circles = (h) => (h.match(/<circle/g) || []).length;
+  assert.equal(M.constellation(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.constellation(200, { mode: 'out', at: 115, dur: 18 }), '', 'drained after an out window');
+  assert.equal(M.constellation(0, { n: 0 }), '', 'n 0 draws nothing');
+  const full = M.constellation(60, { mode: 'sustain' });
+  assert.ok(lines(full) > 100, 'default web is densely linked');
+  assert.ok(circles(full) > 64, 'nodes plus hub halos and packets');
+  assert.notEqual(M.constellation(61, { mode: 'sustain' }), full, 'sustain keeps drifting');
+  assert.equal(M.constellation(40, { mode: 'sustain', speed: 0 }),
+    M.constellation(90, { mode: 'sustain', speed: 0 }), 'speed 0 freezes the web');
+  assert.notEqual(M.constellation(60, { mode: 'sustain', seed: 7 }), full, 'seed re-lays the web');
+  assert.equal(lines(M.constellation(60, { mode: 'sustain', linkDist: 1 })), 0,
+    'linkDist 1 links nothing');
+  assert.equal(lines(M.constellation(60, { mode: 'sustain', n: 10, linkDist: 10000 })), 45,
+    'huge linkDist links every pair');
+  assert.ok(circles(full) > circles(M.constellation(60, { mode: 'sustain', pulse: false })),
+    'pulse adds travelling packets');
+  assert.notEqual(M.constellation(60, { mode: 'sustain', drift: 0 }), full,
+    'drift 0 pins nodes to anchors');
+  assert.ok(M.constellation(60, { mode: 'sustain', colors: ['#FF0000', '#00FF00'] }).includes('#FF0000'),
+    'colors palette reaches the nodes');
+  assert.equal(M.constellation(60, { mode: 'sustain' }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

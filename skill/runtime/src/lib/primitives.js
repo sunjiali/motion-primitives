@@ -5954,6 +5954,113 @@ __root.Motion = (function () {
             '" height="' + (y + h) + '" viewBox="0 0 ' + (x + w) + ' ' + (y + h) +
             '">' + body + '</svg>';
     }
+    // constellation — the plexus network background: `n` (default
+    // 64) nodes drift on small hash-drawn elliptical orbits around
+    // seeded anchors, and every pair closer than `linkDist`
+    // (default 170) is joined by a hairline whose opacity fades
+    // with distance, so links kindle and die as nodes wander —
+    // the network / AI / data backdrop. `drift` (default 30) is
+    // the orbit radius scale in px (0 pins nodes to their
+    // anchors), `speed` (default 0.016) the orbit rate in
+    // rad/frame (0 freezes the whole web exactly; each node
+    // draws its own rate and direction from the hash, so the
+    // web never pulses in lockstep). `r` (default 3) is the base
+    // node radius; roughly one node in seven is a hub — bigger,
+    // with a soft halo. `linkWidth` (default 1.2) and
+    // `linkOpacity` (default 0.55) style the hairlines; `pulse`
+    // (default true) sends a bright packet travelling along a
+    // hash-chosen subset of links. `colors` is the node palette
+    // (hash-picked per node; links take the nearer node's ink),
+    // `color` single ink (default #7FD4FF). `x`/`y`/`w`/`h` is
+    // the region (default 80/110/1120x500 on the 1280x720
+    // stage), `seed` the layout. `mode:'in'` (default) fades
+    // the web in over [at, at + dur] (default dur 36, cubicOut
+    // default), 'out' fades it away, 'sustain' holds it at full
+    // strength (`at`/`dur` ignored). Distinct from
+    // `particleField` (drifting dots, no links) and `flowField`
+    // (streamlines through a noise field, no nodes). Returns ''
+    // before an 'in' window, after an 'out' one, and for n 0.
+    function constellation(frame, o) {
+        o = o || {};
+        const n = Math.max(0, Math.round(o.n == null ? 64 : o.n));
+        if (!n)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 36);
+        const mode = o.mode || 'in';
+        const fnE = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        const env = mode === 'sustain' ? 1 :
+            mode === 'out' ? 1 - fnE(clamp01((frame - at) / dur)) :
+                fnE(clamp01((frame - at) / dur));
+        if (env <= 0)
+            return '';
+        const x = o.x == null ? 80 : o.x, y = o.y == null ? 110 : o.y;
+        const w = o.w || 1120, h = o.h || 500;
+        const seed = o.seed || 0;
+        const drift = o.drift == null ? 30 : o.drift;
+        const speed = o.speed == null ? 0.016 : o.speed;
+        const linkDist = Math.max(1, o.linkDist == null ? 170 : o.linkDist);
+        const baseR = Math.max(0.5, o.r == null ? 3 : o.r);
+        const linkW = o.linkWidth == null ? 1.2 : o.linkWidth;
+        const linkO = o.linkOpacity == null ? 0.55 : o.linkOpacity;
+        const palette = o.colors && o.colors.length ? o.colors : null;
+        const ink = (i) => palette
+            ? palette[Math.floor(hash(seed * 389 + i * 31 + 7) * palette.length) % palette.length]
+            : (o.color || '#7FD4FF');
+        const nodes = [];
+        for (let i = 0; i < n; i++) {
+            const ax = x + (0.04 + hash(seed * 131 + i * 17 + 3) * 0.92) * w;
+            const ay = y + (0.04 + hash(seed * 197 + i * 29 + 11) * 0.92) * h;
+            const orb = drift * (0.35 + hash(seed * 71 + i * 7 + 5) * 0.85);
+            const dir = hash(seed * 53 + i * 13 + 19) < 0.5 ? -1 : 1;
+            const rate = speed * dir * (0.5 + hash(seed * 97 + i * 23 + 2));
+            const ph = hash(seed * 167 + i * 37 + 23) * Math.PI * 2;
+            const squash = 0.45 + hash(seed * 61 + i * 41 + 13) * 0.55;
+            const hub = hash(seed * 271 + i * 43 + 29) > 0.86;
+            nodes.push({
+                px: ax + Math.cos(ph + frame * rate) * orb,
+                py: ay + Math.sin(ph + frame * rate) * orb * squash,
+                r: baseR * (0.6 + hash(seed * 83 + i * 19 + 31) * 0.8) * (hub ? 1.9 : 1),
+                hub,
+            });
+        }
+        let links = '', packets = '';
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                const dx = nodes[j].px - nodes[i].px;
+                const dy = nodes[j].py - nodes[i].py;
+                const d = Math.sqrt(dx * dx + dy * dy);
+                if (d >= linkDist)
+                    continue;
+                const fade = Math.pow(1 - d / linkDist, 1.5);
+                links += '<line x1="' + nodes[i].px.toFixed(1) + '" y1="' + nodes[i].py.toFixed(1) +
+                    '" x2="' + nodes[j].px.toFixed(1) + '" y2="' + nodes[j].py.toFixed(1) +
+                    '" stroke="' + ink(i) + '" stroke-width="' + linkW.toFixed(2) +
+                    '" opacity="' + (fade * linkO * env).toFixed(3) + '"/>';
+                if (o.pulse !== false && hash(seed * 307 + i * 101 + j * 57 + 41) > 0.84) {
+                    const tRaw = frame * 0.011 * (speed / 0.016) + hash(seed * 337 + i * 67 + j * 89 + 3);
+                    const t = tRaw - Math.floor(tRaw);
+                    packets += '<circle cx="' + (nodes[i].px + dx * t).toFixed(1) +
+                        '" cy="' + (nodes[i].py + dy * t).toFixed(1) + '" r="' +
+                        (baseR * 0.85).toFixed(2) + '" fill="' + ink(j) +
+                        '" opacity="' + (0.9 * env * Math.sin(Math.PI * t)).toFixed(3) + '"/>';
+                }
+            }
+        }
+        let dots = '';
+        for (let i = 0; i < n; i++) {
+            if (nodes[i].hub) {
+                dots += '<circle cx="' + nodes[i].px.toFixed(1) + '" cy="' + nodes[i].py.toFixed(1) +
+                    '" r="' + (nodes[i].r * 3.1).toFixed(2) + '" fill="' + ink(i) +
+                    '" opacity="' + (0.14 * env).toFixed(3) + '"/>';
+            }
+            dots += '<circle cx="' + nodes[i].px.toFixed(1) + '" cy="' + nodes[i].py.toFixed(1) +
+                '" r="' + nodes[i].r.toFixed(2) + '" fill="' + ink(i) +
+                '" opacity="' + (0.92 * env).toFixed(3) + '"/>';
+        }
+        return '<svg style="position:absolute;left:0;top:0;" width="' + (x + w) +
+            '" height="' + (y + h) + '" viewBox="0 0 ' + (x + w) + ' ' + (y + h) +
+            '">' + links + packets + dots + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6360,7 +6467,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,
