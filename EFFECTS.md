@@ -6,6 +6,36 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Chart (v0.110)
+- ~~`gauge`~~ — shipped in v0.110.0 (see Implemented). Original note: dial with tick ring and a needle sweeping to a
+  value on an overshoot ease, arc fill riding the needle.
+  As shipped: needle sweeps `from` (default `min`) to `value`
+  (default 72, scale `min`/`max` default 0/100) on backOut, so
+  it swings past the mark (composition peak readout 95 on a
+  target of 86, into the redline) and settles; arc fill and
+  centre readout ride the needle's actual position. `sweep`
+  (default 240) opens at the bottom, `ticks` (default 50)
+  minor intervals with every `majorEvery`-th (default 10)
+  labelled inside the ring, `zones` paint coloured bands
+  behind the fill, `colors` 2+ stops gradient along the arc
+  (48 segments with a 0.002 overlap — first stills showed
+  seams), `label` under the readout. `mode:'in'` sweeps in
+  over [at, at + dur] (default dur 42), 'out' sweeps back
+  while fading, 'sustain' holds. Node-asserted: nothing
+  before `at`, drained after `out`, empty scale draws
+  nothing, 51 tick lines, settled readout 72, sustain static,
+  in settles byte-identical to sustain, frame-35 readout > 72
+  (overshoot), zone ink reaches the dial, gradient
+  interpolates, needle:false drops the polygon, ticks sets
+  the ring. Stills: frame 0 title + GAUGE only; frame 35
+  needle overshot, readout 95 in the redline; frame 80 hero
+  settled 86, amber FPS sub-dial overshooting at 260; frame
+  149 byte-identical to frame 0. Distinct from `donutChart`
+  (shares, no needle/scale) and `countUp` (bare number).
+  Demo card + `gauge` composition (150 f) + Prompt Gallery
+  entry. Remaining backlog: topoLines (2026-12-22 sweep: 0
+  new filed).
+
 ### FX (v0.109)
 - ~~`constellation`~~ — shipped in v0.109.0 (see Implemented). Original note: network nodes drifting on hash orbits with
   proximity links fading by distance; the plexus background.
@@ -3256,7 +3286,7 @@ halftone text is `dotText`. Filed, in order:
   with the sfx score for podcast/voice pieces.
 - ~~`constellation`~~ — shipped in v0.109.0 (see Implemented). Original note: network nodes drifting on hash orbits with
   proximity links fading by distance; the plexus background.
-- `gauge` — dial with tick ring and a needle sweeping to a
+- ~~`gauge`~~ — shipped in v0.110.0 (see Implemented). Original note: dial with tick ring and a needle sweeping to a
   value on an overshoot ease, arc fill riding the needle.
 - `topoLines` — concentric contour rings noise-displaced and
   slowly breathing, the topographic-map read.
@@ -3285,3 +3315,16 @@ text-animation tutorials (CapCut/AE/Alight Motion) dedupe
 against splitText/waveText/letterTrack, liquid-text against
 gooey/morphShape, pop-up text against pop/splitText, the rest
 was tooling/guidance.
+
+## Backlog — 2026-12-22 sweep (gauge dial / dashboard chart / SVG stroke / speedometer + isometric / Lottie / easing / spring UI)
+
+Filed from tonight's rotated social.search (2 calls, 50 results
+read); sources and dedup notes in research/x-motion-sweep-log.md.
+Backlog was `gauge` / `topoLines` after `constellation`
+(v0.109.0); `gauge` shipped this round, take from the top, one
+per round. No new buildable primitive filed tonight: gauge /
+speedometer posts corroborate tonight's build
+(@juanpablo.editss 45 -> 240 FPS breakdown), isometric
+tutorials dedupe against the shipped iso kit, easing/spring
+explainers against `Easing`/`spring`, the rest was 3-D gauge
+modelling and tooling.

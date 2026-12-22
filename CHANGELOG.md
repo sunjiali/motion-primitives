@@ -2,6 +2,42 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.110.0] — 2026-12-22
+
+### Added — `gauge` primitive + `gauge` composition
+
+- **`gauge(frame, { value?, min?, max?, from?, sweep?, start?, ticks?, majorEvery?, labels?, label?, suffix?, decimals?, zones?, needle?, arc?, thick?, track?, mode?, at?, dur?, fn?, color?, colors?, ink?, needleColor?, x?, y?, r?, w?, h? })`** —
+  a dial gauge: tick ring, arc fill and a needle that sweeps
+  from `from` (default `min`) to `value` (default 72) on an
+  overshoot ease (backOut default), swinging past the mark and
+  settling like a real instrument — the speedometer /
+  pressure-gauge read. The arc fill rides the needle exactly
+  and the centre readout counts the needle's actual position,
+  overshoot included. `min`/`max` (default 0/100) set the
+  scale, `sweep` (default 240) the dial's angular span opening
+  at the bottom; `ticks` (default 50) minor intervals, every
+  `majorEvery`-th (default 10) longer with a numeric label
+  inside the ring. `zones` ([{ from, to, color }] in scale
+  units) paint coloured bands behind the fill — the redline.
+  `colors` with 2+ stops is a gradient along the arc, `color`
+  single ink; `label` sits under the readout. `mode:'in'`
+  sweeps in over [at, at + dur] (default dur 42), 'out' sweeps
+  the needle back to `from` while fading, 'sustain' holds the
+  settled dial. Filed by the 2026-12-18 research supplement;
+  corroborated by @juanpablo.editss' speedometer breakdown
+  (45 -> 240 FPS, https://www.instagram.com/reel/DeswuFDBRRC/).
+  Distinct from `donutChart` (shares of a ring, no needle or
+  scale) and `countUp` (a bare number, no dial).
+- **`gauge` composition** (150 f) — a gradient dial needle
+  overshoots to 95 against a redline zone and settles at 86;
+  a smaller amber FPS dial runs bottom-right, both sweep back.
+  Demo card + Prompt Gallery entry.
+- X/social sweep (gauge dial / dashboard chart / SVG stroke /
+  speedometer + isometric / Lottie / easing / spring UI, 50
+  results): 0 new buildable primitives filed — gauge posts
+  corroborate tonight's build, isometric dedupes against the
+  iso kit, easing/spring explainers against `Easing`/`spring`.
+
 ## [0.109.0] — 2026-12-21
 
 ### Added — `constellation` primitive + `constellation` composition

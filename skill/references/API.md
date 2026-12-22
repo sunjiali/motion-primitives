@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (139 functions)
+# motion-primitives API — the full catalog (140 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -517,6 +517,14 @@ Animated donut/pie chart: each datum in `data` ([{ v, k?, c? }], like `bars`) ow
 ```ts
 M.waveform(frame: number, o: { n?: number; data?: number[]; speed?: number; seed?: number; profile?: 'bell' | 'fall' | 'flat'; mirror?: number; caps?: boolean; gap?: number; radius?: number; baseline?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; x?: number; y?: number; w?: number; h?: number }): string
 ```
+
+### `gauge`
+
+```ts
+M.gauge(frame: number, o: { value?: number; min?: number; max?: number; from?: number; sweep?: number; start?: number; ticks?: number; majorEvery?: number; labels?: boolean; label?: string; suffix?: string; decimals?: number; zones?: { from: number; to: number; color: string }[]; needle?: boolean; arc?: boolean; thick?: number; track?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; ink?: string; needleColor?: string; x?: number; y?: number; r?: number; w?: number; h?: number }): string
+```
+
+A dial gauge: tick ring, arc fill and a needle that sweeps from `from` (default `min`) to `value` (default 72) on an overshoot ease (backOut default), swinging past the mark and settling like a real instrument — the speedometer / pressure-gauge read. The arc fill rides the needle exactly and the centre readout counts the needle's actual position, overshoot included. `min`/`max` (default 0/100) set the scale; `sweep` (default 240) is the dial's angular span in degrees opening at the bottom (`start` overrides where `min` sits). `ticks` (default 50) minor intervals, every `majorEvery`-th (default 10) longer with a numeric label inside the ring (`labels:false` hides them). `zones` ([{ from, to, color }] in scale units) paint coloured bands behind the fill — the redline. `colors` with 2+ stops is a gradient along the arc, `color` single ink (default #4EA8FF); `ink` (default cream) is ticks/labels/readout, `needleColor` the needle. `thick` (default r*0.14) the arc band, `needle:false`/`arc:false` drop those layers, `track` (default true) the faint full-sweep band. `label` sits under the readout (`suffix`/`decimals` format it). `x`/`y` is the centre (default stage centre, y 340), `r` (default 210) the outer radius. `mode:'in'` (default) sweeps in over [at, at + dur] (default dur 42), 'out' sweeps the needle back to `from` while fading, 'sustain' holds the settled dial. Distinct from `donutChart` (shares of a ring, no needle or scale) and `countUp` (a bare number, no dial). Returns '' before an 'in' window and after an 'out' one.
 
 ### `morphShape`
 

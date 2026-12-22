@@ -935,4 +935,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.109.0 发布（constellation 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 PLEXUS / 45 帧三色网络漂移中、hub 光晕可见 / 90 帧 hero 落定、右下琥珀小网络运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 60 帧 305 条连线/111 个圆、sustain 持续漂移、speed 0 精确冻结（含 packet）、seed 重排、linkDist 1 无连线、linkDist 极大时 n 10 全 45 对相连、pulse 增加 packet、drift 0 钉住锚点。成片 mp4 抽帧（90 帧）与静帧像素比对均值通道差 1.241（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染约 20 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'gauge',
+    title: 'Gauge — Needle Overshoot',
+    blurb: 'A dial needle sweeps past its mark on an overshoot ease and settles at 86 against a redline zone, arc fill and readout riding the needle; a smaller FPS dial runs bottom-right, then both sweep back.',
+    video: 'videos/gauge.mp4',
+    tags: ['gauge', 'dial', 'dashboard', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.110',
+    prompt:
+`用 motion-primitives 做一条 5 秒的仪表盘展示片，composition 名 gauge，核心只用一个新原语 M.gauge。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「gauge」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「GAUGE」（84px，800 字重，字距 12px，left 880、top 190、宽 340 居中）全程静止；hero 表盘圆心 x 400、y 370、半径 230，value 86（量程 0–100），240° 表盘底部开口，50 个小刻度、每 10 个一个大刻度带数字标签（0/20/40/60/80/100 在刻度环内侧），colors 三站渐变 #4EA8FF→#3FB6A8→#FFC53D 沿弧填充，zones 红线区 90–100 用 #FF6B81 垫在填充弧后，label「LOAD %」在读数下方，10–52 帧 'in'（dur 42）针以 backOut 过冲扫过 86（峰值读数约 95、冲进红线区）再落定，118–138 帧 'out'（dur 20）针扫回 0 并淡出；右下小表圆心 x 1050、y 520、半径 105，value 240、max 300、ticks 30，琥珀 #FFC53D 单色，label「FPS」，55–91 帧扫入（过冲峰值约 260）、122–138 帧扫回淡出；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.gauge(frame, { value: 86 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：针必须过冲——'in' 用 backOut，针和读数都要真实越过目标值再落定，不许单调爬升到点停住；弧填充必须跟针走（针到哪弧到哪，过冲时弧也冲进红线区）；读数是针的实际位置不是目标值的计数动画；红线 zone 垫在填充弧之后、露边可见；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.110.0 发布（gauge 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 GAUGE / 35 帧针过冲读数 95 冲进红线区 / 80 帧 hero 落定 86、右下小表过冲读数 260 / 149 帧与 0 帧字节一致）通过；渐变弧分段细缝在首轮静帧发现、加 0.002 重叠后消除。node 实测：at 前为空、out 后排空、空量程不画、默认 51 条刻度线、落定读数 72、sustain 静止、in 落定与 sustain 字节一致、35 帧读数 >72 过冲、zone 色到达表盘、两站 colors 弧上插值、needle:false 无针、ticks 定刻度数。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.191（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 16.4 秒。站点演示卡验证见当轮报告。',
+  },
 ];

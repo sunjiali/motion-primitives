@@ -1111,6 +1111,16 @@ interface ConstellationOpts extends EaseOpts {
   color?: string; colors?: string[];
   x?: number; y?: number; w?: number; h?: number;
 }
+interface GaugeOpts extends EaseOpts {
+  value?: number; min?: number; max?: number; from?: number;
+  sweep?: number; start?: number; ticks?: number; majorEvery?: number;
+  labels?: boolean; label?: string; suffix?: string; decimals?: number;
+  zones?: { from: number; to: number; color: string }[];
+  needle?: boolean; arc?: boolean; thick?: number; track?: boolean;
+  mode?: 'in' | 'out' | 'sustain';
+  color?: string; colors?: string[]; ink?: string; needleColor?: string;
+  x?: number; y?: number; r?: number; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -6886,6 +6896,182 @@ __root.Motion = (function () {
       '">' + links + packets + dots + '</svg>';
   }
 
+
+  // gauge — a dial gauge: tick ring, arc fill and a needle that
+  // sweeps from `from` (default `min`) to `value` on an overshoot
+  // ease (backOut default), so the needle swings past the mark
+  // and settles back like a real instrument — the speedometer /
+  // pressure-gauge read. The arc fill rides the needle exactly
+  // and the centre readout counts the needle's actual position,
+  // overshoot included. `min`/`max` (default 0/100) set the
+  // scale, `value` (default 72) the target; `sweep` (default
+  // 240) is the dial's angular span in degrees, opening at the
+  // bottom (`start` overrides where `min` sits, degrees, 0 =
+  // east, clockwise). `ticks` (default 50) minor intervals,
+  // every `majorEvery`-th (default 10) longer with a numeric
+  // label inside the ring (`labels:false` hides them). `zones`
+  // ([{ from, to, color }] in scale units) paint coloured bands
+  // behind the fill — the redline. `colors` with 2+ stops is a
+  // gradient along the arc (drawn as segments), `color` single
+  // ink (default #4EA8FF); `ink` (default cream) is ticks /
+  // labels / readout, `needleColor` the needle (default ink).
+  // `thick` (default r*0.14) the arc band, `needle:false` /
+  // `arc:false` drop those layers, `track` (default true) the
+  // faint full-sweep band behind. `label` sits under the
+  // readout (`suffix`/`decimals` format it). `x`/`y` is the
+  // centre (default stage centre, y 340), `r` (default 210)
+  // the outer radius. `mode:'in'` (default) sweeps in over
+  // [at, at + dur] (default dur 42), 'out' sweeps the needle
+  // back to `from` while fading, 'sustain' holds the settled
+  // dial (`at`/`dur` ignored). Distinct from `donutChart`
+  // (shares of a ring, no needle or scale) and `countUp` (a
+  // bare number, no dial). Returns '' before an 'in' window
+  // and after an 'out' one.
+  function gauge(frame: number, o: GaugeOpts): string {
+    o = o || ({} as GaugeOpts);
+    const min = o.min == null ? 0 : o.min;
+    const max = o.max == null ? 100 : o.max;
+    if (!(max > min)) return '';
+    const value = Math.max(min, Math.min(max, o.value == null ? 72 : o.value));
+    const from = Math.max(min, Math.min(max, o.from == null ? min : o.from));
+    const at = o.at || 0, dur = Math.max(1, o.dur || 42);
+    const mode = o.mode || 'in';
+    const raw = clamp01((frame - at) / dur);
+    let cur: number, opacity: number;
+    if (mode === 'sustain') { cur = value; opacity = 1; }
+    else if (mode === 'out') {
+      if (raw >= 1) return '';
+      const fnE = Easing[o.fn || 'cubicInOut'] || Easing.cubicInOut;
+      cur = value + (from - value) * fnE(raw);
+      opacity = 1 - raw;
+    } else {
+      if (raw <= 0) return '';
+      const fnE = Easing[o.fn || 'backOut'] || Easing.backOut;
+      cur = from + (value - from) * fnE(raw);
+      opacity = Math.min(1, raw * 3);
+    }
+    const w = o.w || 1280, h = o.h || 720;
+    const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 340 : o.y;
+    const r = Math.max(20, o.r == null ? 210 : o.r);
+    const thick = Math.max(2, Math.min(r * 0.5, o.thick == null ? r * 0.14 : o.thick));
+    const rm = r - thick / 2;
+    const sweep = Math.max(30, Math.min(360, o.sweep == null ? 240 : o.sweep));
+    const start = o.start == null ? 90 + (360 - sweep) / 2 : o.start;
+    const ink = o.ink || '#FBF6EC';
+    const esc = (t: string): string =>
+      t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const pt = (deg: number, rad: number): [number, number] => {
+      const a = deg * Math.PI / 180;
+      return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad];
+    };
+    const arcPath = (f0: number, f1: number, rad: number): string => {
+      const a0 = start + sweep * f0, a1 = start + sweep * f1;
+      const [sx, sy] = pt(a0, rad), [ex, ey] = pt(a1, rad);
+      return 'M ' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ' A ' +
+        rad.toFixed(1) + ' ' + rad.toFixed(1) + ' 0 ' +
+        (Math.abs(a1 - a0) > 180 ? 1 : 0) + ' ' + (a1 >= a0 ? 1 : 0) +
+        ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
+    };
+    const stops = o.colors && o.colors.length ? o.colors : null;
+    const lerpCol = (t: number): string => {
+      if (!stops) return o.color || '#4EA8FF';
+      if (stops.length === 1) return stops[0];
+      const pos = clamp01(t) * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(pos));
+      const f = pos - i;
+      const ch = (c: string, k: number): number =>
+        parseInt(c.slice(1 + k * 2, 3 + k * 2), 16);
+      const mix = [0, 1, 2].map((k) =>
+        Math.round(ch(stops[i], k) + (ch(stops[i + 1], k) - ch(stops[i], k)) * f));
+      return 'rgb(' + mix.join(',') + ')';
+    };
+    let body = '';
+    if (o.track !== false) {
+      body += '<path d="' + arcPath(0, 1, rm) + '" fill="none" stroke="' + ink +
+        '" stroke-width="' + thick.toFixed(1) + '" opacity="0.14"/>';
+    }
+    (o.zones || []).forEach((z) => {
+      const f0 = clamp01((z.from - min) / (max - min));
+      const f1 = clamp01((z.to - min) / (max - min));
+      if (f1 <= f0) return;
+      body += '<path d="' + arcPath(f0, f1, rm) + '" fill="none" stroke="' +
+        z.color + '" stroke-width="' + thick.toFixed(1) + '" opacity="0.85"/>';
+    });
+    const frac = (cur - min) / (max - min);
+    const fracFrom = (from - min) / (max - min);
+    if (o.arc !== false) {
+      const lo = Math.min(fracFrom, frac), hi = Math.max(fracFrom, frac);
+      const cLo = clamp01(lo), cHi = clamp01(hi);
+      if (cHi > cLo + 0.0005) {
+        if (stops && stops.length > 1) {
+          const segs = 48;
+          for (let i = 0; i < segs; i++) {
+            const s0 = cLo + (cHi - cLo) * i / segs;
+            const s1 = Math.min(cHi, cLo + (cHi - cLo) * (i + 1) / segs + 0.002);
+            body += '<path d="' + arcPath(s0, s1, rm) + '" fill="none" stroke="' +
+              lerpCol((s0 + s1) / 2) + '" stroke-width="' +
+              (thick * 0.62).toFixed(1) + '"/>';
+          }
+        } else {
+          body += '<path d="' + arcPath(cLo, cHi, rm) + '" fill="none" stroke="' +
+            lerpCol(0) + '" stroke-width="' + (thick * 0.62).toFixed(1) + '"/>';
+        }
+      }
+    }
+    const ticks = Math.max(1, Math.round(o.ticks == null ? 50 : o.ticks));
+    const majorEvery = Math.max(1, Math.round(o.majorEvery == null ? 10 : o.majorEvery));
+    const tickR = r - thick - Math.max(4, r * 0.03);
+    for (let i = 0; i <= ticks; i++) {
+      const major = i % majorEvery === 0;
+      const deg = start + sweep * i / ticks;
+      const len = r * (major ? 0.085 : 0.045);
+      const [x1, y1] = pt(deg, tickR), [x2, y2] = pt(deg, tickR - len);
+      body += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) +
+        '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' +
+        ink + '" stroke-width="' + (major ? 3 : 1.6) + '" opacity="' +
+        (major ? 0.9 : 0.45) + '"/>';
+      if (major && o.labels !== false) {
+        const [lx, ly] = pt(deg, tickR - len - r * 0.085);
+        const v = min + (max - min) * i / ticks;
+        body += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) +
+          '" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="' +
+          Math.max(10, Math.round(r * 0.105)) + '" font-weight="700" fill="' +
+          ink + '" opacity="0.75">' +
+          (Math.round(v * 10) / 10) + '</text>';
+      }
+    }
+    if (o.needle !== false) {
+      const deg = start + sweep * frac;
+      const tip = pt(deg, r - thick - r * 0.06);
+      const tail = pt(deg, -r * 0.2);
+      const bw = Math.max(2, r * 0.032);
+      const b1 = pt(deg + 90, bw), b2 = pt(deg - 90, bw);
+      body += '<polygon points="' + tip[0].toFixed(1) + ',' + tip[1].toFixed(1) +
+        ' ' + b1[0].toFixed(1) + ',' + b1[1].toFixed(1) +
+        ' ' + tail[0].toFixed(1) + ',' + tail[1].toFixed(1) +
+        ' ' + b2[0].toFixed(1) + ',' + b2[1].toFixed(1) + '" fill="' +
+        (o.needleColor || ink) + '"/>';
+    }
+    body += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+      '" r="' + Math.max(4, r * 0.055).toFixed(1) + '" fill="' +
+      (o.needleColor || ink) + '"/>';
+    const dec = Math.max(0, Math.min(3, Math.round(o.decimals || 0)));
+    body += '<text x="' + cx.toFixed(1) + '" y="' + (cy + r * 0.44).toFixed(1) +
+      '" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="' +
+      Math.round(r * 0.32) + '" font-weight="800" fill="' + ink + '">' +
+      cur.toFixed(dec) + esc(o.suffix || '') + '</text>';
+    if (o.label) {
+      body += '<text x="' + cx.toFixed(1) + '" y="' + (cy + r * 0.66).toFixed(1) +
+        '" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="' +
+        Math.max(10, Math.round(r * 0.1)) +
+        '" font-weight="600" letter-spacing="3" fill="' + ink +
+        '" opacity="0.65">' + esc(o.label) + '</text>';
+    }
+    return '<svg style="position:absolute;left:0;top:0;opacity:' +
+      opacity.toFixed(3) + ';" width="' + w + '" height="' + h +
+      '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -7301,7 +7487,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

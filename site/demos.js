@@ -1374,6 +1374,19 @@
           '<div style="position:absolute;left:386px;top:108px;width:180px;text-align:center;font:800 32px system-ui;letter-spacing:4px;color:#FBF6EC;">PLEXUS</div>';
       },
     },
+    {
+      name: 'gauge', desc: 'A dial gauge — the needle sweeps past its mark on an overshoot ease and settles, arc fill and readout riding it against a redline zone.',
+      code: 'M.gauge(frame, { value: 86 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { value: 86, x: 170, y: 128, r: 92, label: 'LOAD %', colors: ['#4EA8FF', '#3FB6A8', '#FFC53D'], zones: [{ from: 90, to: 100, color: '#FF6B81' }] };
+        const hero = lf < 118
+          ? M.gauge(lf, { ...opts, mode: 'in', at: 10, dur: 42 })
+          : M.gauge(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:386px;top:108px;width:180px;text-align:center;font:800 32px system-ui;letter-spacing:4px;color:#FBF6EC;">GAUGE</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

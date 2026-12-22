@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1782,6 +1782,30 @@ test('constellation: plexus nodes drift on hash orbits, proximity links fade by 
   assert.ok(M.constellation(60, { mode: 'sustain', colors: ['#FF0000', '#00FF00'] }).includes('#FF0000'),
     'colors palette reaches the nodes');
   assert.equal(M.constellation(60, { mode: 'sustain' }), full, 'frame-pure');
+});
+
+
+test('gauge: needle sweeps past the mark on an overshoot ease, arc and readout ride it', () => {
+  const lines = (h) => (h.match(/<line/g) || []).length;
+  const readout = (h) => Number(h.match(/font-weight="800"[^>]*>([\d.]+)/)[1]);
+  assert.equal(M.gauge(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.gauge(200, { mode: 'out', at: 115, dur: 18 }), '', 'drained after an out window');
+  assert.equal(M.gauge(60, { min: 100, max: 100 }), '', 'empty scale draws nothing');
+  const full = M.gauge(60, { mode: 'sustain' });
+  assert.equal(lines(full), 51, 'default 50 tick intervals');
+  assert.equal(readout(full), 72, 'settled readout is the value');
+  assert.equal(M.gauge(90, { mode: 'sustain' }), full, 'sustain holds the settled dial');
+  assert.equal(M.gauge(60, { at: 10, dur: 42 }), full, 'in settles exactly on sustain');
+  assert.ok(readout(M.gauge(35, { at: 10, dur: 42 })) > 72,
+    'needle overshoots past the mark mid-sweep');
+  assert.ok(M.gauge(60, { mode: 'sustain', zones: [{ from: 90, to: 100, color: '#FF0000' }] })
+    .includes('#FF0000'), 'zone band reaches the dial');
+  assert.ok(M.gauge(60, { mode: 'sustain', colors: ['#0000FF', '#FF0000'] }).includes('rgb('),
+    'two-stop colors interpolate along the arc');
+  assert.equal((M.gauge(60, { mode: 'sustain', needle: false }).match(/<polygon/g) || []).length,
+    0, 'needle:false drops the needle');
+  assert.equal(lines(M.gauge(60, { mode: 'sustain', ticks: 10 })), 11, 'ticks sets the ring');
+  assert.equal(M.gauge(60, { mode: 'sustain' }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {
