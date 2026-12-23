@@ -6243,6 +6243,143 @@ __root.Motion = (function () {
             opacity.toFixed(3) + ';" width="' + w + '" height="' + h +
             '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
     }
+    // topoLines — a topographic map: concentric contour rings whose
+    // radius is displaced by a seeded harmonic field (sum of sines
+    // over the angle, hash phases), so the rings wobble like real
+    // elevation lines instead of perfect circles. The field twists
+    // a little per ring (`twist`) and breathes over time (`speed`
+    // rad/frame, 0 freezes exactly), so the terrain slowly morphs
+    // while staying frame-pure. `n` (default 14) rings out to `r`
+    // (default 250) around (`x`,`y`); `amp` (default 0.16) is the
+    // displacement as a fraction of each ring's radius, `detail`
+    // (default 4) how many harmonics stack. Every `indexEvery`-th
+    // ring (default 5, counting out from the peak) is an index
+    // contour — thicker, full opacity — and carries an elevation
+    // label (`labels:false` hides; value = `base` + ring*`step`,
+    // defaults 0/20) sitting on the ring at a hash angle. `fill`
+    // (default true) washes each ring's disc at low opacity so the
+    // bands stack into terrain shading; `peak` (default true) marks
+    // the summit with a dot. `colors` with 2+ stops grades the
+    // rings peak-to-plain, `color` single ink (default #3FB6A8),
+    // `ink` the labels/peak (default cream). `mode:'in'` (default)
+    // grows the rings peak-outward on a stagger over
+    // [at, at + dur] (default dur 42), 'out' drains plain-inward,
+    // 'sustain' holds the breathing terrain. Distinct from `rings`
+    // (expanding pulse circles, no terrain) and `flowField`
+    // (streamlines through a direction field, no contours).
+    // Returns '' before an 'in' window and after an 'out' one.
+    function topoLines(frame, o) {
+        o = o || {};
+        const n = Math.max(0, Math.round(o.n == null ? 14 : o.n));
+        if (n === 0)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 42);
+        const mode = o.mode || 'in';
+        const raw = clamp01((frame - at) / dur);
+        if (mode === 'in' && raw <= 0)
+            return '';
+        if (mode === 'out' && raw >= 1)
+            return '';
+        const w = o.w || 1280, h = o.h || 720;
+        const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 350 : o.y;
+        const rMax = Math.max(30, o.r == null ? 250 : o.r);
+        const amp = Math.max(0, Math.min(0.45, o.amp == null ? 0.16 : o.amp));
+        const detail = Math.max(1, Math.min(8, Math.round(o.detail == null ? 4 : o.detail)));
+        const twist = o.twist == null ? 0.35 : o.twist;
+        const speed = o.speed == null ? 0.008 : o.speed;
+        const seed = o.seed || 0;
+        const indexEvery = Math.max(1, Math.round(o.indexEvery == null ? 5 : o.indexEvery));
+        const width = Math.max(0.5, o.width == null ? 1.6 : o.width);
+        const ink = o.ink || '#FBF6EC';
+        const stops = o.colors && o.colors.length ? o.colors : null;
+        const lerpCol = (t) => {
+            if (!stops)
+                return o.color || '#3FB6A8';
+            if (stops.length === 1)
+                return stops[0];
+            const pos = clamp01(t) * (stops.length - 1);
+            const i = Math.min(stops.length - 2, Math.floor(pos));
+            const f = pos - i;
+            const ch = (c, k) => parseInt(c.slice(1 + k * 2, 3 + k * 2), 16);
+            const mix = [0, 1, 2].map((k) => Math.round(ch(stops[i], k) + (ch(stops[i + 1], k) - ch(stops[i], k)) * f));
+            return 'rgb(' + mix.join(',') + ')';
+        };
+        // Harmonic field: fixed hash phases per harmonic; the time
+        // term advances each harmonic at its own rate so the terrain
+        // morphs without rotating as a rigid body.
+        const harm = [];
+        let aSum = 0;
+        for (let j = 0; j < detail; j++) {
+            const a = 1 / (j + 1);
+            aSum += a;
+            harm.push({
+                k: j + 2, a,
+                ph: hash(seed * 17.3 + j * 3.7 + 1.1) * Math.PI * 2,
+                rate: (0.6 + hash(seed * 9.1 + j * 5.3 + 2.9)) * (j % 2 ? -1 : 1),
+            });
+        }
+        const field = (theta, ring) => {
+            let v = 0;
+            for (const hm of harm) {
+                v += hm.a * Math.sin(hm.k * theta + hm.ph +
+                    ring * twist + frame * speed * hm.rate);
+            }
+            return v / aSum;
+        };
+        const SEG = 72;
+        let body = '';
+        // Paint plain-first so inner bands stack over outer ones.
+        for (let i = n - 1; i >= 0; i--) {
+            const frac = (i + 1) / n;
+            // Stagger: 'in' grows peak-outward, 'out' drains plain-inward.
+            let p;
+            if (mode === 'sustain')
+                p = 1;
+            else if (mode === 'out')
+                p = clamp01(1 - raw * 1.35 + (1 - frac) * 0.35);
+            else
+                p = clamp01(raw * 1.35 - frac * 0.35);
+            if (p <= 0)
+                continue;
+            const grow = 0.72 + 0.28 * p;
+            const baseR = rMax * frac * grow;
+            let d = '';
+            for (let sIdx = 0; sIdx <= SEG; sIdx++) {
+                const theta = sIdx / SEG * Math.PI * 2;
+                const rr = baseR * (1 + amp * field(theta, i));
+                d += (sIdx === 0 ? 'M ' : 'L ') +
+                    (cx + Math.cos(theta) * rr).toFixed(1) + ' ' +
+                    (cy + Math.sin(theta) * rr).toFixed(1) + ' ';
+            }
+            d += 'Z';
+            const col = lerpCol(frac);
+            const isIndex = (i + 1) % indexEvery === 0;
+            if (o.fill !== false) {
+                body += '<path d="' + d + '" fill="' + col +
+                    '" fill-opacity="' + (0.055 * p).toFixed(3) + '" stroke="none"/>';
+            }
+            body += '<path d="' + d + '" fill="none" stroke="' + col +
+                '" stroke-width="' + (isIndex ? width * 2.1 : width).toFixed(2) +
+                '" opacity="' + ((isIndex ? 0.95 : 0.62) * p).toFixed(3) + '"/>';
+            if (isIndex && o.labels !== false && p >= 1) {
+                const theta = hash(seed * 4.7 + i * 1.31 + 0.7) * Math.PI * 2;
+                const rr = baseR * (1 + amp * field(theta, i));
+                const val = (o.base || 0) + (i + 1) * (o.step == null ? 20 : o.step);
+                body += '<text x="' + (cx + Math.cos(theta) * rr).toFixed(1) +
+                    '" y="' + (cy + Math.sin(theta) * rr).toFixed(1) +
+                    '" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="15" font-weight="700" fill="' +
+                    ink + '" opacity="0.85">' + val + '</text>';
+            }
+        }
+        if (o.peak !== false && mode !== 'out') {
+            const pp = mode === 'sustain' ? 1 : clamp01(raw * 3);
+            body += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+                '" r="5" fill="' + ink + '" opacity="' + pp.toFixed(3) + '"/>';
+        }
+        return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+            '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+            body + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6649,7 +6786,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

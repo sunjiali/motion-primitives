@@ -2,6 +2,43 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.111.0] — 2026-12-23
+
+### Added — `topoLines` primitive + `topo-lines` composition
+
+- **`topoLines(frame, { n?, amp?, detail?, twist?, speed?, seed?, indexEvery?, labels?, step?, base?, peak?, fill?, width?, mode?, at?, dur?, fn?, color?, colors?, ink?, x?, y?, r?, w?, h? })`** —
+  a topographic map: concentric contour rings whose radius is
+  displaced by a seeded harmonic field (sum of sines over the
+  angle, hash phases), wobbling like real elevation lines. The
+  field twists per ring (`twist` default 0.35) and breathes
+  over time (`speed` default 0.008 rad/frame, 0 freezes
+  exactly). `n` (default 14) rings out to `r` (default 250);
+  `amp` (default 0.16) displacement fraction, `detail`
+  (default 4) harmonics. Every `indexEvery`-th ring (default
+  5) is a thicker index contour carrying an elevation label
+  (`base` + ring*`step`, defaults 0/20). `fill` (default true)
+  washes each disc so the bands stack into terrain shading;
+  `peak` marks the summit. `colors` with 2+ stops grades
+  peak-to-plain, `color` single ink. `mode:'in'` grows the
+  rings peak-outward on a stagger over [at, at + dur]
+  (default dur 42), 'out' drains plain-inward, 'sustain'
+  holds the breathing terrain. Filed by the 2026-12-18
+  research supplement; corroborated by animated topographic
+  contour tutorials (Cybliz Dcode's coded contour effect,
+  https://www.instagram.com/reel/DTs7a8wjvSp/). Distinct from
+  `rings` (pulse circles, no terrain) and `flowField`
+  (streamlines, no contours).
+- **`topo-lines` composition** (150 f) — a gradient terrain
+  grows peak-outward and breathes under elevation labels; a
+  smaller amber hill runs bottom-right, both drain away.
+  Demo card + Prompt Gallery entry.
+- X/social sweep (topographic contour / generative art / SVG
+  path / audio-reactive, 50 results): 0 new buildable
+  primitives filed — contour posts corroborate tonight's
+  build, the rest was cartography explainers and 3-D terrain.
+  Backlog now empty; next round opens with a research
+  supplement.
+
 ## [0.110.0] — 2026-12-22
 
 ### Added — `gauge` primitive + `gauge` composition

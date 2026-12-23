@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1806,6 +1806,33 @@ test('gauge: needle sweeps past the mark on an overshoot ease, arc and readout r
     0, 'needle:false drops the needle');
   assert.equal(lines(M.gauge(60, { mode: 'sustain', ticks: 10 })), 11, 'ticks sets the ring');
   assert.equal(M.gauge(60, { mode: 'sustain' }), full, 'frame-pure');
+});
+
+
+test('topoLines: contour rings displaced by a seeded harmonic field, breathing terrain', () => {
+  const paths = (h) => (h.match(/<path/g) || []).length;
+  assert.equal(M.topoLines(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.topoLines(200, { mode: 'out', at: 115, dur: 18 }), '', 'drained after an out window');
+  assert.equal(M.topoLines(60, { n: 0 }), '', 'n 0 draws nothing');
+  const full = M.topoLines(60, { mode: 'sustain' });
+  assert.equal(paths(full), 28, 'default 14 rings, fill + stroke each');
+  assert.equal(paths(M.topoLines(60, { mode: 'sustain', fill: false })), 14, 'fill:false strokes only');
+  assert.deepEqual([...full.matchAll(/>(\d+)<\/text>/g)].map((m) => m[1]), ['200', '100'],
+    'index contours every 5 carry elevation labels');
+  assert.equal((M.topoLines(60, { mode: 'sustain', labels: false }).match(/<text/g) || []).length, 0,
+    'labels:false hides elevations');
+  assert.notEqual(M.topoLines(90, { mode: 'sustain' }), full, 'terrain breathes');
+  assert.equal(M.topoLines(90, { mode: 'sustain', speed: 0 }),
+    M.topoLines(60, { mode: 'sustain', speed: 0 }), 'speed 0 freezes exactly');
+  assert.notEqual(M.topoLines(60, { mode: 'sustain', seed: 3 }), full, 'seed re-lays the terrain');
+  const circ = M.topoLines(60, { mode: 'sustain', amp: 0, n: 1, fill: false, labels: false, peak: false });
+  const radii = [...circ.matchAll(/[ML] ([\d.]+) ([\d.]+)/g)]
+    .map((m) => Math.hypot(m[1] - 640, m[2] - 350));
+  assert.ok(Math.max(...radii) - Math.min(...radii) < 0.2, 'amp 0 is a true circle');
+  assert.ok(paths(M.topoLines(18, { at: 10, dur: 42 })) < 28, 'in grows peak-outward on a stagger');
+  assert.ok(M.topoLines(60, { mode: 'sustain', colors: ['#0000FF', '#FF0000'] }).includes('rgb('),
+    'two-stop colors grade peak to plain');
+  assert.equal(M.topoLines(60, { mode: 'sustain' }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

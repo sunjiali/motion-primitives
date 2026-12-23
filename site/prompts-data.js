@@ -951,4 +951,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.110.0 发布（gauge 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 GAUGE / 35 帧针过冲读数 95 冲进红线区 / 80 帧 hero 落定 86、右下小表过冲读数 260 / 149 帧与 0 帧字节一致）通过；渐变弧分段细缝在首轮静帧发现、加 0.002 重叠后消除。node 实测：at 前为空、out 后排空、空量程不画、默认 51 条刻度线、落定读数 72、sustain 静止、in 落定与 sustain 字节一致、35 帧读数 >72 过冲、zone 色到达表盘、两站 colors 弧上插值、needle:false 无针、ticks 定刻度数。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.191（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 16.4 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'topo-lines',
+    title: 'Topo Lines — Breathing Terrain',
+    blurb: 'A topographic map grows peak-outward and breathes — contour rings displaced by a seeded harmonic field, index contours carrying elevation labels; a smaller amber hill runs bottom-right, then both drain away.',
+    video: 'videos/topo-lines.mp4',
+    tags: ['topographic', 'contour', 'terrain', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.111',
+    prompt:
+`用 motion-primitives 做一条 5 秒的地形等高线展示片，composition 名 topo-lines，核心只用一个新原语 M.topoLines。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「topoLines」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「TOPO」（84px，800 字重，字距 12px，left 880、top 190、宽 340 居中）全程静止；hero 地形圆心 x 400、y 375、半径 245，n 15 条等高线，colors 三站渐变 #FFC53D→#3FB6A8→#4EA8FF 从峰顶向平原分级，每条环的半径被种子谐波场位移（不是正圆、像真实高程线），每 5 条一条 index contour 加粗并带高程标签（100/200/300 落在环上），环内低透明填充叠出地形明暗，峰顶一个奶油圆点，10–52 帧 'in'（dur 42）从峰顶向外逐环生长、之后地形缓慢呼吸变形，118–138 帧 'out'（dur 20）从平原向内排空；右下小山圆心 x 1050、y 520、半径 105，n 10，琥珀 #FFC53D 单色，seed 5，55–91 帧生长、122–138 帧排空；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.topoLines(frame, { n: 15 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：等高线不许是正圆——半径必须被谐波场位移且逐环扭转，相邻环形状相关但不全等；呼吸是各谐波各自速率的场变形，不许整图刚性旋转或同相位缩放；index contour 必须明显加粗且高程标签落在环线上；填充从外向内叠（内层盖外层）才有地形明暗；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.111.0 发布（topoLines 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 TOPO / 80 帧渐变地形落定、100/200/300 标签在环上、右下琥珀小山运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 28 条 path（14 环填充+描边）、index 标签 200/100、sustain 呼吸、speed 0 精确冻结、seed 重排地形、amp 0 为真圆（半径极差 <0.2px）。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.602（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.9 秒。站点演示卡验证见当轮报告。',
+  },
 ];

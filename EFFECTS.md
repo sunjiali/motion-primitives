@@ -6,6 +6,39 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.111)
+- ~~`topoLines`~~ — shipped in v0.111.0 (see Implemented). Original note: concentric contour rings noise-displaced and
+  slowly breathing, the topographic-map read. As shipped: each
+  ring's radius is displaced by a seeded harmonic field (sum
+  of sines over the angle, hash phases, `detail` default 4
+  harmonics, `amp` default 0.16 of ring radius); the field
+  twists per ring (`twist` default 0.35) and breathes over
+  time (`speed` default 0.008 rad/frame, each harmonic at its
+  own rate/direction, 0 freezes exactly) so the terrain
+  morphs without rigid rotation. `n` (default 14) rings out
+  to `r` (default 250); every `indexEvery`-th (default 5) is
+  a thicker index contour with an elevation label on the ring
+  (`base` + ring*`step`, defaults 0/20, hash angle), `fill`
+  washes each disc at low opacity so bands stack into terrain
+  shading (painted plain-first), `peak` dot at the summit.
+  `colors` 2+ stops grades peak-to-plain, `color` single ink.
+  `mode:'in'` grows peak-outward on a stagger over
+  [at, at + dur] (default dur 42), 'out' drains plain-inward,
+  'sustain' holds. Node-asserted: nothing before `at`,
+  drained after `out`, n 0 empty, 28 paths default (14 rings
+  fill+stroke), fill:false 14, index labels 200/100,
+  labels:false none, sustain breathes, speed 0 byte-static,
+  seed re-lays, amp 0 true circle (radius spread <0.2px),
+  mid-window stagger partial, gradient interpolates. Stills:
+  frame 0 title + TOPO only; frame 80 gradient terrain settled
+  with 100/200/300 labels, amber sub-hill bottom-right;
+  frame 149 byte-identical to frame 0. Distinct from `rings`
+  (pulse circles, no terrain) and `flowField` (streamlines,
+  no contours). Demo card + `topo-lines` composition (150 f)
+  + Prompt Gallery entry. Backlog now empty (2026-12-23
+  sweep: 0 new filed) — next round opens with a research
+  supplement.
+
 ### Chart (v0.110)
 - ~~`gauge`~~ — shipped in v0.110.0 (see Implemented). Original note: dial with tick ring and a needle sweeping to a
   value on an overshoot ease, arc fill riding the needle.
@@ -3288,7 +3321,7 @@ halftone text is `dotText`. Filed, in order:
   proximity links fading by distance; the plexus background.
 - ~~`gauge`~~ — shipped in v0.110.0 (see Implemented). Original note: dial with tick ring and a needle sweeping to a
   value on an overshoot ease, arc fill riding the needle.
-- `topoLines` — concentric contour rings noise-displaced and
+- ~~`topoLines`~~ — shipped in v0.111.0 (see Implemented). Original note: concentric contour rings noise-displaced and
   slowly breathing, the topographic-map read.
 
 ## Backlog — 2026-12-19 sweep (isometric / spring physics / Lottie / easing)
@@ -3328,3 +3361,15 @@ speedometer posts corroborate tonight's build
 tutorials dedupe against the shipped iso kit, easing/spring
 explainers against `Easing`/`spring`, the rest was 3-D gauge
 modelling and tooling.
+
+## Backlog — 2026-12-23 sweep (topographic contour / generative art / SVG path / audio-reactive)
+
+Filed from tonight's rotated social.search (1 call, 4 queries,
+50 results read); sources and dedup notes in
+research/x-motion-sweep-log.md. Backlog was `topoLines` after
+`gauge` (v0.110.0); `topoLines` shipped this round and the
+backlog is now empty — next round opens with a research
+supplement. No new buildable primitive filed tonight: contour
+posts corroborate tonight's build (Cybliz Dcode's coded
+"TOPOGRAPHIC FLOW" contour effect), the rest was cartography
+explainers and 3-D terrain modelling.
