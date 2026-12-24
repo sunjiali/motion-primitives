@@ -9,7 +9,7 @@
   "dependencies": {
     "puppeteer-core": "^25.14.0"
   },
-  "description": "Frame-pure motion primitives for AI-generated videos: tiny building blocks (pop, fly, beat, camera, meshBg…) an AI composes instead of hand-writing animation math. Ships a headless-Chrome + ffmpeg renderer and a code-synthesized SFX engine.",
+  "description": "Frame-pure motion primitives for AI-generated videos: tiny building blocks (pop, fly, beat, camera, meshBg\u2026) an AI composes instead of hand-writing animation math. Ships a headless-Chrome + ffmpeg renderer and a code-synthesized SFX engine.",
   "devDependencies": {
     "@types/node": "^20.19.43",
     "typescript": "^7.0.2"
@@ -83,5 +83,5 @@
   ],
   "type": "commonjs",
   "types": "index.d.ts",
-  "version": "0.111.0"
+  "version": "0.112.0"
 }

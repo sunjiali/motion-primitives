@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (141 functions)
+# motion-primitives API — the full catalog (142 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -531,6 +531,14 @@ M.topoLines(frame: number, o: { n?: number; amp?: number; detail?: number; twist
 ```
 
 A topographic map: concentric contour rings whose radius is displaced by a seeded harmonic field (sum of sines over the angle, hash phases), wobbling like real elevation lines. The field twists per ring (`twist`, default 0.35) and breathes over time (`speed` rad/frame default 0.008, 0 freezes exactly). `n` (default 14) rings out to `r` (default 250); `amp` (default 0.16) displacement fraction, `detail` (default 4) harmonics. Every `indexEvery`-th ring (default 5) is a thicker index contour carrying an elevation label (`base` + ring*`step`, defaults 0/20; `labels:false` hides). `fill` (default true) washes each disc so bands stack into terrain shading; `peak` (default true) marks the summit. `colors` 2+ stops grades peak-to-plain, `color` single ink (default #3FB6A8). `mode:'in'` grows rings peak-outward on a stagger over [at, at + dur] (default dur 42), 'out' drains plain-inward, 'sustain' holds the breathing terrain. Distinct from `rings` (pulse circles) and `flowField` (streamlines). Returns '' before an 'in' window and after an 'out' one.
+
+### `kaleidoscope`
+
+```ts
+M.kaleidoscope(frame: number, o: { segments?: number; n?: number; spin?: number; speed?: number; amp?: number; seed?: number; ring?: boolean; mirror?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; ink?: string; x?: number; y?: number; r?: number; w?: number; h?: number }): string
+```
+
+A mirrored mandala: a seeded motif of petals, dots, diamonds, arcs and rings inside one half-wedge, mirrored across the bisector and rotated into `segments` (default 12) copies around (`x`,`y`) out to `r` (default 250), clipped to the disc. `n` (default 38) motif elements at hash polar coordinates breathe radially on hash phases (`speed` default 0.03 rad/frame, `amp` default 0.045 of r; speed 0 freezes the motif) while the mandala turns at `spin` deg/frame (default 0.2, 0 parks, sign reverses). `mirror:false` is rotational symmetry only. `colors` is the motif palette (hash-picked), `color` single ink; `ring` (default true) strokes the rim, `ink` the centre jewel. `mode:'in'` (default) blooms centre-outward over [at, at + dur] (default dur 42), 'out' folds back in, 'sustain' holds. Distinct from `patternField` (flat tiled motif) and `tileScroll` (tiled html, no mirroring). Returns '' before an 'in' window, after an 'out' one, and for n 0.
 
 ### `morphShape`
 

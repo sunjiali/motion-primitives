@@ -967,4 +967,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.111.0 发布（topoLines 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 TOPO / 80 帧渐变地形落定、100/200/300 标签在环上、右下琥珀小山运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 28 条 path（14 环填充+描边）、index 标签 200/100、sustain 呼吸、speed 0 精确冻结、seed 重排地形、amp 0 为真圆（半径极差 <0.2px）。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.602（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.9 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'kaleidoscope',
+    title: 'Kaleidoscope — Mirrored Mandala',
+    blurb: 'A seeded motif mirrored across each wedge and rotated into twelve copies blooms centre-outward, breathing and slowly turning; a smaller eight-segment mandala counter-rotates bottom-right, then both fold back in.',
+    video: 'videos/kaleidoscope.mp4',
+    tags: ['kaleidoscope', 'mandala', 'symmetry', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.112',
+    prompt:
+`用 motion-primitives 做一条 5 秒的万花筒曼陀罗展示片，composition 名 kaleidoscope，核心只用一个新原语 M.kaleidoscope。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「kaleidoscope」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「MANDALA」（66px，800 字重，字距 8px，left 880、top 190、宽 340 居中）全程静止；hero 曼陀罗圆心 x 400、y 375、半径 245，segments 12，默认五色调色板（#FF6B81/#FFC53D/#3FB6A8/#4EA8FF/#B388FF）按 hash 逐元素取色，种子 motif（花瓣/圆点/菱形/弧/环五种元素）先沿楔形角平分线镜像、再旋转复制 12 份，裁切在圆盘内、奶油细 rim 与中心宝石，10–52 帧 'in'（dur 42）由中心向外绽放（内层先落、圆盘同步放大），之后 motif 各元素按 hash 相位径向呼吸、整盘以 0.2°/帧缓转，118–138 帧 'out'（dur 20）折回消失；右下小曼陀罗圆心 x 1050、y 520、半径 105，segments 8，seed 5，spin -0.35 反向转，colors 琥珀/珊瑚/奶油三色，55–91 帧绽放、122–138 帧折回；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.kaleidoscope(frame, { segments: 12 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：对称必须是真镜像——motif 先镜像再旋转复制，不许只旋转不镜像冒充万花筒；呼吸是各元素 hash 相位的径向位移，不许整盘同相位缩放；旋转与呼吸是两件事，spin 停了呼吸还在；裁切圆盘外不许漏元素；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.112.0 发布（kaleidoscope 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 MANDALA / 80 帧十二重镜像曼陀罗绽放落定、右下八重小曼陀罗反向运行中 / 149 帧与 0 帧字节一致）通过；首轮静帧 motif 过密成团、中心留大洞、MANDALA 大字溢出，n 46→38、元素缩小、强制内圈六元素、大字 84→66px 后消除。node 实测：at 前为空、out 后折回、n 0 不画、默认 12 份 segment 复制、segments 6 为 6 份、镜像 scale(1 -1) 在场、mirror:false 更短、sustain 转动呼吸、spin 0+speed 0 精确冻结、seed 重排 motif、in 中段部分绽放、单色到达 motif。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 2.543（密集细节的 H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 27.2 秒。站点演示卡验证见当轮报告。',
+  },
 ];

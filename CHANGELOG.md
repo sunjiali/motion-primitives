@@ -2,6 +2,41 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.112.0] — 2026-12-24
+
+### Added — `kaleidoscope` primitive + `kaleidoscope` composition
+
+- **`kaleidoscope(frame, { segments?, n?, spin?, speed?, amp?, seed?, ring?, mirror?, mode?, at?, dur?, fn?, color?, colors?, ink?, x?, y?, r?, w?, h? })`** —
+  a mirrored mandala: a seeded motif of petals, dots, diamonds,
+  arcs and rings drawn inside one half-wedge, mirrored across
+  the bisector, then rotated into `segments` (default 12)
+  copies around (`x`,`y`) out to `r` (default 250), clipped to
+  the disc. `n` (default 38) motif elements sit at hash polar
+  coordinates and breathe radially on hash phases (`speed`
+  default 0.03 rad/frame, `amp` default 0.045 of r; speed 0
+  freezes the motif) while the mandala turns at `spin`
+  deg/frame (default 0.2, 0 parks, sign reverses).
+  `mirror:false` is rotational symmetry only. `colors` is the
+  motif palette (hash-picked per element), `color` single ink;
+  `ring` strokes the rim, `ink` colours the centre jewel.
+  `mode:'in'` blooms centre-outward over [at, at + dur]
+  (default dur 42), 'out' folds back in, 'sustain' holds.
+  Filed by the 2026-12-24 research supplement (looping
+  kaleidoscope mandala reels, e.g. @futuremaster7
+  https://www.facebook.com/reel/1343385117707414/). Distinct
+  from `patternField` (flat tiled motif, no wedge symmetry)
+  and `tileScroll` (tiled html, no mirroring).
+- **`kaleidoscope` composition** (150 f) — a twelve-segment
+  mandala blooms, breathes and turns; a smaller
+  eight-segment mandala counter-rotates bottom-right, both
+  fold back in. Demo card + Prompt Gallery entry.
+- Research supplement (backlog was empty): social sweep
+  (kaleidoscope/mandala, radar/sonar, spirograph, voronoi +
+  animated charts, candlestick, heatmap, sankey/funnel; 100
+  results) filed 6 primitives — `kaleidoscope` (shipped this
+  round), `heatmap`, `radarChart`, `candlestick`,
+  `spirograph`, `voronoi` remain in EFFECTS.md.
+
 ## [0.111.0] — 2026-12-23
 
 ### Added — `topoLines` primitive + `topo-lines` composition

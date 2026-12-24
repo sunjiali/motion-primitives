@@ -6,6 +6,42 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.112)
+- ~~`kaleidoscope`~~ — shipped in v0.112.0 (see Implemented). Original note: mirrored mandala — a seeded motif
+  mirrored across each wedge and rotated into segments,
+  breathing and slowly turning; the looping kaleidoscope
+  reels (@futuremaster7
+  https://www.facebook.com/reel/1343385117707414/, corroborated
+  by @burtveracruz https://www.instagram.com/reel/Dchk3Btj32j/).
+  As shipped: `n` (default 38) motif elements (petals, dots,
+  diamonds, arcs, rings by hash) at hash polar coordinates in
+  one half-wedge (first six forced inner so the centre never
+  holes — first stills left a big empty core), mirrored across
+  the bisector (`mirror:false` drops it), rotated into
+  `segments` (default 12) copies, clipped to the disc at `r`
+  (default 250) with a rim stroke and centre jewel. Elements
+  breathe radially on hash phases (`speed` default 0.03
+  rad/frame, `amp` default 0.045 of r, speed 0 freezes) while
+  the mandala turns at `spin` (default 0.2 deg/frame, sign
+  reverses). `colors` hash-picked per element, `color` single
+  ink. `mode:'in'` blooms centre-outward over [at, at + dur]
+  (default dur 42), 'out' folds back in, 'sustain' holds.
+  Node-asserted: nothing before `at`, folded after `out`,
+  n 0 empty, 12 segment copies default / 6 at segments 6,
+  mirror transform present, mirror:false shorter, sustain
+  turns, spin 0 + speed 0 byte-static, seed re-lays, mid-window
+  partial bloom, single color reaches motif. Stills: frame 0
+  title + MANDALA only; frame 80 twelve-fold mandala settled,
+  amber eight-fold counter-rotating bottom-right; frame 149
+  byte-identical to frame 0. First stills read blobby (n 46,
+  oversize elements) and MANDALA overflowed at 84px — n cut
+  to 38, elements shrunk, word set at 66px. Distinct from
+  `patternField` (flat tile, no wedge) and `tileScroll`
+  (tiled html, no mirror). Demo card + `kaleidoscope`
+  composition (150 f) + Prompt Gallery entry. Remaining
+  backlog: heatmap / radarChart / candlestick / spirograph /
+  voronoi (2026-12-24 research supplement).
+
 ### FX (v0.111)
 - ~~`topoLines`~~ — shipped in v0.111.0 (see Implemented). Original note: concentric contour rings noise-displaced and
   slowly breathing, the topographic-map read. As shipped: each
@@ -3373,3 +3409,36 @@ supplement. No new buildable primitive filed tonight: contour
 posts corroborate tonight's build (Cybliz Dcode's coded
 "TOPOGRAPHIC FLOW" contour effect), the rest was cartography
 explainers and 3-D terrain modelling.
+
+## Backlog — 2026-12-24 research supplement (backlog was empty)
+
+Sweep: 2 social.search calls (kaleidoscope/mandala, radar/sonar
+sweep, spirograph/harmonograph, voronoi + animated charts,
+candlestick, heatmap calendar, sankey/funnel; 100 results).
+Kaleidoscope/mandala loops are everywhere (@futuremaster7,
+@burtveracruz) with no wedge-symmetry primitive in the library;
+chart posts show heatmaps (midudev's Mono Charts activity
+heatmaps https://www.threads.com/@midu.dev/post/DcJUeY0CmFr,
+@avi_vashishta29's GitHub contribution graph
+https://www.instagram.com/reel/De9A5RAyQRF/) and a morphing
+radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
+— both gaps next to bars/donutChart/gauge. Filed, in order:
+
+- ~~`kaleidoscope`~~ — shipped in v0.112.0 (see Implemented).
+- `heatmap` — calendar contribution grid: cols x rows cells
+  popping in on a diagonal wave, intensity scale per cell
+  (seeded or caller data), rounded cells with gaps; the
+  GitHub-graph / activity-heatmap read.
+- `radarChart` — spider chart: axes radiating from a centre,
+  polygon(s) growing out along each axis to their values over
+  a web of rings, axis labels; the skills-comparison read.
+- `candlestick` — OHLC candles landing one by one on a price
+  axis, wicks and bodies, up/down colours, optional moving
+  average line drawing over them; the trading-chart read.
+- `spirograph` — hypotrochoid curve drawing itself: a pen
+  riding a rolling circle inside a ring traces the rosette,
+  optionally several pens / colour cycling; the harmonograph
+  read.
+- `voronoi` — seeded sites drifting slowly, cells recomputed
+  per frame (half-plane clipping), fills grading by hash,
+  sites as dots; the stained-glass / cell read.

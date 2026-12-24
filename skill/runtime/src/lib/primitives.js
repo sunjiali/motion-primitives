@@ -6380,6 +6380,144 @@ __root.Motion = (function () {
             '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
             body + '</svg>';
     }
+    // kaleidoscope — a mirrored mandala: a seeded motif of petals,
+    // dots, diamonds, arcs and rings is drawn inside one half-wedge,
+    // mirrored across the wedge bisector, then rotated into
+    // `segments` (default 12) copies around (`x`,`y`) out to `r`
+    // (default 250), clipped to the disc — the classic kaleidoscope
+    // read of the looping mandala reels. `n` (default 38) motif
+    // elements sit at hash polar coordinates; each breathes radially
+    // on its own hash phase (`speed` rad/frame, default 0.03,
+    // `amp` default 0.045 of r; speed 0 freezes the motif) while
+    // the whole mandala turns at `spin` deg/frame (default 0.2,
+    // 0 parks it, sign reverses). `mirror:false` drops the mirrored
+    // half (rotational symmetry only). `colors` is the motif
+    // palette (hash-picked per element), `color` single ink;
+    // `ring` (default true) strokes the rim and `ink` colours the
+    // centre jewel. `mode:'in'` (default) blooms centre-outward
+    // over [at, at + dur] (default dur 42) — inner elements land
+    // first while the disc scales up — 'out' folds back in,
+    // 'sustain' holds the turning mandala. Distinct from
+    // `patternField` (a flat tiled motif, no wedge symmetry) and
+    // `tileScroll` (arbitrary html tiled, no mirroring).
+    // Returns '' before an 'in' window and after an 'out' one.
+    function kaleidoscope(frame, o) {
+        o = o || {};
+        const n = Math.max(0, Math.round(o.n == null ? 38 : o.n));
+        if (n === 0)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 42);
+        const mode = o.mode || 'in';
+        const raw = clamp01((frame - at) / dur);
+        if (mode === 'in' && raw <= 0)
+            return '';
+        if (mode === 'out' && raw >= 1)
+            return '';
+        const fn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        const env = mode === 'sustain' ? 1 : mode === 'out' ? 1 - fn(raw) : fn(raw);
+        const w = o.w || 1280, h = o.h || 720;
+        const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 350 : o.y;
+        const rMax = Math.max(30, o.r == null ? 250 : o.r);
+        const segments = Math.max(2, Math.min(36, Math.round(o.segments == null ? 12 : o.segments)));
+        const spin = o.spin == null ? 0.2 : o.spin;
+        const speed = o.speed == null ? 0.03 : o.speed;
+        const amp = Math.max(0, Math.min(0.15, o.amp == null ? 0.045 : o.amp));
+        const seed = o.seed || 0;
+        const ink = o.ink || '#FBF6EC';
+        const palette = o.colors && o.colors.length ? o.colors
+            : o.color ? [o.color]
+                : ['#FF6B81', '#FFC53D', '#3FB6A8', '#4EA8FF', '#B388FF'];
+        const half = Math.PI / segments;
+        let motif = '';
+        for (let i = 0; i < n; i++) {
+            const h1 = hash(seed * 13.7 + i * 1.618 + 0.3);
+            const h2 = hash(seed * 7.9 + i * 2.39 + 1.7);
+            const h3 = hash(seed * 3.1 + i * 4.17 + 2.9);
+            const h4 = hash(seed * 5.3 + i * 6.71 + 4.1);
+            const rhoF = i < 6 ? 0.07 + i * 0.045 : 0.16 + 0.82 * Math.sqrt(h1);
+            // Centre-outward bloom: inner elements land first.
+            const lp = clamp01(env * 1.45 - rhoF * 0.45);
+            if (lp <= 0)
+                continue;
+            const breathe = 1 + amp * Math.sin(frame * speed + h4 * Math.PI * 2);
+            const rho = rhoF * rMax * breathe;
+            const theta = (h2 * 2 - 1) * half * 0.92;
+            const px = cx + Math.cos(theta) * rho;
+            const py = cy + Math.sin(theta) * rho;
+            const col = palette[Math.floor(h3 * palette.length) % palette.length];
+            const size = (0.02 + h4 * 0.038) * rMax * (0.4 + 0.6 * lp);
+            const op = (0.55 + h3 * 0.45) * lp;
+            const kind = Math.floor(h2 * 5) % 5;
+            if (kind === 0) {
+                // Petal: ellipse pointing outward along its radius.
+                motif += '<ellipse cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) +
+                    '" rx="' + (size * 1.7).toFixed(1) + '" ry="' + (size * 0.62).toFixed(1) +
+                    '" fill="' + col + '" opacity="' + op.toFixed(3) +
+                    '" transform="rotate(' + (theta * 180 / Math.PI).toFixed(1) + ' ' +
+                    px.toFixed(1) + ' ' + py.toFixed(1) + ')"/>';
+            }
+            else if (kind === 1) {
+                motif += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) +
+                    '" r="' + size.toFixed(1) + '" fill="' + col +
+                    '" opacity="' + op.toFixed(3) + '"/>';
+            }
+            else if (kind === 2) {
+                const dx = Math.cos(theta), dy = Math.sin(theta);
+                const qx = -dy, qy = dx;
+                const pt = (a, b) => (px + dx * a + qx * b).toFixed(1) + ',' + (py + dy * a + qy * b).toFixed(1);
+                motif += '<polygon points="' + pt(size * 1.6, 0) + ' ' + pt(0, size * 0.8) +
+                    ' ' + pt(-size * 1.6, 0) + ' ' + pt(0, -size * 0.8) +
+                    '" fill="' + col + '" opacity="' + op.toFixed(3) + '"/>';
+            }
+            else if (kind === 3) {
+                // Arc hugging its own radius, spanning most of the wedge.
+                const a0 = theta - half * 0.8, a1 = theta + half * 0.8;
+                motif += '<path d="M ' + (cx + Math.cos(a0) * rho).toFixed(1) + ' ' +
+                    (cy + Math.sin(a0) * rho).toFixed(1) + ' A ' + rho.toFixed(1) + ' ' +
+                    rho.toFixed(1) + ' 0 0 1 ' + (cx + Math.cos(a1) * rho).toFixed(1) + ' ' +
+                    (cy + Math.sin(a1) * rho).toFixed(1) + '" fill="none" stroke="' + col +
+                    '" stroke-width="' + Math.max(1.2, size * 0.42).toFixed(1) +
+                    '" stroke-linecap="round" opacity="' + op.toFixed(3) + '"/>';
+            }
+            else {
+                motif += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) +
+                    '" r="' + (size * 1.25).toFixed(1) + '" fill="none" stroke="' + col +
+                    '" stroke-width="' + Math.max(1.2, size * 0.34).toFixed(1) +
+                    '" opacity="' + op.toFixed(3) + '"/>';
+            }
+        }
+        if (!motif)
+            return '';
+        const wedge = o.mirror === false ? motif
+            : motif + '<g transform="translate(' + cx.toFixed(1) + ' ' + cy.toFixed(1) +
+                ') scale(1 -1) translate(' + (-cx).toFixed(1) + ' ' + (-cy).toFixed(1) +
+                ')">' + motif + '</g>';
+        const base = frame * spin;
+        let copies = '';
+        for (let k = 0; k < segments; k++) {
+            copies += '<g transform="rotate(' + (base + k * 360 / segments).toFixed(2) +
+                ' ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')">' + wedge + '</g>';
+        }
+        const clipId = 'kal-' + Math.round(cx) + '-' + Math.round(cy) + '-' +
+            Math.round(rMax) + '-' + segments + '-' + seed;
+        const scale = 0.62 + 0.38 * env;
+        let body = '<defs><clipPath id="' + clipId + '"><circle cx="' + cx.toFixed(1) +
+            '" cy="' + cy.toFixed(1) + '" r="' + rMax.toFixed(1) + '"/></clipPath></defs>' +
+            '<g clip-path="url(#' + clipId + ')" opacity="' + env.toFixed(3) +
+            '" transform="translate(' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ') scale(' +
+            scale.toFixed(3) + ') translate(' + (-cx).toFixed(1) + ' ' + (-cy).toFixed(1) +
+            ')">' + copies + '</g>';
+        if (o.ring !== false) {
+            body += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+                '" r="' + rMax.toFixed(1) + '" fill="none" stroke="' + ink +
+                '" stroke-width="2" opacity="' + (0.35 * env).toFixed(3) + '"/>';
+        }
+        body += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+            '" r="' + Math.max(3, rMax * 0.035).toFixed(1) + '" fill="' + ink +
+            '" opacity="' + env.toFixed(3) + '"/>';
+        return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+            '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -6786,7 +6924,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

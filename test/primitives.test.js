@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1833,6 +1833,29 @@ test('topoLines: contour rings displaced by a seeded harmonic field, breathing t
   assert.ok(M.topoLines(60, { mode: 'sustain', colors: ['#0000FF', '#FF0000'] }).includes('rgb('),
     'two-stop colors grade peak to plain');
   assert.equal(M.topoLines(60, { mode: 'sustain' }), full, 'frame-pure');
+});
+
+test('kaleidoscope: seeded motif mirrored across the wedge, rotated into segments', () => {
+  const segGroups = (h) => (h.match(/rotate\([-\d.]+ 640\.0 350\.0\)/g) || []).length;
+  assert.equal(M.kaleidoscope(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.kaleidoscope(200, { mode: 'out', at: 115, dur: 18 }), '', 'folded away after an out window');
+  assert.equal(M.kaleidoscope(60, { n: 0 }), '', 'n 0 draws nothing');
+  const full = M.kaleidoscope(60, { mode: 'sustain' });
+  assert.equal(segGroups(full), 12, 'default 12 segment copies');
+  assert.equal(segGroups(M.kaleidoscope(60, { mode: 'sustain', segments: 6 })), 6,
+    'segments sets the copy count');
+  assert.ok(full.includes('scale(1 -1)'), 'motif mirrored across the bisector');
+  assert.ok(M.kaleidoscope(60, { mode: 'sustain', mirror: false }).length < full.length,
+    'mirror:false drops the mirrored half');
+  assert.notEqual(M.kaleidoscope(90, { mode: 'sustain' }), full, 'mandala turns and breathes');
+  assert.equal(M.kaleidoscope(90, { mode: 'sustain', spin: 0, speed: 0 }),
+    M.kaleidoscope(60, { mode: 'sustain', spin: 0, speed: 0 }), 'spin 0 + speed 0 freezes exactly');
+  assert.notEqual(M.kaleidoscope(60, { mode: 'sustain', seed: 3 }), full, 'seed re-lays the motif');
+  assert.ok(M.kaleidoscope(18, { at: 10, dur: 42 }).length < full.length,
+    'in blooms centre-outward, partial mid-window');
+  assert.ok(M.kaleidoscope(60, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
+    'single color reaches the motif');
+  assert.equal(M.kaleidoscope(60, { mode: 'sustain' }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

@@ -1400,6 +1400,19 @@
           '<div style="position:absolute;left:386px;top:108px;width:180px;text-align:center;font:800 32px system-ui;letter-spacing:4px;color:#FBF6EC;">TOPO</div>';
       },
     },
+    {
+      name: 'kaleidoscope', desc: 'A mirrored mandala — a seeded motif mirrored across each wedge and rotated into twelve copies, breathing and slowly turning.',
+      code: 'M.kaleidoscope(frame, { segments: 12 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { segments: 12, x: 170, y: 128, r: 98 };
+        const hero = lf < 118
+          ? M.kaleidoscope(lf, { ...opts, mode: 'in', at: 10, dur: 42 })
+          : M.kaleidoscope(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:386px;top:108px;width:180px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">MANDALA</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');
