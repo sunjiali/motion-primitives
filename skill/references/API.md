@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (142 functions)
+# motion-primitives API — the full catalog (143 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -539,6 +539,14 @@ M.kaleidoscope(frame: number, o: { segments?: number; n?: number; spin?: number;
 ```
 
 A mirrored mandala: a seeded motif of petals, dots, diamonds, arcs and rings inside one half-wedge, mirrored across the bisector and rotated into `segments` (default 12) copies around (`x`,`y`) out to `r` (default 250), clipped to the disc. `n` (default 38) motif elements at hash polar coordinates breathe radially on hash phases (`speed` default 0.03 rad/frame, `amp` default 0.045 of r; speed 0 freezes the motif) while the mandala turns at `spin` deg/frame (default 0.2, 0 parks, sign reverses). `mirror:false` is rotational symmetry only. `colors` is the motif palette (hash-picked), `color` single ink; `ring` (default true) strokes the rim, `ink` the centre jewel. `mode:'in'` (default) blooms centre-outward over [at, at + dur] (default dur 42), 'out' folds back in, 'sustain' holds. Distinct from `patternField` (flat tiled motif) and `tileScroll` (tiled html, no mirroring). Returns '' before an 'in' window, after an 'out' one, and for n 0.
+
+### `heatmap`
+
+```ts
+M.heatmap(frame: number, o: { cols?: number; rows?: number; cell?: number; gap?: number; radius?: number; data?: number[]; max?: number; seed?: number; sweep?: boolean; speed?: number; labels?: boolean; legend?: boolean; peak?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; ink?: string; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+A calendar contribution grid: `cols` (default 26) week-columns by `rows` (default 7) weekday rows of rounded cells, each cell's intensity on a low-to-high colour scale — the GitHub-graph / activity-heatmap read. Intensity is seeded (hash clusters with a weekday/weekend rhythm, so streaks and quiet stretches read like real activity) or caller `data` (flat, column-major: index = col*rows + row, normalised by `max` or the data's own peak). `colors` is the level scale (default five greens, faint empty to bright); `color` single ink rides opacity instead. Cells pop in on a diagonal wave (col+row order, backOut overshoot) over [at, at + dur] (default dur 48); `mode:'out'` drains back along the same diagonal, 'sustain' holds. A light band sweeps the columns (`sweep` default true, `speed` columns/frame default 0.35) lifting cells as it passes. `labels` adds Mon/Wed/Fri row labels, `legend` a Less->More scale under the grid, `peak` rings the hottest cell. `x`/`y` is the grid centre, `cell` (default 26) and `gap` (default 5) size it, `radius` the corner. Distinct from `bars` (columns of values) and `patternField` (decorative motif, no data). Returns '' before an 'in' window, after an 'out' one, and for cols/rows 0.
 
 ### `morphShape`
 

@@ -6,6 +6,37 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Chart (v0.113)
+- ~~`heatmap`~~ — shipped in v0.113.0 (see Implemented). Original note: calendar contribution grid: cols x rows cells
+  popping in on a diagonal wave, intensity scale per cell
+  (seeded or caller data), rounded cells with gaps; the
+  GitHub-graph / activity-heatmap read. As shipped: `cols`
+  (default 26) x `rows` (default 7) rounded cells (`cell`
+  default 26, `gap` default 5) centred on (`x`,`y`); seeded
+  intensity clusters with a weekday/weekend rhythm so streaks
+  and quiet stretches read like real activity, or caller
+  `data` flat column-major normalised by `max`/its peak.
+  `colors` is the low-to-high level scale (default five
+  greens), `color` single ink rides opacity. Cells pop on a
+  diagonal wave (col+row, backOut) over [at, at + dur]
+  (default dur 48), 'out' drains back along it, 'sustain'
+  holds; a light band sweeps the columns (`sweep` default
+  true, `speed` 0.35 cols/frame) lifting cells as it passes.
+  `labels` Mon/Wed/Fri, `legend` Less->More, `peak` rings the
+  hottest cell. Node-asserted: nothing before `at`, drained
+  after `out`, cols 0 empty, 182 cells default, mid-window
+  diagonal partial, sweep travels / sweep:false exact hold,
+  seed re-lays, data peak brightest, legend +5 swatches,
+  labels, peak ring, single color. Stills: frame 0 title +
+  STREAK only; frame 35 diagonal wave mid-pop with labels and
+  legend; frame 80 hero settled with peak ring, amber sub-grid
+  running bottom-right; frame 149 byte-identical to frame 0.
+  Distinct from `bars` (value columns) and `patternField`
+  (motif, no data). Demo card + `heatmap` composition (150 f)
+  + Prompt Gallery entry. Remaining backlog: radarChart /
+  candlestick / spirograph / voronoi (2026-12-25 sweep: 0 new
+  filed).
+
 ### FX (v0.112)
 - ~~`kaleidoscope`~~ — shipped in v0.112.0 (see Implemented). Original note: mirrored mandala — a seeded motif
   mirrored across each wedge and rotated into segments,
@@ -3425,7 +3456,7 @@ radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
 — both gaps next to bars/donutChart/gauge. Filed, in order:
 
 - ~~`kaleidoscope`~~ — shipped in v0.112.0 (see Implemented).
-- `heatmap` — calendar contribution grid: cols x rows cells
+- ~~`heatmap`~~ — shipped in v0.113.0 (see Implemented). Original note: calendar contribution grid: cols x rows cells
   popping in on a diagonal wave, intensity scale per cell
   (seeded or caller data), rounded cells with gaps; the
   GitHub-graph / activity-heatmap read.

@@ -1413,6 +1413,19 @@
           '<div style="position:absolute;left:386px;top:108px;width:180px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">MANDALA</div>';
       },
     },
+    {
+      name: 'heatmap', desc: 'A calendar contribution grid — seeded activity cells pop in on a diagonal wave over a five-green intensity scale, a light band sweeping the columns.',
+      code: 'M.heatmap(frame, { cols: 18 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { cols: 18, rows: 7, cell: 17, gap: 4, x: 240, y: 128, legend: true, peak: true };
+        const hero = lf < 118
+          ? M.heatmap(lf, { ...opts, mode: 'in', at: 10, dur: 48 })
+          : M.heatmap(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:446px;top:108px;width:114px;text-align:center;font:800 24px system-ui;letter-spacing:2px;color:#FBF6EC;">STREAK</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

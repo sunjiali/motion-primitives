@@ -1137,6 +1137,15 @@ interface KaleidoscopeOpts extends EaseOpts {
   color?: string; colors?: string[]; ink?: string;
   x?: number; y?: number; r?: number; w?: number; h?: number;
 }
+interface HeatmapOpts extends EaseOpts {
+  cols?: number; rows?: number; cell?: number; gap?: number;
+  radius?: number; data?: number[]; max?: number; seed?: number;
+  sweep?: boolean; speed?: number; labels?: boolean; legend?: boolean;
+  peak?: boolean;
+  mode?: 'in' | 'out' | 'sustain';
+  color?: string; colors?: string[]; ink?: string;
+  x?: number; y?: number; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -7352,6 +7361,146 @@ __root.Motion = (function () {
   }
 
 
+
+  // heatmap — a calendar contribution grid: `cols` (default 26)
+  // week-columns by `rows` (default 7) weekday rows of rounded
+  // cells, each cell's intensity on a low-to-high colour scale —
+  // the GitHub-graph / activity-heatmap read. Intensity is seeded
+  // (hash clusters with weekday/weekend rhythm, so streaks and
+  // quiet stretches read like real activity) or caller `data`
+  // (flat, column-major: index = col*rows + row, normalised by
+  // `max` or the data's own peak). `colors` is the level scale
+  // (default five greens, faint empty to bright); `color` single
+  // ink rides opacity instead. Cells pop in on a diagonal wave
+  // (col+row order, backOut overshoot) over [at, at + dur]
+  // (default dur 48); 'out' drains back along the same diagonal,
+  // 'sustain' holds. A light band sweeps the columns (`sweep`,
+  // default true; `speed` columns/frame default 0.35) lifting
+  // cells as it passes. `labels` adds Mon/Wed/Fri row labels,
+  // `legend` a Less->More scale under the grid, `peak` rings the
+  // hottest cell. `x`/`y` is the grid centre, `cell` (default 26)
+  // and `gap` (default 5) size it. Distinct from `bars` (columns
+  // of values) and `patternField` (decorative motif, no data).
+  // Returns '' before an 'in' window, after an 'out' one, and
+  // for cols/rows 0.
+  function heatmap(frame: number, o: HeatmapOpts): string {
+    o = o || ({} as HeatmapOpts);
+    const cols = Math.max(0, Math.round(o.cols == null ? 26 : o.cols));
+    const rows = Math.max(0, Math.round(o.rows == null ? 7 : o.rows));
+    if (cols === 0 || rows === 0) return '';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 48);
+    const mode = o.mode || 'in';
+    const raw = clamp01((frame - at) / dur);
+    if (mode === 'in' && raw <= 0) return '';
+    if (mode === 'out' && raw >= 1) return '';
+    const w = o.w || 1280, h = o.h || 720;
+    const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 350 : o.y;
+    const cell = Math.max(2, o.cell == null ? 26 : o.cell);
+    const gap = Math.max(0, o.gap == null ? 5 : o.gap);
+    const pitch = cell + gap;
+    const gridW = cols * cell + (cols - 1) * gap;
+    const gridH = rows * cell + (rows - 1) * gap;
+    const x0 = cx - gridW / 2, y0 = cy - gridH / 2;
+    const radius = o.radius == null ? cell * 0.22 : Math.max(0, o.radius);
+    const seed = o.seed || 0;
+    const ink = o.ink || '#FBF6EC';
+    const scale = o.colors && o.colors.length ? o.colors
+      : ['#1E2A24', '#0E4429', '#006D32', '#26A641', '#39D353'];
+    const data = o.data && o.data.length ? o.data : null;
+    let dataMax = o.max || 0;
+    if (data && !dataMax) for (const v of data) dataMax = Math.max(dataMax, v);
+    if (!dataMax) dataMax = 1;
+    const intensity = (c: number, r: number): number => {
+      if (data) return clamp01((data[c * rows + r] || 0) / dataMax);
+      // Seeded activity: slow cluster field + weekday rhythm +
+      // per-cell hash, thresholded so quiet days stay empty.
+      const cluster = 0.5 + 0.5 * Math.sin(c * 0.55 + seed * 1.7 +
+        Math.sin(r * 1.3 + seed) * 1.2);
+      const weekday = r === 0 || r === rows - 1 ? 0.45 : 1;
+      const jitter = hash(seed * 31.7 + c * 7.13 + r * 3.71 + 0.9);
+      const v = cluster * 0.62 * weekday + jitter * 0.55 - 0.18;
+      return clamp01(v);
+    };
+    let peakIdx = -1, peakVal = -1;
+    const vals: number[] = [];
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const v = intensity(c, r);
+      vals.push(v);
+      if (v > peakVal) { peakVal = v; peakIdx = c * rows + r; }
+    }
+    const sweep = o.sweep !== false;
+    const speed = o.speed == null ? 0.35 : o.speed;
+    const bandPos = sweep ? ((frame * speed) % (cols + 14)) - 7 : -999;
+    const diagMax = Math.max(1, cols + rows - 2);
+    let body = '';
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const diag = (c + r) / diagMax;
+      // Each cell pops over a slice of the window, diagonal order;
+      // 'out' is the exact reverse drain.
+      let lp: number;
+      if (mode === 'sustain') lp = 1;
+      else if (mode === 'out') lp = clamp01((1 - raw) * 1.5 - (1 - diag) * 0.5);
+      else lp = clamp01(raw * 1.5 - diag * 0.5);
+      if (lp <= 0) continue;
+      const c1 = 1.70158, c3 = c1 + 1;
+      const back = lp >= 1 ? 1 : 1 + c3 * Math.pow(lp - 1, 3) + c1 * Math.pow(lp - 1, 2);
+      const v = vals[c * rows + r];
+      const lvl = Math.min(scale.length - 1,
+        Math.floor(Math.pow(v, 0.85) * scale.length));
+      const band = Math.max(0, 1 - Math.abs(c - bandPos) / 3.5);
+      const sc = Math.max(0.01, (0.25 + 0.75 * back) * (1 + band * 0.14));
+      const size = cell * sc;
+      const px = x0 + c * pitch + (cell - size) / 2;
+      const py = y0 + r * pitch + (cell - size) / 2;
+      const fill = o.color || scale[lvl];
+      const op = (o.color ? 0.1 + 0.9 * (lvl / Math.max(1, scale.length - 1)) : 1) *
+        Math.min(1, lp * 1.6) * (0.82 + band * 0.18);
+      body += '<rect x="' + px.toFixed(1) + '" y="' + py.toFixed(1) +
+        '" width="' + size.toFixed(1) + '" height="' + size.toFixed(1) +
+        '" rx="' + (radius * sc).toFixed(1) + '" fill="' + fill +
+        '" opacity="' + op.toFixed(3) + '"/>';
+      if (o.peak && c * rows + r === peakIdx && lp >= 1) {
+        body += '<rect x="' + (x0 + c * pitch - 3).toFixed(1) + '" y="' +
+          (y0 + r * pitch - 3).toFixed(1) + '" width="' + (cell + 6).toFixed(1) +
+          '" height="' + (cell + 6).toFixed(1) + '" rx="' + (radius + 3).toFixed(1) +
+          '" fill="none" stroke="' + ink + '" stroke-width="2.5" opacity="0.9"/>';
+      }
+    }
+    if (!body) return '';
+    if (o.labels) {
+      const names = ['Mon', '', 'Wed', '', 'Fri', '', ''];
+      for (let r = 0; r < Math.min(rows, 7); r++) {
+        if (!names[r]) continue;
+        body += '<text x="' + (x0 - 12).toFixed(1) + '" y="' +
+          (y0 + r * pitch + cell / 2).toFixed(1) +
+          '" text-anchor="end" dominant-baseline="middle" font-family="system-ui" font-size="' +
+          Math.max(10, cell * 0.52).toFixed(0) + '" font-weight="600" fill="' + ink +
+          '" opacity="0.65">' + names[r] + '</text>';
+      }
+    }
+    if (o.legend) {
+      const ls = Math.max(8, cell * 0.62), lg = Math.max(2, gap * 0.8);
+      const lw = scale.length * ls + (scale.length - 1) * lg;
+      const lx = x0 + gridW - lw, ly = y0 + gridH + Math.max(10, cell * 0.55);
+      body += '<text x="' + (lx - 10).toFixed(1) + '" y="' + (ly + ls / 2).toFixed(1) +
+        '" text-anchor="end" dominant-baseline="middle" font-family="system-ui" font-size="' +
+        Math.max(10, cell * 0.52).toFixed(0) + '" font-weight="600" fill="' + ink +
+        '" opacity="0.65">Less</text>';
+      for (let i = 0; i < scale.length; i++) {
+        body += '<rect x="' + (lx + i * (ls + lg)).toFixed(1) + '" y="' + ly.toFixed(1) +
+          '" width="' + ls.toFixed(1) + '" height="' + ls.toFixed(1) +
+          '" rx="' + (ls * 0.22).toFixed(1) + '" fill="' + (o.color || scale[i]) +
+          '" opacity="' + (o.color ? (0.1 + 0.9 * i / Math.max(1, scale.length - 1)).toFixed(3) : '1') + '"/>';
+      }
+      body += '<text x="' + (lx + lw + 10).toFixed(1) + '" y="' + (ly + ls / 2).toFixed(1) +
+        '" dominant-baseline="middle" font-family="system-ui" font-size="' +
+        Math.max(10, cell * 0.52).toFixed(0) + '" font-weight="600" fill="' + ink +
+        '" opacity="0.65">More</text>';
+    }
+    return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+      '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -7767,7 +7916,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,

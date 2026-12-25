@@ -2,6 +2,41 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.113.0] — 2026-12-25
+
+### Added — `heatmap` primitive + `heatmap` composition
+
+- **`heatmap(frame, { cols?, rows?, cell?, gap?, radius?, data?, max?, seed?, sweep?, speed?, labels?, legend?, peak?, mode?, at?, dur?, fn?, color?, colors?, ink?, x?, y?, w?, h? })`** —
+  a calendar contribution grid: `cols` (default 26) week-columns
+  by `rows` (default 7) weekday rows of rounded cells, each
+  cell's intensity on a low-to-high colour scale — the
+  GitHub-graph / activity-heatmap read. Intensity is seeded
+  (hash clusters with a weekday/weekend rhythm, so streaks and
+  quiet stretches read like real activity) or caller `data`
+  (flat, column-major, normalised by `max` or its own peak).
+  `colors` is the level scale (default five greens, faint
+  empty to bright); `color` single ink rides opacity. Cells
+  pop in on a diagonal wave (col+row order, backOut overshoot)
+  over [at, at + dur] (default dur 48); 'out' drains back
+  along the same diagonal, 'sustain' holds. A light band
+  sweeps the columns (`sweep` default true, `speed` 0.35
+  cols/frame) lifting cells as it passes. `labels` Mon/Wed/Fri,
+  `legend` Less->More, `peak` rings the hottest cell. Filed by
+  the 2026-12-24 research supplement (midudev's Mono Charts
+  activity heatmaps
+  https://www.threads.com/@midu.dev/post/DcJUeY0CmFr).
+  Distinct from `bars` (columns of values) and `patternField`
+  (decorative motif, no data).
+- **`heatmap` composition** (150 f) — a twenty-column grid pops
+  in on the diagonal with labels, legend and peak ring; a
+  smaller amber grid runs bottom-right, both drain back.
+  Demo card + Prompt Gallery entry.
+- X/social sweep (isometric / spring UI / kinetic text /
+  easing queries, 43 results): no new buildable primitive
+  filed — isometric posts were drawing subject matter against
+  the existing iso kit. Remaining backlog: `radarChart`,
+  `candlestick`, `spirograph`, `voronoi`.
+
 ## [0.112.0] — 2026-12-24
 
 ### Added — `kaleidoscope` primitive + `kaleidoscope` composition

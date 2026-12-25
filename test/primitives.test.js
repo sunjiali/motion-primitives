@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1856,6 +1856,35 @@ test('kaleidoscope: seeded motif mirrored across the wedge, rotated into segment
   assert.ok(M.kaleidoscope(60, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
     'single color reaches the motif');
   assert.equal(M.kaleidoscope(60, { mode: 'sustain' }), full, 'frame-pure');
+});
+
+
+test('heatmap: calendar grid pops in on a diagonal wave, intensity scale', () => {
+  const rects = (h) => (h.match(/<rect/g) || []).length;
+  assert.equal(M.heatmap(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.heatmap(200, { mode: 'out', at: 115, dur: 18 }), '', 'drained after an out window');
+  assert.equal(M.heatmap(60, { cols: 0 }), '', 'cols 0 draws nothing');
+  const full = M.heatmap(60, { mode: 'sustain', sweep: false });
+  assert.equal(rects(full), 182, 'default 26x7 cells');
+  assert.ok(rects(M.heatmap(22, { at: 10, dur: 48 })) < 182,
+    'in pops on a diagonal wave, partial mid-window');
+  assert.notEqual(M.heatmap(90, { mode: 'sustain' }), M.heatmap(60, { mode: 'sustain' }),
+    'sweep band travels the columns');
+  assert.equal(M.heatmap(90, { mode: 'sustain', sweep: false }), full,
+    'sweep off holds exactly');
+  assert.notEqual(M.heatmap(60, { mode: 'sustain', sweep: false, seed: 3 }), full,
+    'seed re-lays the activity');
+  assert.ok(M.heatmap(60, { mode: 'sustain', sweep: false, cols: 2, rows: 2, data: [0, 0, 0, 10] })
+    .includes('#39D353'), 'caller data peak takes the brightest level');
+  assert.equal(rects(M.heatmap(60, { mode: 'sustain', sweep: false, legend: true })), 187,
+    'legend adds the five level swatches');
+  assert.ok(M.heatmap(60, { mode: 'sustain', labels: true }).includes('>Mon<'),
+    'weekday labels');
+  assert.equal(rects(M.heatmap(60, { mode: 'sustain', sweep: false, peak: true })), 183,
+    'peak rings the hottest cell');
+  assert.ok(M.heatmap(60, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
+    'single color reaches the cells');
+  assert.equal(M.heatmap(60, { mode: 'sustain', sweep: false }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {
