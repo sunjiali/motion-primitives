@@ -2,6 +2,43 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.114.0] — 2026-12-26
+
+### Added — `radarChart` primitive + `radar-chart` composition
+
+- **`radarChart(frame, { axes?, data?, series?, labels?, names?, legend?, max?, rings?, grid?, fill?, dots?, values?, rotate?, spin?, seed?, width?, mode?, at?, dur?, fn?, color?, colors?, ink?, x?, y?, r?, w?, h? })`** —
+  a spider chart: `axes` (default 6) spokes radiate from the
+  centre over a web of `rings` (default 4) concentric polygons
+  (`grid:'circle'` for round rings), and each series is a filled
+  polygon whose vertices grow out along their axes to their
+  values — the skills-comparison read. `data` is one series on a
+  0..`max` scale (default max 100); `series` is several, one
+  polygon each, coloured from `colors` (default
+  blue/amber/pink/green) or single `color`; with neither, a
+  seeded profile (hash, 45-95% of max) stands in. `labels` names
+  the axes (its length sets `axes`; default
+  PWR/SPD/RNG/CTL/END/ACC). Vertices land axis by axis on a
+  stagger with a backOut overshoot over [at, at + dur] (default
+  dur 42); 'out' drains in reverse axis order, 'sustain' holds.
+  `dots` (default true) marks vertices, `values` counts each
+  vertex's number up as it lands, `fill` (default 0.28) the
+  polygon wash, `names` + `legend` a swatch row under the chart,
+  `rotate`/`spin` turn the web with labels upright. Filed by the
+  2026-12-24 research supplement (Brik.space's morphing radial
+  chart https://www.instagram.com/p/Dd8imWwDg2i/). Distinct from
+  `donutChart` (shares of a ring) and `gauge` (one value on a
+  dial).
+- **`radar-chart` composition** (150 f) — two skill profiles
+  (YOU vs RIVAL) grow out over the web with a legend; a smaller
+  five-axis amber chart runs bottom-right, both drain back.
+  Demo card + Prompt Gallery entry.
+- X/social sweep (motion graphics breakdown / GSAP tips /
+  Remotion / radar chart queries, 50 results): no new buildable
+  primitive filed — results were already-deduped corpus
+  (stacking-movement breakdown, smear, shape morph, break-the-
+  grid). Remaining backlog: `candlestick`, `spirograph`,
+  `voronoi`.
+
 ## [0.113.0] — 2026-12-25
 
 ### Added — `heatmap` primitive + `heatmap` composition

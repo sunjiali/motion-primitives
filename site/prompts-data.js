@@ -999,4 +999,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.113.0 发布（heatmap 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 STREAK / 35 帧对角线波浪入场中、Mon/Wed/Fri 标签与 Less→More 图例在场 / 80 帧 hero 落定、最热格奶油圈、右下琥珀小网格运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、cols 0 不画、默认 182 格（26×7）、in 中段对角线部分入场、sweep 光带移动/sweep:false 精确静止、seed 重排、data 峰值取最亮级、legend +5 色块、peak 圈 +1。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.382（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 19.2 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'radar-chart',
+    title: 'Radar Chart — Skills Compared',
+    blurb: 'Two skill profiles grow out axis by axis over a polygon spider web — YOU in blue, RIVAL in amber, legend underneath; a smaller five-axis chart runs bottom-right, then both drain back.',
+    video: 'videos/radar-chart.mp4',
+    tags: ['radarChart', 'chart', 'spider', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.114',
+    prompt:
+`用 motion-primitives 做一条 5 秒的雷达图展示片，composition 名 radar-chart，核心只用一个新原语 M.radarChart。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「radarChart」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「SKILLS」（66px，800 字重，字距 8px，left 880、top 190、宽 340 居中）全程静止；hero 雷达图中心 x 430、y 355、半径 200，6 条轴 PWR/SPD/RNG/CTL/END/ACC，4 圈多边形蛛网+辐条，两组数据对比：YOU（蓝 #4CC9F0）[88,64,78,52,71,90] 与 RIVAL（琥珀 #FFC53D）[58,82,46,86,64,55]，填充多边形带顶点圆点，图下方 YOU/RIVAL 色块图例，10–52 帧 'in'（dur 42）顶点逐轴错峰沿轴向外生长、带 backOut 过冲落定，118–138 帧 'out'（dur 20）按轴逆序排空；右下小图中心 x 1050、y 545、半径 100、seed 5、单色琥珀，5 轴 ATK/DEF/HP/MP/AGI 种子画像，55–91 帧入场、122–138 帧排空；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.radarChart(frame, { series })」（22px，奶油 55% 透明）全程静止。
+
+纪律：顶点必须逐轴错峰生长，不许整图缩放/淡入冒充；两组多边形填充半透明、重叠处颜色相叠可读；轴标签在蛛网外侧、朝外锚定不许压线；图例色块与多边形同色；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.114.0 发布（radarChart 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 SKILLS / 32 帧双画像生长中、ACC/END 轴尚短、图例在场 / 80 帧 hero 落定、右下琥珀五轴小图运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、axes<3 不画、默认 5 个 polygon（4 圈网+1 数据）+6 顶点、in 中段部分生长、双 series 6 polygon、legend 名称、circle 网格 10 圆、seed 重排、spin 转动、values 落定值。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.302（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 12.7 秒。站点演示卡验证见当轮报告。',
+  },
 ];

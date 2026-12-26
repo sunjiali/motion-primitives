@@ -1426,6 +1426,22 @@
           '<div style="position:absolute;left:446px;top:108px;width:114px;text-align:center;font:800 24px system-ui;letter-spacing:2px;color:#FBF6EC;">STREAK</div>';
       },
     },
+    {
+      name: 'radarChart', desc: 'A spider chart — two skill profiles grow out axis by axis over a polygon web, vertices overshooting as they land.',
+      code: 'M.radarChart(frame, { series })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = {
+          x: 180, y: 128, r: 88,
+          series: [[88, 64, 78, 52, 71, 90], [58, 82, 46, 86, 64, 55]],
+        };
+        const hero = lf < 118
+          ? M.radarChart(lf, { ...opts, mode: 'in', at: 10, dur: 42 })
+          : M.radarChart(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">SKILLS</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

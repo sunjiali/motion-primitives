@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1885,6 +1885,40 @@ test('heatmap: calendar grid pops in on a diagonal wave, intensity scale', () =>
   assert.ok(M.heatmap(60, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
     'single color reaches the cells');
   assert.equal(M.heatmap(60, { mode: 'sustain', sweep: false }), full, 'frame-pure');
+});
+
+test('radarChart: spider chart polygons grow out along their axes', () => {
+  const polys = (h) => (h.match(/<polygon/g) || []).length;
+  const circles = (h) => (h.match(/<circle/g) || []).length;
+  assert.equal(M.radarChart(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.radarChart(200, { mode: 'out', at: 115, dur: 18 }), '', 'drained after an out window');
+  assert.equal(M.radarChart(60, { axes: 2 }), '', 'fewer than 3 axes draws nothing');
+  const full = M.radarChart(60, { mode: 'sustain' });
+  assert.equal(polys(full), 5, 'default 4 web rings + 1 seeded series polygon');
+  assert.equal(circles(full), 6, 'one vertex dot per axis');
+  assert.ok(full.includes('>PWR<') && full.includes('>ACC<'), 'default axis labels');
+  assert.notEqual(M.radarChart(24, { at: 10, dur: 42 }), full,
+    'in grows axis by axis, partial mid-window');
+  assert.equal(polys(M.radarChart(60, {
+    mode: 'sustain',
+    series: [[90, 80, 70, 60, 50, 40], [40, 50, 60, 70, 80, 90]],
+  })), 6, 'two series add a second polygon');
+  assert.ok(M.radarChart(60, {
+    mode: 'sustain', series: [[90, 80, 70]], labels: ['ATK', 'DEF', 'HP'],
+    names: ['YOU'], legend: true,
+  }).includes('>YOU<'), 'legend names the series');
+  assert.equal(circles(M.radarChart(60, { mode: 'sustain', grid: 'circle' })), 10,
+    'circle grid: 4 ring circles + 6 vertex dots');
+  assert.notEqual(M.radarChart(60, { mode: 'sustain', seed: 3 }), full,
+    'seed re-lays the default profile');
+  assert.notEqual(M.radarChart(61, { mode: 'sustain', spin: 1 }),
+    M.radarChart(60, { mode: 'sustain', spin: 1 }), 'spin turns the web');
+  assert.ok(M.radarChart(60, {
+    mode: 'sustain', data: [88, 64, 78, 52, 71, 90], values: true,
+  }).includes('>88<'), 'values show the settled vertex numbers');
+  assert.ok(M.radarChart(60, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
+    'single color reaches the polygon');
+  assert.equal(M.radarChart(60, { mode: 'sustain' }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

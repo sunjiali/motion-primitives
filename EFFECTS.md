@@ -6,6 +6,37 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Chart (v0.114)
+- ~~`radarChart`~~ — shipped in v0.114.0 (see Implemented). Original note: spider chart: axes radiating from a centre,
+  polygon(s) growing out along each axis to their values over
+  a web of rings, axis labels; the skills-comparison read.
+  As shipped: `axes` (default 6) spokes over `rings` (default
+  4) concentric web polygons (`grid:'circle'` round rings),
+  centred on (`x`,`y`) out to `r` (default 220). `data` one
+  series on 0..`max` (default 100), `series` several polygons
+  coloured from `colors` (default blue/amber/pink/green) or
+  single `color`; neither = seeded hash profile at 45-95% of
+  max (`seed` re-lays). `labels` names axes (length sets
+  `axes`; default PWR/SPD/RNG/CTL/END/ACC), anchored outward.
+  Vertices land axis by axis on a stagger with mild backOut
+  overshoot over [at, at + dur] (default dur 42), 'out' drains
+  in reverse axis order, 'sustain' holds; `dots` vertex marks,
+  `values` counts vertex numbers up, `fill` wash opacity,
+  `names`+`legend` swatch row, `rotate`/`spin` turn the web
+  labels-upright. Node-asserted: nothing before `at`, drained
+  after `out`, axes < 3 empty, 5 polygons default (4 web + 1
+  series), 6 vertex dots, mid-window partial, two series 6
+  polygons, legend name, circle grid 10 circles, seed re-lays,
+  spin turns, values settled, single color. Stills: frame 0
+  title + SKILLS only; frame 32 both profiles mid-growth
+  (ACC/END axes still short) with legend; frame 80 hero settled
+  YOU vs RIVAL, amber five-axis sub-chart bottom-right; frame
+  149 byte-identical to frame 0. Distinct from `donutChart`
+  (shares) and `gauge` (one value). Demo card + `radar-chart`
+  composition (150 f) + Prompt Gallery entry. Remaining
+  backlog: candlestick / spirograph / voronoi (2026-12-26
+  sweep: 0 new filed).
+
 ### Chart (v0.113)
 - ~~`heatmap`~~ — shipped in v0.113.0 (see Implemented). Original note: calendar contribution grid: cols x rows cells
   popping in on a diagonal wave, intensity scale per cell
@@ -3460,7 +3491,7 @@ radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
   popping in on a diagonal wave, intensity scale per cell
   (seeded or caller data), rounded cells with gaps; the
   GitHub-graph / activity-heatmap read.
-- `radarChart` — spider chart: axes radiating from a centre,
+- ~~`radarChart`~~ — shipped in v0.114.0 (see Implemented). Original note: spider chart: axes radiating from a centre,
   polygon(s) growing out along each axis to their values over
   a web of rings, axis labels; the skills-comparison read.
 - `candlestick` — OHLC candles landing one by one on a price

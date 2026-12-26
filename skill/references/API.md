@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (143 functions)
+# motion-primitives API — the full catalog (144 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -547,6 +547,14 @@ M.heatmap(frame: number, o: { cols?: number; rows?: number; cell?: number; gap?:
 ```
 
 A calendar contribution grid: `cols` (default 26) week-columns by `rows` (default 7) weekday rows of rounded cells, each cell's intensity on a low-to-high colour scale — the GitHub-graph / activity-heatmap read. Intensity is seeded (hash clusters with a weekday/weekend rhythm, so streaks and quiet stretches read like real activity) or caller `data` (flat, column-major: index = col*rows + row, normalised by `max` or the data's own peak). `colors` is the level scale (default five greens, faint empty to bright); `color` single ink rides opacity instead. Cells pop in on a diagonal wave (col+row order, backOut overshoot) over [at, at + dur] (default dur 48); `mode:'out'` drains back along the same diagonal, 'sustain' holds. A light band sweeps the columns (`sweep` default true, `speed` columns/frame default 0.35) lifting cells as it passes. `labels` adds Mon/Wed/Fri row labels, `legend` a Less->More scale under the grid, `peak` rings the hottest cell. `x`/`y` is the grid centre, `cell` (default 26) and `gap` (default 5) size it, `radius` the corner. Distinct from `bars` (columns of values) and `patternField` (decorative motif, no data). Returns '' before an 'in' window, after an 'out' one, and for cols/rows 0.
+
+### `radarChart`
+
+```ts
+M.radarChart(frame: number, o: { axes?: number; data?: number[]; series?: number[][]; labels?: string[]; names?: string[]; legend?: boolean; max?: number; rings?: number; grid?: 'polygon' | 'circle'; fill?: number; dots?: boolean; values?: boolean; rotate?: number; spin?: number; seed?: number; width?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; ink?: string; x?: number; y?: number; r?: number; w?: number; h?: number }): string
+```
+
+A spider chart: `axes` (default 6) spokes radiate from the centre over a web of `rings` (default 4) concentric polygons (`grid:'circle'` for round rings), and each series is a filled polygon whose vertices grow out along their axes to their values — the skills-comparison read. `data` is one series on a 0..`max` scale (default max 100); `series` is several, one polygon each, coloured from `colors` (default blue/amber/pink/green) or single `color`; with neither, a seeded profile (hash, 45-95% of max) stands in. `labels` names the axes (its length sets `axes`; default PWR/SPD/RNG/CTL/END/ACC). Vertices land axis by axis on a stagger with a backOut overshoot over [at, at + dur] (default dur 42); 'out' drains in reverse axis order, 'sustain' holds. `dots` (default true) marks vertices, `values` counts each vertex's number up as it lands, `fill` (default 0.28) the polygon wash, `names` + `legend` a swatch row under the chart, `rotate` (default -90, first axis up) and `spin` (deg/frame) turn the web with labels upright. `x`/`y` is the centre, `r` (default 220) the web radius, `ink` (default cream) web and labels. Distinct from `donutChart` (shares of a ring) and `gauge` (one value on a dial). Returns '' before an 'in' window, after an 'out' one, and for fewer than 3 axes.
 
 ### `morphShape`
 

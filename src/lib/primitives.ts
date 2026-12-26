@@ -1146,6 +1146,16 @@ interface HeatmapOpts extends EaseOpts {
   color?: string; colors?: string[]; ink?: string;
   x?: number; y?: number; w?: number; h?: number;
 }
+interface RadarChartOpts extends EaseOpts {
+  axes?: number; data?: number[]; series?: number[][]; labels?: string[];
+  names?: string[]; legend?: boolean; max?: number; rings?: number;
+  grid?: 'polygon' | 'circle'; fill?: number; dots?: boolean;
+  values?: boolean; rotate?: number; spin?: number; seed?: number;
+  width?: number;
+  mode?: 'in' | 'out' | 'sustain';
+  color?: string; colors?: string[]; ink?: string;
+  x?: number; y?: number; r?: number; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -7501,6 +7511,186 @@ __root.Motion = (function () {
       '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
   }
 
+
+  // radarChart — a spider chart: `axes` (default 6) spokes radiate
+  // from the centre over a web of `rings` (default 4) concentric
+  // polygons ('circle' for round rings), and each series is a filled
+  // polygon whose vertices grow out along their axes to their values
+  // — the skills-comparison read. `data` is one series of values on
+  // a 0..`max` scale (default max 100); `series` is several, one
+  // polygon each, coloured from `colors` (default blue / amber /
+  // pink / green) or single `color`. With neither, a seeded profile
+  // (hash, 45-95% of max) stands in so the chart reads instantly.
+  // `labels` names the axes (its length sets `axes`; default
+  // PWR/SPD/RNG/CTL/END/ACC cycling), placed just outside the web,
+  // anchored away from the centre. Vertices land axis by axis on a
+  // stagger with a backOut overshoot over [at, at + dur] (default
+  // dur 42); 'out' drains in reverse axis order, 'sustain' holds.
+  // `dots` (default true) marks vertices, `values` counts each
+  // vertex's number up as it lands, `fill` (default 0.28) is the
+  // polygon wash opacity, `names` + `legend` adds a swatch row
+  // under the chart, `rotate` (default -90, first axis up) and
+  // `spin` (deg/frame, default 0) turn the whole web — labels stay
+  // upright. `x`/`y` is the centre, `r` (default 220) the web
+  // radius, `ink` (default cream) the web and labels. Distinct
+  // from `donutChart` (shares of a ring) and `gauge` (one value on
+  // a dial). Returns '' before an 'in' window, after an 'out' one,
+  // and for fewer than 3 axes.
+  function radarChart(frame: number, o: RadarChartOpts): string {
+    o = o || ({} as RadarChartOpts);
+    const labelsIn = o.labels && o.labels.length ? o.labels : null;
+    const axes = Math.round(o.axes == null ? (labelsIn ? labelsIn.length : 6) : o.axes);
+    if (axes < 3) return '';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 42);
+    const mode = o.mode || 'in';
+    const raw = clamp01((frame - at) / dur);
+    if (mode === 'in' && raw <= 0) return '';
+    if (mode === 'out' && raw >= 1) return '';
+    const w = o.w || 1280, h = o.h || 720;
+    const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 350 : o.y;
+    const r = Math.max(10, o.r == null ? 220 : o.r);
+    const max = o.max == null || o.max <= 0 ? 100 : o.max;
+    const rings = Math.max(1, Math.round(o.rings == null ? 4 : o.rings));
+    const seed = o.seed || 0;
+    const ink = o.ink || '#FBF6EC';
+    const palette = o.colors && o.colors.length ? o.colors
+      : ['#4CC9F0', '#FFC53D', '#FF6B9D', '#39D353'];
+    const defLabels = ['PWR', 'SPD', 'RNG', 'CTL', 'END', 'ACC'];
+    const labels: string[] = [];
+    for (let i = 0; i < axes; i++) {
+      labels.push(labelsIn ? String(labelsIn[i % labelsIn.length])
+        : defLabels[i % defLabels.length]);
+    }
+    let series: number[][];
+    if (o.series && o.series.length) series = o.series;
+    else if (o.data && o.data.length) series = [o.data];
+    else {
+      const prof: number[] = [];
+      for (let i = 0; i < axes; i++) {
+        prof.push(max * (0.45 + 0.5 * hash(seed * 13.7 + i * 3.91 + 0.4)));
+      }
+      series = [prof];
+    }
+    const rot = ((o.rotate == null ? -90 : o.rotate) +
+      (o.spin || 0) * frame) * Math.PI / 180;
+    const ang = (i: number): number => rot + i * 2 * Math.PI / axes;
+    const pt = (i: number, rad: number): [number, number] =>
+      [cx + rad * Math.cos(ang(i)), cy + rad * Math.sin(ang(i))];
+    const ptsStr = (rads: number[]): string => rads.map((rad, i) => {
+      const p = pt(i, rad);
+      return p[0].toFixed(1) + ',' + p[1].toFixed(1);
+    }).join(' ');
+    // Per-axis landing progress: staggered in, reverse-staggered out.
+    const lpOf = (i: number): number => {
+      if (mode === 'sustain') return 1;
+      const frac = axes > 1 ? i / (axes - 1) : 0;
+      if (mode === 'out') return clamp01((1 - raw) * 1.45 - frac * 0.45);
+      return clamp01(raw * 1.45 - frac * 0.45);
+    };
+    const easeLp = (lp: number): number => {
+      if (o.fn && Easing[o.fn]) return Easing[o.fn](lp);
+      if (lp >= 1) return 1;
+      const c1 = 1.2, c3 = c1 + 1; // mild backOut: vertices overshoot, settle
+      return 1 + c3 * Math.pow(lp - 1, 3) + c1 * Math.pow(lp - 1, 2);
+    };
+    const webP = mode === 'sustain' ? 1
+      : mode === 'out' ? clamp01((1 - raw) * 1.6) : clamp01(raw * 1.6);
+    let body = '';
+    // Web: rings + spokes, fading in ahead of the polygons.
+    for (let k = 1; k <= rings; k++) {
+      const rr = r * k / rings;
+      const op = (k === rings ? 0.5 : 0.22) * webP;
+      if (o.grid === 'circle') {
+        body += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+          '" r="' + rr.toFixed(1) + '" fill="none" stroke="' + ink +
+          '" stroke-width="' + (k === rings ? 2 : 1.2) + '" opacity="' +
+          op.toFixed(3) + '"/>';
+      } else {
+        const rads: number[] = [];
+        for (let i = 0; i < axes; i++) rads.push(rr);
+        body += '<polygon points="' + ptsStr(rads) + '" fill="none" stroke="' +
+          ink + '" stroke-width="' + (k === rings ? 2 : 1.2) + '" opacity="' +
+          op.toFixed(3) + '"/>';
+      }
+    }
+    for (let i = 0; i < axes; i++) {
+      const p = pt(i, r);
+      body += '<line x1="' + cx.toFixed(1) + '" y1="' + cy.toFixed(1) +
+        '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) +
+        '" stroke="' + ink + '" stroke-width="1.2" opacity="' +
+        (0.22 * webP).toFixed(3) + '"/>';
+    }
+    // Series polygons, vertices riding their axis progress.
+    const fillOp = o.fill == null ? 0.28 : Math.max(0, Math.min(1, o.fill));
+    const width = o.width == null ? 3 : Math.max(0.5, o.width);
+    series.forEach((vals, si) => {
+      const col = o.color && series.length === 1 ? o.color
+        : palette[si % palette.length];
+      const rads: number[] = [];
+      for (let i = 0; i < axes; i++) {
+        const v = clamp01((vals[i] || 0) / max);
+        rads.push(Math.min(r * 1.1, r * v * Math.max(0, easeLp(lpOf(i)))));
+      }
+      const fade = clamp01(webP * 1.4);
+      body += '<polygon points="' + ptsStr(rads) + '" fill="' + col +
+        '" fill-opacity="' + (fillOp * fade).toFixed(3) + '" stroke="' + col +
+        '" stroke-width="' + width + '" stroke-linejoin="round" opacity="' +
+        fade.toFixed(3) + '"/>';
+      for (let i = 0; i < axes; i++) {
+        const lp = lpOf(i);
+        if (lp <= 0.03) continue;
+        const p = pt(i, rads[i]);
+        if (o.dots !== false) {
+          body += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) +
+            '" r="' + (5 * Math.min(1, lp * 1.8)).toFixed(1) + '" fill="' + col +
+            '" stroke="' + ink + '" stroke-width="1.6" opacity="' +
+            fade.toFixed(3) + '"/>';
+        }
+        if (o.values) {
+          const vp = pt(i, rads[i] + 20);
+          const shown = Math.round((vals[i] || 0) * clamp01(easeLp(lp)));
+          body += '<text x="' + vp[0].toFixed(1) + '" y="' + vp[1].toFixed(1) +
+            '" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="19" font-weight="700" fill="' +
+            col + '" opacity="' + fade.toFixed(3) + '">' + shown + '</text>';
+        }
+      }
+    });
+    // Axis labels just outside the web, anchored away from centre.
+    const labelSize = Math.max(13, Math.min(24, r * 0.1));
+    for (let i = 0; i < axes; i++) {
+      const lp = lpOf(i);
+      if (lp <= 0) continue;
+      const p = pt(i, r + 30);
+      const cos = Math.cos(ang(i));
+      const anchor = cos > 0.35 ? 'start' : cos < -0.35 ? 'end' : 'middle';
+      body += '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) +
+        '" text-anchor="' + anchor + '" dominant-baseline="middle" font-family="system-ui" font-size="' +
+        labelSize.toFixed(0) + '" font-weight="700" letter-spacing="2" fill="' +
+        ink + '" opacity="' + (0.85 * Math.min(1, lp * 1.8)).toFixed(3) + '">' +
+        labels[i] + '</text>';
+    }
+    if (o.legend) {
+      const names = series.map((_, si) =>
+        o.names && o.names[si] ? String(o.names[si]) : String.fromCharCode(65 + si));
+      const itemW = 150, totalW = itemW * names.length;
+      const lx = cx - totalW / 2, ly = cy + r + 62;
+      names.forEach((name, si) => {
+        const col = o.color && series.length === 1 ? o.color
+          : palette[si % palette.length];
+        const ix = lx + si * itemW;
+        body += '<rect x="' + ix.toFixed(1) + '" y="' + (ly - 8).toFixed(1) +
+          '" width="22" height="14" rx="3" fill="' + col + '" opacity="' +
+          clamp01(webP * 1.4).toFixed(3) + '"/>' +
+          '<text x="' + (ix + 32).toFixed(1) + '" y="' + ly.toFixed(1) +
+          '" dominant-baseline="middle" font-family="system-ui" font-size="19" font-weight="600" fill="' +
+          ink + '" opacity="' + (0.85 * clamp01(webP * 1.4)).toFixed(3) + '">' +
+          name + '</text>';
+      });
+    }
+    return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+      '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -7916,7 +8106,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,
