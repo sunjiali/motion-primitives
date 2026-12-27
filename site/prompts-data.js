@@ -1015,4 +1015,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.114.0 发布（radarChart 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 SKILLS / 32 帧双画像生长中、ACC/END 轴尚短、图例在场 / 80 帧 hero 落定、右下琥珀五轴小图运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、axes<3 不画、默认 5 个 polygon（4 圈网+1 数据）+6 顶点、in 中段部分生长、双 series 6 polygon、legend 名称、circle 网格 10 圆、seed 重排、spin 转动、values 落定值。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.302（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 12.7 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'candlestick',
+    title: 'Candlestick — The Trend Lands',
+    blurb: 'Seeded OHLC candles land one by one on a price axis — moving average drawing over them, volume along the bottom, last close dashed into a price tag; a smaller down-trend chart runs bottom-right, then both drain back.',
+    video: 'videos/candlestick.mp4',
+    tags: ['candlestick', 'chart', 'ohlc', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.115',
+    prompt:
+`用 motion-primitives 做一条 5 秒的 K 线图展示片，composition 名 candlestick，核心只用一个新原语 M.candlestick。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「candlestick」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「TREND」（66px，800 字重，字距 8px，left 880、top 190、宽 340 居中）全程静止；hero K 线图中心 x 430、y 360，图宽 620、高 380，26 根种子随机游走蜡烛（seed 7、trend 0.5 上行漂移），涨绿 #39D353、跌红 #FF5A5A，实体由开盘价长到收盘价带轻微 backOut 过冲、影线伸到最高/最低，4 档价格网格+右侧价格标签，7 根均线（琥珀 #FFC53D）随蜡烛落地描绘，底部成交量柱带，末根收盘价虚线横贯全图进右侧价格标签、live 脉冲点钉在末价上，10–64 帧 'in'（dur 54）蜡烛自左向右逐根落地，118–138 帧 'out'（dur 20）逆序排空；右下小图中心 x 1050、y 545、宽 330、高 170、18 根、seed 11、trend -0.55 下行、无价格标签无末价标签，55–91 帧入场、122–138 帧排空；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.candlestick(frame, { trend: 0.5 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：蜡烛必须逐根落地、实体从开盘长到收盘，不许整图淡入/缩放冒充；均线只能跟在已落地的蜡烛后面描，不许抢跑到未成形的蜡烛；涨跌色与量柱色必须同源；价格标签与末价标签数值必须与同一价格轴一致；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.115.0 发布（candlestick 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 TREND / 35 帧蜡烛自左向右落地中、右侧尚小、均线尾随、量柱带填充中 / 80 帧 hero 落定、末价标签 109.1 与 live 点在场、右下下行小图运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 25 个 rect（24 实体+末价标签）、均线 polyline 在场/ma:false 去掉、volume 49 个 rect、in 中段部分落地、data 涨跌双色+末价标签 105.0、seed 重排、live 脉冲、自定义涨色。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.412（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 15.7 秒。站点演示卡验证见当轮报告。',
+  },
 ];

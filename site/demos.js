@@ -1442,6 +1442,19 @@
           '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">SKILLS</div>';
       },
     },
+    {
+      name: 'candlestick', desc: 'An OHLC trading chart — seeded candles land one by one, a moving average draws over them, volume along the bottom.',
+      code: 'M.candlestick(frame, { trend: 0.5 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { x: 200, y: 128, cw: 300, ch: 185, n: 20, seed: 7, trend: 0.5, volume: true, live: true };
+        const hero = lf < 118
+          ? M.candlestick(lf, { ...opts, mode: 'in', at: 10, dur: 48 })
+          : M.candlestick(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:440px;top:108px;width:110px;text-align:center;font:800 24px system-ui;letter-spacing:2px;color:#FBF6EC;">TREND</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

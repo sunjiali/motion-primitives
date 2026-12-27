@@ -6862,6 +6862,212 @@ __root.Motion = (function () {
         return '<svg style="position:absolute;left:0;top:0;" width="' + w +
             '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
     }
+    // candlestick — an OHLC trading chart: candles land one by one
+    // left to right on a price axis, each body growing from its open
+    // to its close (mild backOut overshoot) while the wick stretches
+    // to the high/low — the trading-chart read. `data` is caller
+    // candles as [open, high, low, close] tuples (an optional 5th
+    // element is volume); with none, a seeded random walk stands in
+    // (`seed` re-lays it, `trend` -1..1 tilts the drift, default
+    // 0.35, `vol` scales step and wick size, default 1) so the
+    // chart reads instantly. Up candles (close >= open) take `up`
+    // (default green), down take `down` (default red). `ma` (default
+    // true) draws a `maPeriod`-candle (default 7) moving-average
+    // line over the closes as they land, in `maColor` (amber);
+    // `volume` adds a volume strip along the bottom; `grid` is the
+    // number of price intervals (default 4) with price `labels` on
+    // the right; `last` (default true) dashes the final close across
+    // the chart into a price tag; `live` pulses a dot on the last
+    // close. `x`/`y` is the chart centre, `cw`/`ch` its size
+    // (default 760x360), `ink` (default cream) grid and labels.
+    // Candles stagger in over [at, at + dur] (default dur 54);
+    // 'out' drains in reverse order, 'sustain' holds. Distinct
+    // from `bars` (value columns, no OHLC) and `waveform` (audio
+    // bars around a centre line). Returns '' before an 'in' window,
+    // after an 'out' one, and for n 0.
+    function candlestick(frame, o) {
+        o = o || {};
+        const hasData = !!(o.data && o.data.length);
+        const n = Math.round(hasData ? o.data.length
+            : (o.n == null ? 24 : o.n));
+        if (n < 1)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 54);
+        const mode = o.mode || 'in';
+        const raw = clamp01((frame - at) / dur);
+        if (mode === 'in' && raw <= 0)
+            return '';
+        if (mode === 'out' && raw >= 1)
+            return '';
+        const w = o.w || 1280, h = o.h || 720;
+        const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 350 : o.y;
+        const cw = Math.max(60, o.cw == null ? 760 : o.cw);
+        const ch = Math.max(60, o.ch == null ? 360 : o.ch);
+        const seed = o.seed || 0;
+        const ink = o.ink || '#FBF6EC';
+        const up = o.up || '#39D353', down = o.down || '#FF5A5A';
+        // Candles: caller tuples normalised, or a seeded random walk.
+        const candles = [];
+        if (hasData) {
+            o.data.forEach((d) => {
+                const open = d[0] || 0, close = d[3] == null ? open : d[3];
+                const high = Math.max(open, close, d[1] == null ? Math.max(open, close) : d[1]);
+                const low = Math.min(open, close, d[2] == null ? Math.min(open, close) : d[2]);
+                candles.push([open, high, low, close, d[4] == null ? 0.5 : Math.max(0, d[4])]);
+            });
+        }
+        else {
+            const trend = Math.max(-1, Math.min(1, o.trend == null ? 0.35 : o.trend));
+            const vol = Math.max(0.1, o.vol == null ? 1 : o.vol);
+            let price = 100;
+            for (let i = 0; i < n; i++) {
+                const open = price;
+                const step = ((hash(seed * 17.31 + i * 3.71 + 0.6) - 0.5) * 6.4
+                    + trend * 1.15) * vol;
+                const close = open + step;
+                const high = Math.max(open, close)
+                    + hash(seed * 9.17 + i * 5.33 + 1.9) * 1.9 * vol;
+                const low = Math.min(open, close)
+                    - hash(seed * 13.73 + i * 7.91 + 4.2) * 1.9 * vol;
+                const volume = 0.25 + 0.55 * hash(seed * 5.61 + i * 11.13 + 2.7)
+                    + Math.min(0.45, Math.abs(step) * 0.09);
+                candles.push([open, high, low, close, volume]);
+                price = close;
+            }
+        }
+        let lo = Infinity, hi = -Infinity, volMax = 0.001;
+        candles.forEach((c) => {
+            lo = Math.min(lo, c[2]);
+            hi = Math.max(hi, c[1]);
+            volMax = Math.max(volMax, c[4]);
+        });
+        const pad = Math.max(0.5, (hi - lo) * 0.08);
+        lo -= pad;
+        hi += pad;
+        const left = cx - cw / 2, top = cy - ch / 2;
+        const priceH = o.volume ? ch * 0.82 : ch;
+        const Y = (v) => top + (hi - v) / (hi - lo) * priceH;
+        const slot = cw / n, bodyW = Math.max(3, slot * 0.62);
+        const lpOf = (i) => {
+            if (mode === 'sustain')
+                return 1;
+            const frac = n > 1 ? i / (n - 1) : 0;
+            if (mode === 'out')
+                return clamp01((1 - raw) * 1.5 - frac * 0.5);
+            return clamp01(raw * 1.5 - frac * 0.5);
+        };
+        const easeLp = (lp) => {
+            if (o.fn && Easing[o.fn])
+                return Easing[o.fn](lp);
+            if (lp >= 1)
+                return 1;
+            const c1 = 1.0, c3 = c1 + 1; // mild backOut: closes overshoot, settle
+            return 1 + c3 * Math.pow(lp - 1, 3) + c1 * Math.pow(lp - 1, 2);
+        };
+        const gridP = mode === 'sustain' ? 1
+            : mode === 'out' ? clamp01((1 - raw) * 1.8) : clamp01(raw * 1.8);
+        const decimals = hi - lo >= 50 ? 0 : hi - lo >= 5 ? 1 : 2;
+        let body = '';
+        // Price grid + labels, ahead of the candles.
+        const rows = Math.max(1, Math.round(o.grid == null ? 4 : o.grid));
+        for (let k = 0; k <= rows; k++) {
+            const v = lo + (hi - lo) * k / rows, gy = Y(v);
+            body += '<line x1="' + left.toFixed(1) + '" y1="' + gy.toFixed(1) +
+                '" x2="' + (left + cw).toFixed(1) + '" y2="' + gy.toFixed(1) +
+                '" stroke="' + ink + '" stroke-width="' + (k === 0 ? 2 : 1.2) +
+                '" opacity="' + ((k === 0 ? 0.45 : 0.16) * gridP).toFixed(3) + '"/>';
+            if (o.labels !== false) {
+                body += '<text x="' + (left + cw + 12).toFixed(1) + '" y="' +
+                    gy.toFixed(1) + '" dominant-baseline="middle" font-family="system-ui" font-size="16" font-weight="600" fill="' +
+                    ink + '" opacity="' + (0.65 * gridP).toFixed(3) + '">' +
+                    v.toFixed(decimals) + '</text>';
+            }
+        }
+        if (o.volume) {
+            const sepY = top + priceH + ch * 0.03;
+            body += '<line x1="' + left.toFixed(1) + '" y1="' + sepY.toFixed(1) +
+                '" x2="' + (left + cw).toFixed(1) + '" y2="' + sepY.toFixed(1) +
+                '" stroke="' + ink + '" stroke-width="1.2" opacity="' +
+                (0.25 * gridP).toFixed(3) + '"/>';
+        }
+        // Candles, each growing open -> close with its wick.
+        const width = o.width == null ? 2.4 : Math.max(0.5, o.width);
+        candles.forEach((c, i) => {
+            const lp = lpOf(i);
+            if (lp <= 0.01)
+                return;
+            const e = easeLp(lp), ec = clamp01(e);
+            const col = c[3] >= c[0] ? up : down;
+            const shown = c[0] + (c[3] - c[0]) * e;
+            const hiShown = Math.max(c[0], shown)
+                + (c[1] - Math.max(c[0], c[3])) * ec;
+            const loShown = Math.min(c[0], shown)
+                - (Math.min(c[0], c[3]) - c[2]) * ec;
+            const x = left + slot * (i + 0.5);
+            const op = Math.min(1, lp * 2.2);
+            body += '<line x1="' + x.toFixed(1) + '" y1="' + Y(hiShown).toFixed(1) +
+                '" x2="' + x.toFixed(1) + '" y2="' + Y(loShown).toFixed(1) +
+                '" stroke="' + col + '" stroke-width="' + width +
+                '" opacity="' + op.toFixed(3) + '"/>';
+            const yTop = Y(Math.max(c[0], shown));
+            const yBot = Y(Math.min(c[0], shown));
+            body += '<rect x="' + (x - bodyW / 2).toFixed(1) + '" y="' +
+                yTop.toFixed(1) + '" width="' + bodyW.toFixed(1) + '" height="' +
+                Math.max(2.5, yBot - yTop).toFixed(1) + '" rx="2" fill="' + col +
+                '" opacity="' + op.toFixed(3) + '"/>';
+            if (o.volume) {
+                const vh = ch * 0.15 * (c[4] / volMax) * ec;
+                body += '<rect x="' + (x - bodyW / 2).toFixed(1) + '" y="' +
+                    (top + ch - vh).toFixed(1) + '" width="' + bodyW.toFixed(1) +
+                    '" height="' + Math.max(1, vh).toFixed(1) + '" rx="1.5" fill="' +
+                    col + '" opacity="' + (0.34 * op).toFixed(3) + '"/>';
+            }
+        });
+        // Moving average over the closes, drawn as candles land.
+        if (o.ma !== false) {
+            const period = Math.max(2, Math.round(o.maPeriod == null ? 7 : o.maPeriod));
+            const pts = [];
+            for (let i = period - 1; i < n; i++) {
+                if (lpOf(i) <= 0.3)
+                    continue;
+                let sum = 0;
+                for (let j = i - period + 1; j <= i; j++)
+                    sum += candles[j][3];
+                const x = left + slot * (i + 0.5);
+                pts.push(x.toFixed(1) + ',' + Y(sum / period).toFixed(1));
+            }
+            if (pts.length > 1) {
+                body += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' +
+                    (o.maColor || '#FFC53D') + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>';
+            }
+        }
+        // Last close: dashed line into a price tag (+ optional live dot).
+        const lastC = candles[n - 1];
+        if (o.last !== false && lpOf(n - 1) > 0.4) {
+            const col = lastC[3] >= lastC[0] ? up : down;
+            const ly = Y(lastC[3]);
+            const fade = clamp01((lpOf(n - 1) - 0.4) / 0.6);
+            body += '<line x1="' + left.toFixed(1) + '" y1="' + ly.toFixed(1) +
+                '" x2="' + (left + cw).toFixed(1) + '" y2="' + ly.toFixed(1) +
+                '" stroke="' + col + '" stroke-width="1.6" stroke-dasharray="7 6" opacity="' +
+                (0.55 * fade).toFixed(3) + '"/>' +
+                '<rect x="' + (left + cw + 8).toFixed(1) + '" y="' + (ly - 14).toFixed(1) +
+                '" width="68" height="28" rx="5" fill="' + col + '" opacity="' +
+                fade.toFixed(3) + '"/>' +
+                '<text x="' + (left + cw + 42).toFixed(1) + '" y="' + ly.toFixed(1) +
+                '" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="17" font-weight="800" fill="#141118" opacity="' +
+                fade.toFixed(3) + '">' + lastC[3].toFixed(decimals) + '</text>';
+            if (o.live) {
+                const x = left + slot * (n - 0.5);
+                const pr = 5 + 2.2 * Math.sin(frame * 0.35);
+                body += '<circle cx="' + x.toFixed(1) + '" cy="' + ly.toFixed(1) +
+                    '" r="' + pr.toFixed(1) + '" fill="' + col + '" stroke="' + ink +
+                    '" stroke-width="1.8" opacity="' + (0.9 * fade).toFixed(3) + '"/>';
+            }
+        }
+        return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+            '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -7268,7 +7474,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (144 functions)
+# motion-primitives API — the full catalog (145 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -555,6 +555,14 @@ M.radarChart(frame: number, o: { axes?: number; data?: number[]; series?: number
 ```
 
 A spider chart: `axes` (default 6) spokes radiate from the centre over a web of `rings` (default 4) concentric polygons (`grid:'circle'` for round rings), and each series is a filled polygon whose vertices grow out along their axes to their values — the skills-comparison read. `data` is one series on a 0..`max` scale (default max 100); `series` is several, one polygon each, coloured from `colors` (default blue/amber/pink/green) or single `color`; with neither, a seeded profile (hash, 45-95% of max) stands in. `labels` names the axes (its length sets `axes`; default PWR/SPD/RNG/CTL/END/ACC). Vertices land axis by axis on a stagger with a backOut overshoot over [at, at + dur] (default dur 42); 'out' drains in reverse axis order, 'sustain' holds. `dots` (default true) marks vertices, `values` counts each vertex's number up as it lands, `fill` (default 0.28) the polygon wash, `names` + `legend` a swatch row under the chart, `rotate` (default -90, first axis up) and `spin` (deg/frame) turn the web with labels upright. `x`/`y` is the centre, `r` (default 220) the web radius, `ink` (default cream) web and labels. Distinct from `donutChart` (shares of a ring) and `gauge` (one value on a dial). Returns '' before an 'in' window, after an 'out' one, and for fewer than 3 axes.
+
+### `candlestick`
+
+```ts
+M.candlestick(frame: number, o: { n?: number; data?: number[][]; seed?: number; trend?: number; vol?: number; cw?: number; ch?: number; up?: string; down?: string; ma?: boolean; maPeriod?: number; maColor?: string; volume?: boolean; grid?: number; labels?: boolean; last?: boolean; live?: boolean; width?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; ink?: string; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+An OHLC trading chart: candles land one by one left to right on a price axis, each body growing from open to close (mild backOut overshoot) while the wick stretches to the high/low. `data` is caller candles as [open, high, low, close] tuples (optional 5th element volume); with none, a seeded random walk stands in (`seed` re-lays, `trend` -1..1 tilts drift default 0.35, `vol` scales steps/wicks). Up candles take `up` (green), down take `down` (red). `ma` (default true) draws a `maPeriod`-candle (default 7) moving-average line over the closes in `maColor`; `volume` adds a bottom volume strip; `grid` price intervals (default 4) with right-side price `labels`; `last` (default true) dashes the final close into a price tag, `live` pulses a dot on it. `x`/`y` chart centre, `cw`/`ch` size (default 760x360), `ink` grid/labels. Candles stagger in over [at, at + dur] (default dur 54); 'out' drains in reverse, 'sustain' holds. Distinct from `bars` (value columns) and `waveform` (audio bars). Returns '' before an 'in' window, after an 'out' one, and for n 0.
 
 ### `morphShape`
 

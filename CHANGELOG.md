@@ -2,6 +2,41 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.115.0] — 2026-12-27
+
+### Added — `candlestick` primitive + `candlestick` composition
+
+- **`candlestick(frame, { n?, data?, seed?, trend?, vol?, cw?, ch?, up?, down?, ma?, maPeriod?, maColor?, volume?, grid?, labels?, last?, live?, width?, mode?, at?, dur?, fn?, ink?, x?, y?, w?, h? })`** —
+  an OHLC trading chart: candles land one by one left to right on
+  a price axis, each body growing from open to close (mild
+  backOut overshoot) while the wick stretches to the high/low.
+  `data` is caller candles as [open, high, low, close] tuples
+  (optional 5th element volume); with none, a seeded random walk
+  stands in (`seed` re-lays, `trend` -1..1 tilts the drift,
+  default 0.35, `vol` scales steps and wicks). Up candles take
+  `up` (green), down take `down` (red). `ma` (default true)
+  draws a `maPeriod`-candle (default 7) moving-average line over
+  the closes as they land; `volume` adds a bottom volume strip;
+  `grid` price intervals (default 4) with right-side price
+  `labels`; `last` (default true) dashes the final close into a
+  price tag, `live` pulses a dot on it. Candles stagger in over
+  [at, at + dur] (default dur 54); 'out' drains in reverse
+  order, 'sustain' holds. Filed by the 2026-12-24 research
+  supplement (gap analysis next to bars/donutChart/gauge/
+  radarChart). Distinct from `bars` (value columns, no OHLC) and
+  `waveform` (audio bars around a centre line).
+- **`candlestick` composition** (150 f) — a seeded up-trend chart
+  with moving average, volume strip and live last-price tag; a
+  smaller down-trending chart runs bottom-right, both drain
+  back. Demo card + Prompt Gallery entry.
+- X/social sweep (candlestick chart animation / data
+  visualization / seamless loop / UI micro-interaction queries,
+  60 results): no new buildable primitive filed — candlestick
+  results were trading-education subject matter corroborating
+  tonight's build (e.g. Avid Trader's labelled OHLC candle
+  https://www.facebook.com/reel/1570463970737879/). Remaining
+  backlog: `spirograph`, `voronoi`.
+
 ## [0.114.0] — 2026-12-26
 
 ### Added — `radarChart` primitive + `radar-chart` composition

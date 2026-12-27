@@ -6,6 +6,39 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### Chart (v0.115)
+- ~~`candlestick`~~ — shipped in v0.115.0 (see Implemented). Original note: OHLC candles landing one by one on a price
+  axis, wicks and bodies, up/down colours, optional moving
+  average line drawing over them; the trading-chart read.
+  As shipped: `n` (default 24) candles centred on (`x`,`y`) in a
+  `cw` x `ch` (default 760x360) chart; caller `data` as
+  [open, high, low, close] tuples (optional 5th = volume) or a
+  seeded random walk (`seed` re-lays, `trend` -1..1 drift
+  default 0.35, `vol` step/wick scale). Bodies grow open->close
+  with mild backOut overshoot, wicks stretch to high/low, up
+  green / down red (`up`/`down` override). `ma` (default true)
+  draws the `maPeriod` (default 7) moving average over closes as
+  candles land (points wait for lp > 0.3 so the line never runs
+  ahead of landed candles — first stills showed it reaching the
+  last candle while it was still tiny), `volume` bottom strip,
+  `grid` (default 4) price intervals with right-side `labels`,
+  `last` dashed final close into a price tag, `live` pulsing
+  dot on it. Stagger in over [at, at + dur] (default dur 54),
+  'out' drains in reverse, 'sustain' holds. Node-asserted:
+  nothing before `at`, drained after `out`, n 0 empty, 25 rects
+  default (24 bodies + tag), MA polyline present / ma:false
+  drops it, volume 49 rects, mid-window partial, data up/down
+  colours + last tag 105.0, seed re-lays, live pulses, custom
+  up colour. Stills: frame 0 title + TREND only; frame 35
+  candles landing left-to-right (right side still small), MA
+  trailing, volume strip filling; frame 80 hero settled with
+  109.1 tag + live dot, down-trend sub-chart bottom-right;
+  frame 149 byte-identical to frame 0. Distinct from `bars`
+  (value columns) and `waveform` (audio bars). Demo card +
+  `candlestick` composition (150 f) + Prompt Gallery entry.
+  Remaining backlog: spirograph / voronoi (2026-12-27 sweep:
+  0 new filed).
+
 ### Chart (v0.114)
 - ~~`radarChart`~~ — shipped in v0.114.0 (see Implemented). Original note: spider chart: axes radiating from a centre,
   polygon(s) growing out along each axis to their values over
@@ -3494,7 +3527,7 @@ radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
 - ~~`radarChart`~~ — shipped in v0.114.0 (see Implemented). Original note: spider chart: axes radiating from a centre,
   polygon(s) growing out along each axis to their values over
   a web of rings, axis labels; the skills-comparison read.
-- `candlestick` — OHLC candles landing one by one on a price
+- ~~`candlestick`~~ — shipped in v0.115.0 (see Implemented). Original note: OHLC candles landing one by one on a price
   axis, wicks and bodies, up/down colours, optional moving
   average line drawing over them; the trading-chart read.
 - `spirograph` — hypotrochoid curve drawing itself: a pen
