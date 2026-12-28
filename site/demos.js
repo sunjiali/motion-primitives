@@ -1455,6 +1455,19 @@
           '<div style="position:absolute;left:440px;top:108px;width:110px;text-align:center;font:800 24px system-ui;letter-spacing:2px;color:#FBF6EC;">TREND</div>';
       },
     },
+    {
+      name: 'spirograph', desc: 'A hypotrochoid rosette drawing itself — a pen rides a toothed wheel rolling inside a ring, three nested pens, gear fading as it completes.',
+      code: 'M.spirograph(frame, { ring: 84, wheel: 36 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { x: 190, y: 128, r: 92, ring: 84, wheel: 36, pen: 0.78, pens: 3 };
+        const hero = lf < 118
+          ? M.spirograph(lf, { ...opts, mode: 'in', at: 10, dur: 72 })
+          : M.spirograph(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">ROSETTE</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

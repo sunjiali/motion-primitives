@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (145 functions)
+# motion-primitives API — the full catalog (146 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -563,6 +563,14 @@ M.candlestick(frame: number, o: { n?: number; data?: number[][]; seed?: number; 
 ```
 
 An OHLC trading chart: candles land one by one left to right on a price axis, each body growing from open to close (mild backOut overshoot) while the wick stretches to the high/low. `data` is caller candles as [open, high, low, close] tuples (optional 5th element volume); with none, a seeded random walk stands in (`seed` re-lays, `trend` -1..1 tilts drift default 0.35, `vol` scales steps/wicks). Up candles take `up` (green), down take `down` (red). `ma` (default true) draws a `maPeriod`-candle (default 7) moving-average line over the closes in `maColor`; `volume` adds a bottom volume strip; `grid` price intervals (default 4) with right-side price `labels`; `last` (default true) dashes the final close into a price tag, `live` pulses a dot on it. `x`/`y` chart centre, `cw`/`ch` size (default 760x360), `ink` grid/labels. Candles stagger in over [at, at + dur] (default dur 54); 'out' drains in reverse, 'sustain' holds. Distinct from `bars` (value columns) and `waveform` (audio bars). Returns '' before an 'in' window, after an 'out' one, and for n 0.
+
+### `spirograph`
+
+```ts
+M.spirograph(frame: number, o: { ring?: number; wheel?: number; pen?: number; pens?: number; gear?: boolean; glow?: boolean; width?: number; rotate?: number; spin?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; ink?: string; x?: number; y?: number; r?: number; w?: number; h?: number }): string
+```
+
+A hypotrochoid rosette drawing itself: a pen riding a toothed wheel rolling inside a toothed ring traces the curve — the harmonograph read. `ring`/`wheel` are gear teeth (default 84/36): petals = ring/gcd(ring, wheel), the pen closes after wheel/gcd turns. `pen` (default 0.78) is the pen distance from the wheel centre as a fraction of the wheel radius — near 1 cusps, small rounds, above 1 loops. `pens` (default 3) nests extra pens at shrinking radii, each turned half a petal-step, coloured from `colors` or single `color`. `gear` (default true) shows ring, tooth ticks, rolling wheel and pen arm while drawing, fading as it completes; `glow` (default true) under-strokes wide and faint. `x`/`y` centre, `r` (default 210) ring radius, `ink` gear. Draws over [at, at + dur] (default dur 72); 'out' retracts along itself, 'sustain' holds with the pen still riding. Distinct from `kaleidoscope` (mirrored motif) and `drawOn` (caller path). Returns '' before an 'in' window, after an 'out' one, and for pens 0.
 
 ### `morphShape`
 

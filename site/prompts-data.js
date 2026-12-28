@@ -1031,4 +1031,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.115.0 发布（candlestick 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 TREND / 35 帧蜡烛自左向右落地中、右侧尚小、均线尾随、量柱带填充中 / 80 帧 hero 落定、末价标签 109.1 与 live 点在场、右下下行小图运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 25 个 rect（24 实体+末价标签）、均线 polyline 在场/ma:false 去掉、volume 49 个 rect、in 中段部分落地、data 涨跌双色+末价标签 105.0、seed 重排、live 脉冲、自定义涨色。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.412（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 15.7 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'spirograph',
+    title: 'Spirograph — The Rosette Draws Itself',
+    blurb: 'A pen riding a toothed wheel inside a ring traces a 7-petal hypotrochoid in three nested colours, gear fading as it completes; a smaller 10-petal rosette runs bottom-right, then both retract.',
+    video: 'videos/spirograph.mp4',
+    tags: ['spirograph', 'hypotrochoid', 'rosette', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.116',
+    prompt:
+`用 motion-primitives 做一条 5 秒的万花尺展示片，composition 名 spirograph，核心只用一个新原语 M.spirograph。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「spirograph」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「ROSETTE」（66px，800 字重，字距 8px，left 880、top 190、宽 340 居中）全程静止；hero 玫瑰线中心 x 430、y 365、齿圈半径 205，齿圈 84 齿、滚轮 36 齿（7 瓣、滚轮中心转 3 圈闭合），笔距为滚轮半径的 0.78，三支嵌套笔（半径逐支缩小、逐支转半个瓣距）粉 #FF6B81 / 琥珀 #FFC53D / 青 #3FB6A8，宽淡辉光垫底，描绘时齿圈刻度+滚轮+笔臂可见、画完淡出，10–82 帧 'in'（dur 72）曲线自画成形，118–138 帧 'out'（dur 20）沿原路回收；右下小图中心 x 1050、y 545、半径 105、齿圈 60 齿滚轮 42 齿（10 瓣）、笔距 0.6、双笔琥珀/蓝，55–95 帧入场、122–138 帧回收；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.spirograph(frame, { ring: 84, wheel: 36 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：曲线必须是真 hypotrochoid（笔在滚轮上、滚轮在齿圈内滚动），花瓣数由齿数比决定，不许用旋转复制的花瓣图案冒充；笔尖必须钉在曲线当前端点、滚轮必须与齿圈内切；齿轮只在描绘时出现、完成即淡出，不许整图淡入/缩放冒充描绘；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.116.0 发布（spirograph 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 ROSETTE / 40 帧齿圈+滚轮+笔臂在场、笔尖钉在粉色曲线端点、三笔描绘中 / 95 帧 hero 7 瓣玫瑰线落定齿轮已淡出、右下琥珀/蓝 10 瓣小图运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后回收、pens 0 不画、默认 6 条 path（3 笔+辉光）、单笔无辉光 1 条、in 中段部分描绘、曲线首尾点闭合、ring/wheel 与 pen 改形、gear 线条在场/gear:false 去掉、sustain 笔尖续跑、自定义颜色。成片 mp4 抽帧（95 帧）与静帧像素比对均值通道差 1.535（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 15.6 秒。站点演示卡验证见当轮报告。',
+  },
 ];

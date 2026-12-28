@@ -6,6 +6,38 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.116)
+- ~~`spirograph`~~ — shipped in v0.116.0 (see Implemented). Original note: hypotrochoid curve drawing itself: a pen
+  riding a rolling circle inside a ring traces the rosette,
+  optionally several pens / colour cycling; the harmonograph
+  read.
+  As shipped: `ring`/`wheel` gear teeth (default 84/36) set
+  the figure — petals = ring/gcd (7), pen closes after
+  wheel/gcd turns (3); `pen` (default 0.78 of the wheel
+  radius) cusps near 1, rounds when small, loops above 1.
+  `pens` (default 3) nests extra pens at shrinking radii,
+  each turned half a petal-step, coloured pink/amber/teal by
+  default. `gear` (default true) shows ring + tooth ticks +
+  rolling wheel + pen arm while drawing, fading as the curve
+  completes; `glow` under-strokes wide and faint. Draws over
+  [at, at + dur] (default dur 72, cubicInOut), 'out' retracts
+  along itself, 'sustain' holds with the pen still riding;
+  `rotate`/`spin` turn the figure. Node-asserted: nothing
+  before `at`, retracted after 'out', pens 0 empty, default
+  6 paths (3 pens + glow), pens 1/no-glow 1 path, mid-window
+  partial, curve closes on its start point, ring/wheel and
+  pen re-lay, gear lines present/absent, sustain pen rides,
+  custom colour, frame-pure. Stills: frame 0 title + ROSETTE
+  only; frame 40 gear ring + rolling wheel + pen arm on the
+  pink curve's head, three pens part-drawn; frame 95 hero
+  7-petal rosette settled (gear faded), 10-petal amber/blue
+  sub-rosette bottom-right; frame 149 byte-identical to
+  frame 0. Distinct from `kaleidoscope` (mirrored motif) and
+  `drawOn` (caller path). Demo card + `spirograph`
+  composition (150 f) + Prompt Gallery entry.
+  Remaining backlog: voronoi / phyllotaxis (2026-12-28 sweep:
+  1 new filed, phyllotaxis behind voronoi).
+
 ### Chart (v0.115)
 - ~~`candlestick`~~ — shipped in v0.115.0 (see Implemented). Original note: OHLC candles landing one by one on a price
   axis, wicks and bodies, up/down colours, optional moving
@@ -3530,10 +3562,16 @@ radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
 - ~~`candlestick`~~ — shipped in v0.115.0 (see Implemented). Original note: OHLC candles landing one by one on a price
   axis, wicks and bodies, up/down colours, optional moving
   average line drawing over them; the trading-chart read.
-- `spirograph` — hypotrochoid curve drawing itself: a pen
+- ~~`spirograph`~~ — shipped in v0.116.0 (see Implemented). Original note: hypotrochoid curve drawing itself: a pen
   riding a rolling circle inside a ring traces the rosette,
   optionally several pens / colour cycling; the harmonograph
   read.
 - `voronoi` — seeded sites drifting slowly, cells recomputed
   per frame (half-plane clipping), fills grading by hash,
   sites as dots; the stained-glass / cell read.
+- `phyllotaxis` — golden-angle dot spiral: seeds placed at
+  137.5-degree increments, radius growing with sqrt(index),
+  blooming centre-outward with size/colour grading by radius,
+  slow rotation; the sunflower / pinecone read. (Filed
+  2026-12-28 sweep: @polyhop's Phyllotaxis Flow
+  https://www.instagram.com/p/Dcj6NVAlvEE/.)

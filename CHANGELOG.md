@@ -2,6 +2,45 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.116.0] — 2026-12-28
+
+### Added — `spirograph` primitive + `spirograph` composition
+
+- **`spirograph(frame, { ring?, wheel?, pen?, pens?, gear?, glow?, width?, rotate?, spin?, mode?, at?, dur?, fn?, color?, colors?, ink?, x?, y?, r?, w?, h? })`** —
+  a hypotrochoid rosette drawing itself: a pen riding a toothed
+  wheel rolling inside a toothed ring traces the curve, the
+  harmonograph read. `ring`/`wheel` are gear teeth (default
+  84/36): petals = ring/gcd(ring, wheel) (7 by default), the
+  pen closes after wheel/gcd turns. `pen` (default 0.78) is
+  the pen distance from the wheel centre as a fraction of the
+  wheel radius — near 1 the lobes cusp, small values round
+  into a wavy ring, above 1 loops. `pens` (default 3) nests
+  extra pens at shrinking radii, each turned half a petal-step
+  and coloured from `colors` (or single `color`). `gear`
+  (default true) shows the ring with tooth ticks, the rolling
+  wheel and the pen arm while the curve draws, fading out as
+  it completes; `glow` (default true) under-strokes each curve
+  wide and faint. Draws over [at, at + dur] (default dur 72);
+  'out' retracts the curve back along itself, 'sustain' holds
+  the full rosette with the pen still riding. Filed by the
+  2026-12-24 research supplement (gap analysis). Distinct from
+  `kaleidoscope` (mirrored motif, no traced curve) and
+  `drawOn` (caller path).
+- **`spirograph` composition** (150 f) — a 7-petal rosette in
+  three nested pens with the gear visible while it draws; a
+  smaller 10-petal rosette runs bottom-right, both retract
+  back along themselves. Demo card + Prompt Gallery entry.
+- X/social sweep (spirograph/harmonograph, generative curve,
+  pen plotter, mathematical curve + voronoi, Lottie, isometric,
+  easing queries, 63 results): 1 new buildable primitive filed
+  — `phyllotaxis` (golden-angle dot spiral blooming centre-out;
+  @polyhop's Phyllotaxis Flow
+  https://www.instagram.com/p/Dcj6NVAlvEE/), queued behind
+  `voronoi`. Spirograph/harmonograph posts corroborate
+  tonight's build (e.g. @nitesh_n.a_frontend's gears-drawing
+  explainer https://www.instagram.com/reel/DecbHC2Tio6/).
+  Remaining backlog: `voronoi`, `phyllotaxis`.
+
 ## [0.115.0] — 2026-12-27
 
 ### Added — `candlestick` primitive + `candlestick` composition

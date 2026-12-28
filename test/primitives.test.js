@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart', 'candlestick'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart', 'candlestick', 'spirograph'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1949,6 +1949,35 @@ test('candlestick: OHLC candles land one by one on a price axis', () => {
   assert.ok(M.candlestick(80, { mode: 'sustain', up: '#FF0000' }).includes('#FF0000'),
     'custom up colour reaches the bodies');
   assert.equal(M.candlestick(80, { mode: 'sustain' }), full, 'frame-pure');
+});
+
+test('spirograph: a hypotrochoid rosette draws itself, pen riding a rolling wheel', () => {
+  const paths = (h) => (h.match(/<path/g) || []).length;
+  assert.equal(M.spirograph(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.spirograph(200, { mode: 'out', at: 118, dur: 20 }), '', 'retracted after an out window');
+  assert.equal(M.spirograph(80, { pens: 0 }), '', 'pens 0 draws nothing');
+  const full = M.spirograph(80, { mode: 'sustain' });
+  assert.equal(paths(full), 6, 'default 3 pens, each curve plus its glow under-stroke');
+  assert.equal(paths(M.spirograph(80, { mode: 'sustain', pens: 1, glow: false })), 1,
+    'one pen, no glow, one curve');
+  assert.ok(M.spirograph(40, { at: 10, dur: 72 }).length < full.length,
+    'in draws the curve progressively, partial mid-window');
+  const closed = M.spirograph(80, { mode: 'sustain', pens: 1, glow: false, gear: false });
+  const pts = closed.match(/d="M ([^"]+)"/)[1].split(' L ');
+  assert.equal(pts[0], pts[pts.length - 1], 'the curve closes on its start point');
+  assert.notEqual(M.spirograph(80, { mode: 'sustain', ring: 60, wheel: 42 }), full,
+    'ring/wheel teeth re-lay the petals');
+  assert.notEqual(M.spirograph(80, { mode: 'sustain', pen: 0.3 }), full,
+    'pen radius reshapes the lobes');
+  assert.ok(M.spirograph(40, { at: 10, dur: 72 }).includes('<line'),
+    'gear ring ticks and pen arm show while drawing');
+  assert.ok(!M.spirograph(40, { at: 10, dur: 72, gear: false }).includes('<line'),
+    'gear:false hides the mechanism');
+  assert.notEqual(M.spirograph(81, { mode: 'sustain' }), full,
+    'sustain keeps the pen riding');
+  assert.ok(M.spirograph(80, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
+    'custom colour reaches the curve');
+  assert.equal(M.spirograph(80, { mode: 'sustain' }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

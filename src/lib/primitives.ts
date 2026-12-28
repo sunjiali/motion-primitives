@@ -1166,6 +1166,14 @@ interface CandlestickOpts extends EaseOpts {
   ink?: string;
   x?: number; y?: number; w?: number; h?: number;
 }
+interface SpirographOpts extends EaseOpts {
+  ring?: number; wheel?: number; pen?: number; pens?: number;
+  gear?: boolean; glow?: boolean; width?: number;
+  rotate?: number; spin?: number;
+  mode?: 'in' | 'out' | 'sustain';
+  color?: string; colors?: string[]; ink?: string;
+  x?: number; y?: number; r?: number; w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -7895,6 +7903,131 @@ __root.Motion = (function () {
       '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
   }
 
+  // spirograph — a hypotrochoid rosette drawing itself: a pen
+  // riding a toothed wheel rolling inside a toothed ring traces
+  // the curve, the harmonograph read. `ring`/`wheel` are gear
+  // teeth (default 84/36): petals = ring/gcd(ring, wheel) (7 by
+  // default), the pen closes after wheel/gcd turns of the wheel
+  // centre. `pen` (default 0.78) is the pen's distance from the
+  // wheel centre as a fraction of the wheel radius — near 1 the
+  // lobes cusp, small values round into a wavy ring, above 1
+  // loops. `pens` (default 3) nests extra pens at shrinking pen
+  // radii, each turned half a petal-step further and coloured
+  // from `colors` (or single `color`). `gear` (default true)
+  // shows the ring with tooth ticks, the rolling wheel and the
+  // pen arm while the curve draws, fading out as it completes;
+  // `glow` (default true) under-strokes each curve wide and
+  // faint. `x`/`y` is the centre, `r` (default 210) the ring
+  // radius, `ink` (default cream) the gear. Draws over
+  // [at, at + dur] (default dur 72); 'out' retracts the curve
+  // back along itself, 'sustain' holds the full rosette with
+  // the pen still riding. `rotate`/`spin` (deg, deg/frame) turn
+  // the whole figure. Distinct from `kaleidoscope` (mirrored
+  // motif, no traced curve) and `drawOn` (caller path). Returns
+  // '' before an 'in' window, after an 'out' one, and for
+  // pens 0.
+  function spirograph(frame: number, o: SpirographOpts): string {
+    o = o || ({} as SpirographOpts);
+    const pens = Math.round(o.pens == null ? 3 : o.pens);
+    if (pens < 1) return '';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 72);
+    const mode = o.mode || 'in';
+    const raw = clamp01((frame - at) / dur);
+    if (mode === 'in' && raw <= 0) return '';
+    if (mode === 'out' && raw >= 1) return '';
+    const fn = Easing[o.fn || 'cubicInOut'] || Easing.cubicInOut;
+    const frac = mode === 'sustain' ? 1 : mode === 'out' ? 1 - fn(raw) : fn(raw);
+    if (frac <= 0) return '';
+    const w = o.w || 1280, h = o.h || 720;
+    const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 350 : o.y;
+    const rMax = Math.max(30, o.r == null ? 210 : o.r);
+    const ring = Math.max(6, Math.round(o.ring == null ? 84 : o.ring));
+    const wheel = Math.max(3, Math.min(ring - 1,
+      Math.round(o.wheel == null ? 36 : o.wheel)));
+    const pen = Math.max(0, Math.min(1.6, o.pen == null ? 0.78 : o.pen));
+    const width = Math.max(0.6, o.width == null ? 2.6 : o.width);
+    const ink = o.ink || '#FBF6EC';
+    const palette = o.colors && o.colors.length ? o.colors
+      : o.color ? [o.color]
+      : ['#FF6B81', '#FFC53D', '#3FB6A8', '#4EA8FF', '#B388FF'];
+    const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+    const g = gcd(ring, wheel);
+    const petals = ring / g, turns = wheel / g;
+    const rr = wheel / ring; // wheel radius, ring radius = 1
+    const total = Math.PI * 2 * turns;
+    const steps = Math.max(360, Math.min(1600, Math.round(turns * 220)));
+    const drawn = Math.max(2, Math.round(frac * steps));
+    // Pen point at wheel-centre angle t, pen radius d (ring = 1).
+    const pt = (t: number, d: number, rot: number): [number, number] => {
+      const px = (1 - rr) * Math.cos(t) + d * Math.cos(((1 - rr) / rr) * t);
+      const py = (1 - rr) * Math.sin(t) - d * Math.sin(((1 - rr) / rr) * t);
+      const cr = Math.cos(rot), sr = Math.sin(rot);
+      return [cx + (px * cr - py * sr) * rMax, cy + (px * sr + py * cr) * rMax];
+    };
+    let body = '';
+    for (let k = pens - 1; k >= 0; k--) {
+      const d = pen * rr * (1 - k * 0.3);
+      const rot = k * (Math.PI / petals) * 0.5;
+      const col = palette[k % palette.length];
+      let dAttr = '';
+      for (let i = 0; i <= drawn; i++) {
+        const p = pt((i / steps) * total, d, rot);
+        dAttr += (i === 0 ? 'M ' : ' L ') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+      }
+      if (o.glow !== false) {
+        body += '<path d="' + dAttr + '" fill="none" stroke="' + col +
+          '" stroke-width="' + (width * 3.4).toFixed(1) +
+          '" stroke-linecap="round" stroke-linejoin="round" opacity="0.16"/>';
+      }
+      body += '<path d="' + dAttr + '" fill="none" stroke="' + col +
+        '" stroke-width="' + width.toFixed(1) +
+        '" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>';
+    }
+    if (o.gear !== false) {
+      const gearOp = mode === 'sustain' ? 0.85
+        : clamp01(Math.min(raw, 1 - raw) * 8) * 0.85;
+      if (gearOp > 0.01) {
+        // Head angle: where the pen is now (sustain keeps riding).
+        const tHead = mode === 'sustain'
+          ? total + (frame - at) * (total / dur)
+          : frac * total;
+        const wx = cx + (1 - rr) * rMax * Math.cos(tHead);
+        const wy = cy + (1 - rr) * rMax * Math.sin(tHead);
+        const head = pt(tHead, pen * rr, 0);
+        let ticks = '';
+        const tickEvery = Math.max(1, Math.round(ring / 42));
+        for (let i = 0; i < ring; i += tickEvery) {
+          const a = (i / ring) * Math.PI * 2;
+          ticks += '<line x1="' + (cx + Math.cos(a) * rMax * 0.965).toFixed(1) +
+            '" y1="' + (cy + Math.sin(a) * rMax * 0.965).toFixed(1) +
+            '" x2="' + (cx + Math.cos(a) * rMax).toFixed(1) +
+            '" y2="' + (cy + Math.sin(a) * rMax).toFixed(1) +
+            '" stroke="' + ink + '" stroke-width="1.6"/>';
+        }
+        body += '<g opacity="' + gearOp.toFixed(3) + '">' + ticks +
+          '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) +
+          '" r="' + rMax.toFixed(1) + '" fill="none" stroke="' + ink +
+          '" stroke-width="1.6" opacity="0.55"/>' +
+          '<circle cx="' + wx.toFixed(1) + '" cy="' + wy.toFixed(1) +
+          '" r="' + (rr * rMax).toFixed(1) + '" fill="none" stroke="' + ink +
+          '" stroke-width="1.6" opacity="0.8"/>' +
+          '<line x1="' + wx.toFixed(1) + '" y1="' + wy.toFixed(1) +
+          '" x2="' + head[0].toFixed(1) + '" y2="' + head[1].toFixed(1) +
+          '" stroke="' + ink + '" stroke-width="1.6" opacity="0.8"/>' +
+          '<circle cx="' + head[0].toFixed(1) + '" cy="' + head[1].toFixed(1) +
+          '" r="5" fill="' + palette[0] + '" stroke="' + ink +
+          '" stroke-width="1.8"/></g>';
+      }
+    }
+    const rotDeg = (o.rotate || 0) + frame * (o.spin || 0);
+    if (rotDeg) {
+      body = '<g transform="rotate(' + rotDeg.toFixed(2) + ' ' + cx.toFixed(1) +
+        ' ' + cy.toFixed(1) + ')">' + body + '</g>';
+    }
+    return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+      '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -8310,7 +8443,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,
