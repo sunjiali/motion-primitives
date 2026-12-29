@@ -1468,6 +1468,19 @@
           '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">ROSETTE</div>';
       },
     },
+    {
+      name: 'voronoi', desc: 'Seeded sites drift slowly and their stained-glass cells are recomputed every frame — borders breathe as cells trade area.',
+      code: 'M.voronoi(frame, { n: 30 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { x: 190, y: 128, cw: 320, ch: 190, n: 24, seed: 7 };
+        const hero = lf < 118
+          ? M.voronoi(lf, { ...opts, mode: 'in', at: 10, dur: 48 })
+          : M.voronoi(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">CELLS</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

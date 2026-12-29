@@ -1047,4 +1047,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.116.0 发布（spirograph 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 ROSETTE / 40 帧齿圈+滚轮+笔臂在场、笔尖钉在粉色曲线端点、三笔描绘中 / 95 帧 hero 7 瓣玫瑰线落定齿轮已淡出、右下琥珀/蓝 10 瓣小图运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后回收、pens 0 不画、默认 6 条 path（3 笔+辉光）、单笔无辉光 1 条、in 中段部分描绘、曲线首尾点闭合、ring/wheel 与 pen 改形、gear 线条在场/gear:false 去掉、sustain 笔尖续跑、自定义颜色。成片 mp4 抽帧（95 帧）与静帧像素比对均值通道差 1.535（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 15.6 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'voronoi',
+    title: 'Voronoi — Stained Glass That Breathes',
+    blurb: 'Thirty seeded sites drift on hash orbits and their stained-glass cells are recomputed every frame by half-plane clipping, borders breathing as cells trade area; a smaller amber/blue panel runs bottom-right, then both drain back into their sites.',
+    video: 'videos/voronoi.mp4',
+    tags: ['voronoi', 'stained-glass', 'cells', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.117',
+    prompt:
+`用 motion-primitives 做一条 5 秒的 Voronoi 彩色玻璃展示片，composition 名 voronoi，核心只用一个新原语 M.voronoi。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「voronoi」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「CELLS」（66px，800 字重，字距 8px，left 880、top 190、宽 340 居中）全程静止；hero 玻璃面板中心 x 430、y 375、宽 720、高 420，30 个种子站点（seed 7，Lloyd 松弛 2 轮匀布），每帧半平面裁剪重算细胞（每格是离自己站点最近的区域），六色粉/琥珀/青/蓝/紫/橙按 hash 分配、填充透明度按 hash 分级，细胞向质心收缩 5% 露出深色 grout 缝，站点以奶油圆点标记，站点绕锚点以各自 hash 速率/相位/方向漂移、边界呼吸、细胞互换面积，10–58 帧 'in'（dur 48）细胞自站点由中心向外生长（轻微 backOut 过冲），118–138 帧 'out'（dur 20）由外向内排空回站点；右下小图中心 x 1050、y 545、宽 330、高 190、16 个站点、seed 11、琥珀/蓝双色，55–91 帧入场、122–138 帧排空；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.voronoi(frame, { n: 30 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：细胞必须是真 Voronoi（半平面裁剪、每格离自己站点最近），不许用预画多边形拼贴冒充；站点漂移时边界必须随之重算、相邻细胞严丝合缝只隔 grout 缝，不许整图平移/缩放冒充呼吸；入场细胞自站点生长，不许整面板淡入；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.117.0 发布（voronoi 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 CELLS / 35 帧 hero 玻璃长满、边界呼吸中 / 80 帧 hero 落定漂移、右下 16 站点琥珀/蓝小图运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 28 细胞+28 站点圆点、sites:false 无圆点、in 中段部分生长（14 帧 11 细胞）、points 自定义 3 细胞、漂移改变画面、speed 0 冻结、seed 重排、relax 改布局、自定义颜色。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.567（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.5 秒。站点演示卡无头 Chrome 验证：hover 重播后采样 17 个不同状态、最多 24 细胞、控制台 0 报错。',
+  },
 ];

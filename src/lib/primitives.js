@@ -7195,6 +7195,194 @@ __root.Motion = (function () {
         return '<svg style="position:absolute;left:0;top:0;" width="' + w +
             '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' + body + '</svg>';
     }
+    // voronoi — seeded sites drifting slowly, cells recomputed per
+    // frame by half-plane clipping (each cell is the region nearer
+    // its site than any other), fills graded by hash, sites as
+    // dots; the stained-glass / cell read. `n` (default 28) sites
+    // scatter by hash inside a `cw` x `ch` (default 760x440) panel
+    // centred on (`x`,`y`), or caller `points` as [fx, fy] fractions
+    // of the panel. `relax` (default 2) Lloyd iterations pull each
+    // anchor to its cell centroid before drifting, so cells come out
+    // even instead of clumped (0 keeps the raw scatter). Sites orbit
+    // their anchors at `drift` px (default 26) and `speed` rad/frame
+    // (default 0.01, 0 freezes the glass exactly), each on its own
+    // hash rate, phase and direction, so borders breathe and cells
+    // trade area. `gap` (default 0.05) shrinks each cell toward its
+    // centroid, opening grout lines of background between cells;
+    // `grout`/`groutWidth` stroke the cell edges, `fill` (default
+    // 0.88) scales fill opacity (graded per cell by hash; single
+    // `color` rides a wider opacity grade), `sites` (default true)
+    // marks each site with a dot in `ink` (default cream). Cells
+    // grow out of their sites centre-first with a mild backOut over
+    // [at, at + dur] (default dur 48); 'out' drains back into the
+    // sites outside-in, 'sustain' holds the living glass. Distinct
+    // from `constellation` (nodes and links, no cells) and
+    // `kaleidoscope` (mirrored motif). Returns '' before an 'in'
+    // window, after an 'out' one, and for n 0.
+    function voronoi(frame, o) {
+        o = o || {};
+        const seed = o.seed == null ? 7 : o.seed;
+        const pts = o.points && o.points.length ? o.points : null;
+        const n = Math.min(160, Math.round(pts ? pts.length
+            : o.n == null ? 28 : o.n));
+        if (n < 1)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 48);
+        const mode = o.mode || 'in';
+        const raw = clamp01((frame - at) / dur);
+        if (mode === 'in' && raw <= 0)
+            return '';
+        if (mode === 'out' && raw >= 1)
+            return '';
+        const fn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        const frac = mode === 'sustain' ? 1 : mode === 'out' ? 1 - fn(raw) : fn(raw);
+        if (frac <= 0)
+            return '';
+        const w = o.w || 1280, h = o.h || 720;
+        const cw = Math.max(40, o.cw == null ? 760 : o.cw);
+        const ch = Math.max(40, o.ch == null ? 440 : o.ch);
+        const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 360 : o.y;
+        const x0 = cx - cw / 2, y0 = cy - ch / 2;
+        const drift = o.drift == null ? 26 : o.drift;
+        const speed = o.speed == null ? 0.01 : o.speed;
+        const gap = Math.max(0, Math.min(0.3, o.gap == null ? 0.05 : o.gap));
+        const fill = o.fill == null ? 0.88 : o.fill;
+        const ink = o.ink || '#FBF6EC';
+        const grout = o.grout || '#141118';
+        const groutWidth = o.groutWidth == null ? 2 : o.groutWidth;
+        const siteR = o.siteR == null ? 4 : o.siteR;
+        const palette = o.colors && o.colors.length ? o.colors
+            : o.color ? [o.color]
+                : ['#FF6B81', '#FFC53D', '#3FB6A8', '#4EA8FF', '#B388FF', '#FF8A5B'];
+        // Anchors in panel coordinates.
+        let anchors = [];
+        for (let i = 0; i < n; i++) {
+            if (pts) {
+                anchors.push([clamp01(pts[i][0]) * cw, clamp01(pts[i][1]) * ch]);
+            }
+            else {
+                anchors.push([
+                    (0.06 + 0.88 * hash(seed * 31 + i * 7.13)) * cw,
+                    (0.06 + 0.88 * hash(seed * 57 + i * 3.71)) * ch,
+                ]);
+            }
+        }
+        // One cell: the panel rect clipped by the bisector half-plane
+        // against every other site (Sutherland-Hodgman).
+        const cellOf = (sites, i) => {
+            let poly = [[0, 0], [cw, 0], [cw, ch], [0, ch]];
+            const a = sites[i];
+            for (let j = 0; j < sites.length && poly.length; j++) {
+                if (j === i)
+                    continue;
+                const b = sites[j];
+                const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+                const dx = b[0] - a[0], dy = b[1] - a[1];
+                if (dx === 0 && dy === 0)
+                    continue;
+                const side = (p) => (p[0] - mx) * dx + (p[1] - my) * dy;
+                const next = [];
+                for (let k = 0; k < poly.length; k++) {
+                    const cur = poly[k], prev = poly[(k + poly.length - 1) % poly.length];
+                    const sc = side(cur), sp = side(prev);
+                    if (sc <= 0) {
+                        if (sp > 0) {
+                            const t = sp / (sp - sc);
+                            next.push([prev[0] + (cur[0] - prev[0]) * t,
+                                prev[1] + (cur[1] - prev[1]) * t]);
+                        }
+                        next.push(cur);
+                    }
+                    else if (sp <= 0) {
+                        const t = sp / (sp - sc);
+                        next.push([prev[0] + (cur[0] - prev[0]) * t,
+                            prev[1] + (cur[1] - prev[1]) * t]);
+                    }
+                }
+                poly = next;
+            }
+            return poly;
+        };
+        const centroid = (poly) => {
+            let area = 0, px = 0, py = 0;
+            for (let k = 0; k < poly.length; k++) {
+                const cur = poly[k], nxt = poly[(k + 1) % poly.length];
+                const cross = cur[0] * nxt[1] - nxt[0] * cur[1];
+                area += cross;
+                px += (cur[0] + nxt[0]) * cross;
+                py += (cur[1] + nxt[1]) * cross;
+            }
+            if (Math.abs(area) < 1e-6)
+                return poly[0] || [cw / 2, ch / 2];
+            return [px / (3 * area), py / (3 * area)];
+        };
+        const relax = Math.max(0, Math.min(8, Math.round(o.relax == null ? 2 : o.relax)));
+        for (let it = 0; it < relax; it++) {
+            anchors = anchors.map((a, i) => {
+                const poly = cellOf(anchors, i);
+                if (poly.length < 3)
+                    return a;
+                const c = centroid(poly);
+                return [Math.max(4, Math.min(cw - 4, c[0])),
+                    Math.max(4, Math.min(ch - 4, c[1]))];
+            });
+        }
+        // Sites drift on hash orbits around their anchors.
+        const sites = anchors.map((a, i) => {
+            const rate = speed * (0.6 + 0.8 * hash(seed * 13 + i * 5.37)) *
+                (hash(seed * 17 + i * 9.1) < 0.5 ? 1 : -1);
+            const phase = hash(seed * 23 + i * 4.73) * Math.PI * 2;
+            const rad = drift * (0.4 + 0.6 * hash(seed * 29 + i * 6.19));
+            const ang = phase + frame * rate;
+            return [a[0] + Math.cos(ang) * rad,
+                a[1] + Math.sin(ang) * rad * 0.7];
+        });
+        const maxDist = Math.hypot(cw, ch) / 2 || 1;
+        let body = '';
+        let dots = '';
+        for (let i = 0; i < n; i++) {
+            const poly = cellOf(sites, i);
+            if (poly.length < 3)
+                continue;
+            const stag = Math.hypot(anchors[i][0] - cw / 2, anchors[i][1] - ch / 2) / maxDist * 0.45;
+            const lr = clamp01((frac - stag) / (1 - 0.45));
+            if (lr <= 0)
+                continue;
+            const c1 = 1.4, c3 = c1 + 1;
+            const grow = 1 + c3 * Math.pow(lr - 1, 3) + c1 * Math.pow(lr - 1, 2);
+            const cen = centroid(poly);
+            const col = palette[Math.floor(hash(seed * 41 + i * 8.53) *
+                palette.length) % palette.length];
+            const grade = hash(seed * 43 + i * 2.97);
+            const op = fill * (palette.length === 1 && o.color
+                ? 0.3 + 0.7 * grade : 0.62 + 0.38 * grade) * clamp01(lr * 3);
+            let dAttr = '';
+            poly.forEach((p, k) => {
+                const gx = p[0] + (cen[0] - p[0]) * gap;
+                const gy = p[1] + (cen[1] - p[1]) * gap;
+                const vx = x0 + sites[i][0] + (gx - sites[i][0]) * grow;
+                const vy = y0 + sites[i][1] + (gy - sites[i][1]) * grow;
+                dAttr += (k === 0 ? 'M ' : ' L ') + vx.toFixed(1) + ' ' +
+                    vy.toFixed(1);
+            });
+            body += '<path d="' + dAttr + ' Z" fill="' + col +
+                '" fill-opacity="' + op.toFixed(3) + '" stroke="' + grout +
+                '" stroke-width="' + groutWidth.toFixed(1) +
+                '" stroke-linejoin="round"/>';
+            if (o.sites !== false) {
+                dots += '<circle cx="' + (x0 + sites[i][0]).toFixed(1) +
+                    '" cy="' + (y0 + sites[i][1]).toFixed(1) + '" r="' +
+                    siteR.toFixed(1) + '" fill="' + ink + '" stroke="' + grout +
+                    '" stroke-width="1.4" opacity="' +
+                    (0.92 * clamp01(lr * 3)).toFixed(3) + '"/>';
+            }
+        }
+        if (!body)
+            return '';
+        return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+            '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+            body + dots + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -7601,7 +7789,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, voronoi, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

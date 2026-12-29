@@ -2,6 +2,46 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.117.0] — 2026-12-29
+
+### Added — `voronoi` primitive + `voronoi` composition
+
+- **`voronoi(frame, { n?, points?, seed?, relax?, drift?, speed?, gap?, fill?, sites?, siteR?, grout?, groutWidth?, cw?, ch?, mode?, at?, dur?, fn?, color?, colors?, ink?, x?, y?, w?, h? })`** —
+  seeded sites drifting slowly, cells recomputed per frame by
+  half-plane clipping (each cell is the region nearer its site
+  than any other), the stained-glass / cell read. `n` (default
+  28) sites scatter by hash in a `cw` x `ch` (default 760x440)
+  panel, or caller `points` as panel fractions. `relax`
+  (default 2) Lloyd iterations pull anchors to their cell
+  centroids so cells come out even instead of clumped. Sites
+  orbit their anchors (`drift` default 26 px, `speed` default
+  0.01 rad/frame, 0 freezes the glass), each on its own hash
+  rate, phase and direction, so borders breathe and cells trade
+  area. `gap` (default 0.05) shrinks cells toward their
+  centroids, opening grout lines; fills are hash-graded (single
+  `color` rides a wider opacity grade), `sites` dots each site.
+  Cells grow out of their sites centre-first with a mild backOut
+  over [at, at + dur] (default dur 48); 'out' drains back
+  outside-in, 'sustain' holds the living glass. Filed by the
+  2026-12-24 research supplement (gap analysis). Distinct from
+  `constellation` (nodes and links, no cells) and
+  `kaleidoscope` (mirrored motif).
+- **`voronoi` composition** (150 f) — 30 relaxed sites grow
+  their stained-glass cells centre-first, borders breathing; a
+  smaller 16-site amber/blue panel runs bottom-right, both drain
+  back into their sites. Demo card + Prompt Gallery entry.
+- X/social sweep (voronoi diagram, flow-field particles,
+  reaction diffusion, truchet tiles queries, 50 results): 0 new
+  buildable primitives filed. Voronoi posts corroborate
+  tonight's build — Lloyd relaxation stained glass
+  (@thauganitor https://www.instagram.com/reel/DhJEYLERxN4/),
+  48 moving points (@codingwithvishesh
+  https://www.instagram.com/reel/DhK5MIaIc_V/), growing-fronts
+  formation (@scientific.nipsey
+  https://www.instagram.com/reel/DaOkZHAkZhj/); flowField
+  already ships, the rest returned no distinct mechanism.
+  Remaining backlog: `phyllotaxis`.
+
 ## [0.116.0] — 2026-12-28
 
 ### Added — `spirograph` primitive + `spirograph` composition

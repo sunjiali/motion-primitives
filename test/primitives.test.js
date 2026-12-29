@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart', 'candlestick', 'spirograph'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart', 'candlestick', 'spirograph', 'voronoi'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -1978,6 +1978,35 @@ test('spirograph: a hypotrochoid rosette draws itself, pen riding a rolling whee
   assert.ok(M.spirograph(80, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
     'custom colour reaches the curve');
   assert.equal(M.spirograph(80, { mode: 'sustain' }), full, 'frame-pure');
+});
+
+test('voronoi: seeded sites drift, cells recomputed by half-plane clipping', () => {
+  const paths = (h) => (h.match(/<path/g) || []).length;
+  const circles = (h) => (h.match(/<circle/g) || []).length;
+  assert.equal(M.voronoi(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.voronoi(200, { mode: 'out', at: 118, dur: 20 }), '', 'drained after an out window');
+  assert.equal(M.voronoi(80, { n: 0 }), '', 'n 0 draws nothing');
+  const full = M.voronoi(80, { mode: 'sustain' });
+  assert.equal(paths(full), 28, 'default 28 cells');
+  assert.equal(circles(full), 28, 'one site dot per cell');
+  assert.equal(circles(M.voronoi(80, { mode: 'sustain', sites: false })), 0,
+    'sites:false hides the dots');
+  assert.ok(paths(M.voronoi(14, { at: 10, dur: 48 })) < 28,
+    'cells grow centre-first, partial mid-window');
+  assert.equal(paths(M.voronoi(80, {
+    mode: 'sustain', points: [[0.2, 0.3], [0.8, 0.3], [0.5, 0.8]],
+  })), 3, 'caller points set the cell count');
+  assert.notEqual(M.voronoi(81, { mode: 'sustain' }), full,
+    'sites drift, borders breathe');
+  assert.equal(M.voronoi(81, { mode: 'sustain', speed: 0 }),
+    M.voronoi(80, { mode: 'sustain', speed: 0 }), 'speed 0 freezes the glass');
+  assert.notEqual(M.voronoi(80, { mode: 'sustain', seed: 9 }), full,
+    'seed re-lays the sites');
+  assert.notEqual(M.voronoi(80, { mode: 'sustain', relax: 0 }), full,
+    'Lloyd relax evens the cells');
+  assert.ok(M.voronoi(80, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
+    'custom colour reaches the cells');
+  assert.equal(M.voronoi(80, { mode: 'sustain' }), full, 'frame-pure');
 });
 
 test('gooey: liquid blobs that melt into one mass — SVG blur + alpha-threshold filter; merge pulls the ring in, split breaks it apart, orbit circles forever', () => {

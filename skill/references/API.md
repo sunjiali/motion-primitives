@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (146 functions)
+# motion-primitives API — the full catalog (147 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -571,6 +571,14 @@ M.spirograph(frame: number, o: { ring?: number; wheel?: number; pen?: number; pe
 ```
 
 A hypotrochoid rosette drawing itself: a pen riding a toothed wheel rolling inside a toothed ring traces the curve — the harmonograph read. `ring`/`wheel` are gear teeth (default 84/36): petals = ring/gcd(ring, wheel), the pen closes after wheel/gcd turns. `pen` (default 0.78) is the pen distance from the wheel centre as a fraction of the wheel radius — near 1 cusps, small rounds, above 1 loops. `pens` (default 3) nests extra pens at shrinking radii, each turned half a petal-step, coloured from `colors` or single `color`. `gear` (default true) shows ring, tooth ticks, rolling wheel and pen arm while drawing, fading as it completes; `glow` (default true) under-strokes wide and faint. `x`/`y` centre, `r` (default 210) ring radius, `ink` gear. Draws over [at, at + dur] (default dur 72); 'out' retracts along itself, 'sustain' holds with the pen still riding. Distinct from `kaleidoscope` (mirrored motif) and `drawOn` (caller path). Returns '' before an 'in' window, after an 'out' one, and for pens 0.
+
+### `voronoi`
+
+```ts
+M.voronoi(frame: number, o: { n?: number; points?: number[][]; seed?: number; relax?: number; drift?: number; speed?: number; gap?: number; fill?: number; sites?: boolean; siteR?: number; grout?: string; groutWidth?: number; cw?: number; ch?: number; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; ink?: string; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+Seeded sites drifting slowly, cells recomputed per frame by half-plane clipping — each cell is the region nearer its site than any other; the stained-glass / cell read. `n` (default 28) sites scatter by hash in a `cw` x `ch` (default 760x440) panel centred on (`x`,`y`), or caller `points` as [fx, fy] panel fractions. `relax` (default 2) Lloyd iterations pull anchors to cell centroids so cells come out even (0 = raw scatter). Sites orbit anchors at `drift` px (default 26), `speed` rad/frame (default 0.01, 0 freezes the glass), each on its own hash rate/phase/direction, so borders breathe. `gap` (default 0.05) shrinks cells toward their centroids opening grout lines; `grout`/`groutWidth` stroke edges, `fill` (default 0.88) scales hash-graded fill opacity (single `color` rides a wider grade), `sites` (default true) dots each site in `ink`. Cells grow out of their sites centre-first (mild backOut) over [at, at + dur] (default dur 48); 'out' drains back outside-in, 'sustain' holds the living glass. Distinct from `constellation` (nodes and links) and `kaleidoscope` (mirrored motif). Returns '' before an 'in' window, after an 'out' one, and for n 0.
 
 ### `morphShape`
 

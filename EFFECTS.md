@@ -6,6 +6,37 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.117)
+- ~~`voronoi`~~ — shipped in v0.117.0 (see Implemented). Original note: seeded sites drifting slowly, cells recomputed
+  per frame (half-plane clipping), fills grading by hash,
+  sites as dots; the stained-glass / cell read.
+  As shipped: `n` (default 28) hash-scattered sites (or caller
+  `points` as panel fractions) in a `cw` x `ch` (default
+  760x440) panel; `relax` (default 2) Lloyd iterations pull
+  anchors to cell centroids so cells come out even. Sites orbit
+  anchors (`drift` default 26 px, `speed` default 0.01
+  rad/frame, 0 freezes exactly), each on its own hash rate,
+  phase and direction — borders breathe, cells trade area.
+  `gap` (default 0.05) shrinks cells toward centroids opening
+  grout lines, `grout`/`groutWidth` stroke edges, fills
+  hash-graded (single `color` wider opacity grade), `sites`
+  dots each site in cream. Cells grow out of their sites
+  centre-first (mild backOut) over [at, at + dur] (default dur
+  48), 'out' drains outside-in, 'sustain' holds the living
+  glass. Node-asserted: nothing before `at`, drained after
+  'out', n 0 empty, default 28 cells + 28 site dots, sites:false
+  0 dots, mid-window partial (14 f: 11 cells), caller points 3
+  cells, drift moves, speed 0 frozen, seed re-lays, relax
+  changes layout, custom colour, frame-pure. Stills: frame 0
+  title + CELLS only; frame 35 hero glass full-grown, borders
+  mid-breathe; frame 80 hero settled-drifting, 16-site
+  amber/blue sub-panel bottom-right; frame 149 byte-identical
+  to frame 0. Distinct from `constellation` (nodes/links) and
+  `kaleidoscope` (mirrored motif). Demo card + `voronoi`
+  composition (150 f) + Prompt Gallery entry.
+  Remaining backlog: phyllotaxis (2026-12-29 sweep: 0 new
+  filed).
+
 ### FX (v0.116)
 - ~~`spirograph`~~ — shipped in v0.116.0 (see Implemented). Original note: hypotrochoid curve drawing itself: a pen
   riding a rolling circle inside a ring traces the rosette,
@@ -3566,9 +3597,7 @@ radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
   riding a rolling circle inside a ring traces the rosette,
   optionally several pens / colour cycling; the harmonograph
   read.
-- `voronoi` — seeded sites drifting slowly, cells recomputed
-  per frame (half-plane clipping), fills grading by hash,
-  sites as dots; the stained-glass / cell read.
+- ~~`voronoi`~~ — shipped in v0.117.0 (see Implemented).
 - `phyllotaxis` — golden-angle dot spiral: seeds placed at
   137.5-degree increments, radius growing with sqrt(index),
   blooming centre-outward with size/colour grading by radius,
