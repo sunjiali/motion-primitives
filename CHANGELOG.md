@@ -2,6 +2,44 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.118.0] — 2026-12-30
+
+### Added — `phyllotaxis` primitive + `phyllotaxis` composition
+
+- **`phyllotaxis(frame, { n?, angle?, dot?, jitter?, seed?, rotate?, spin?, mode?, at?, dur?, fn?, color?, colors?, x?, y?, r?, w?, h? })`** —
+  golden-angle seed spiral: seed i sits at divergence
+  i * `angle` degrees (default 137.507764, 360/phi^2) and
+  radius `r` (default 230) * sqrt((i+0.5)/n), so `n` (default
+  420) seeds pack with no gaps and no spokes — the sunflower /
+  pinecone read. Nudge `angle` to 137 or 144 and the head
+  collapses into spokes. Seed size grades up with radius
+  (`dot` overrides the rim radius, default packs the head),
+  colour grades centre-to-rim through `colors` (single `color`
+  rides an opacity grade), `jitter` hash-scatters seeds off
+  the lattice, `seed` re-rolls jitter/phase. Seeds bloom
+  centre-out over [at, at + dur] (default dur 54) with a mild
+  backOut pop; 'out' drains rim-first, 'sustain' holds the
+  head turning at `spin` deg/frame (default 0.04, 0 freezes).
+  Filed by the 2026-12-28 sweep. Distinct from `constellation`
+  (hash nodes/links) and `dotFill` (grid fill).
+- **`phyllotaxis` composition** (150 f) — 520 seeds bloom
+  centre-out into a packed golden head, colour grading brown
+  centre to pink rim; a smaller blue head bottom-right runs at
+  137 degrees flat and collapses into spiral arms, both drain
+  rim-first. Demo card + Prompt Gallery entry.
+- X/social sweep (phyllotaxis golden angle, boids flocking,
+  L-system, wave-function-collapse, truchet, metaballs
+  queries, 106 results over 2 calls): 1 new buildable
+  primitive filed — `boids` (Reynolds separation/alignment/
+  cohesion, integrated deterministically from frame 0;
+  @arpita_techai https://www.instagram.com/reel/Dg-RMrtx6qZ/).
+  Phyllotaxis posts corroborate tonight's build — golden-angle
+  explainers (@math_files_ https://www.instagram.com/reel/DexvxAQgqcP/,
+  @quiddityml https://www.instagram.com/reel/Dgp6m_pBA4H/);
+  metaballs already ship as `gooey`, truchet/L-system/WFC
+  returned no distinct mechanism in the merged results.
+  Remaining backlog: `boids`.
+
 ## [0.117.0] — 2026-12-29
 
 ### Added — `voronoi` primitive + `voronoi` composition

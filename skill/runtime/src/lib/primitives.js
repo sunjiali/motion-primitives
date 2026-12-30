@@ -7383,6 +7383,104 @@ __root.Motion = (function () {
             '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
             body + dots + '</svg>';
     }
+    // phyllotaxis — golden-angle seed spiral: seed i sits at angle
+    // i * 137.507764 degrees (360/phi^2) and radius r * sqrt(i / n),
+    // so seeds pack with no gaps and no spokes — the sunflower /
+    // pinecone read. `n` (default 420) seeds inside radius `r`
+    // (default 230) around (`x`,`y`); `angle` (default the golden
+    // angle) is the divergence in degrees — nudge it to 137 or 144
+    // and the head collapses into spokes, which is the whole lesson
+    // of the pattern. Seed size grades up with radius (`dot`
+    // overrides the rim radius; default packs the head), colour
+    // grades centre-to-rim through `colors` (single `color` rides
+    // an opacity grade instead), `jitter` (default 0) hash-scatters
+    // seeds off the lattice, `seed` re-rolls the jitter/phase.
+    // Seeds bloom centre-out over [at, at + dur] (default dur 54),
+    // each popping with a mild backOut as its turn comes; 'out'
+    // drains rim-first back into the centre, 'sustain' holds the
+    // head turning at `spin` deg/frame (default 0.04, 0 freezes).
+    // Distinct from `constellation` (hash-scattered nodes/links)
+    // and `dotFill` (grid fill): the lattice itself is the point.
+    // Returns '' before an 'in' window, after an 'out' one, n 0.
+    function phyllotaxis(frame, o) {
+        o = o || {};
+        const n = Math.min(4000, Math.round(o.n == null ? 420 : o.n));
+        if (n < 1)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 54);
+        const mode = o.mode || 'in';
+        const raw = clamp01((frame - at) / dur);
+        if (mode === 'in' && raw <= 0)
+            return '';
+        if (mode === 'out' && raw >= 1)
+            return '';
+        const fn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        const frac = mode === 'sustain' ? 1 : mode === 'out' ? 1 - fn(raw) : fn(raw);
+        if (frac <= 0)
+            return '';
+        const w = o.w || 1280, h = o.h || 720;
+        const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 360 : o.y;
+        const rMax = Math.max(10, o.r == null ? 230 : o.r);
+        const angle = (o.angle == null ? 137.50776405003785 : o.angle) *
+            Math.PI / 180;
+        const seed = o.seed == null ? 7 : o.seed;
+        const jitter = Math.max(0, o.jitter || 0);
+        const rimDot = o.dot == null
+            ? Math.max(1.2, rMax / Math.sqrt(n) * 0.92) : o.dot;
+        const palette = o.colors && o.colors.length ? o.colors
+            : o.color ? [o.color]
+                : ['#8A5A2B', '#E8A33D', '#FFC53D', '#FF8A5B', '#FF6B81'];
+        const hex = (c) => {
+            const m = /^#?([0-9a-f]{6})$/i.exec(c);
+            if (!m)
+                return [255, 197, 61];
+            const v = parseInt(m[1], 16);
+            return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+        };
+        const stops = palette.map(hex);
+        const grade = (t) => {
+            if (stops.length === 1)
+                return palette[0];
+            const pos = clamp01(t) * (stops.length - 1);
+            const k = Math.min(stops.length - 2, Math.floor(pos));
+            const f = pos - k;
+            const ch = (a, b) => Math.round(a + (b - a) * f);
+            return 'rgb(' + ch(stops[k][0], stops[k + 1][0]) + ',' +
+                ch(stops[k][1], stops[k + 1][1]) + ',' +
+                ch(stops[k][2], stops[k + 1][2]) + ')';
+        };
+        const rot = ((o.rotate || 0) +
+            frame * (o.spin == null ? 0.04 : o.spin)) * Math.PI / 180 +
+            hash(seed * 3.7) * Math.PI * 2;
+        let body = '';
+        for (let i = 0; i < n; i++) {
+            const t = n === 1 ? 0 : i / (n - 1);
+            // Centre-out stagger: seed i's turn comes at t * 0.8 of the
+            // window, then it pops over the remaining fifth.
+            const lr = clamp01((frac - t * 0.8) / 0.2);
+            if (lr <= 0)
+                continue;
+            const c1 = 1.4, c3 = c1 + 1;
+            const pop = 1 + c3 * Math.pow(lr - 1, 3) + c1 * Math.pow(lr - 1, 2);
+            const rad = rMax * Math.sqrt((i + 0.5) / n) *
+                (1 + jitter * (hash(seed * 11 + i * 6.31) - 0.5));
+            const ang = rot + i * angle +
+                jitter * (hash(seed * 19 + i * 4.17) - 0.5) * 0.6;
+            const px = cx + Math.cos(ang) * rad;
+            const py = cy + Math.sin(ang) * rad;
+            const dr = Math.max(0.4, rimDot * (0.32 + 0.68 * Math.sqrt(t)) * pop);
+            const op = (palette.length === 1 && o.color
+                ? 0.35 + 0.65 * t : 0.92) * clamp01(lr * 3);
+            body += '<circle cx="' + px.toFixed(1) + '" cy="' +
+                py.toFixed(1) + '" r="' + dr.toFixed(2) + '" fill="' +
+                grade(t) + '" opacity="' + op.toFixed(3) + '"/>';
+        }
+        if (!body)
+            return '';
+        return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+            '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+            body + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -7789,7 +7887,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, voronoi, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, voronoi, phyllotaxis, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,

@@ -1063,4 +1063,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.117.0 发布（voronoi 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 CELLS / 35 帧 hero 玻璃长满、边界呼吸中 / 80 帧 hero 落定漂移、右下 16 站点琥珀/蓝小图运行中 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 28 细胞+28 站点圆点、sites:false 无圆点、in 中段部分生长（14 帧 11 细胞）、points 自定义 3 细胞、漂移改变画面、speed 0 冻结、seed 重排、relax 改布局、自定义颜色。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.567（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.5 秒。站点演示卡无头 Chrome 验证：hover 重播后采样 17 个不同状态、最多 24 细胞、控制台 0 报错。',
   },
+  {
+    id: 'phyllotaxis',
+    title: 'Phyllotaxis — One Angle, a Whole Sunflower',
+    blurb: '520 seeds bloom centre-out at the golden angle 137.507764 degrees, radius growing with sqrt(index), colour grading brown centre to pink rim; a smaller blue head at 137 degrees flat collapses into spiral arms — half a degree off and the packing fails.',
+    video: 'videos/phyllotaxis.mp4',
+    tags: ['phyllotaxis', 'golden-angle', 'sunflower', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.118',
+    prompt:
+`用 motion-primitives 做一条 5 秒的叶序（phyllotaxis）展示片，composition 名 phyllotaxis，核心只用一个新原语 M.phyllotaxis。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「phyllotaxis」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「137.5°」（66px，800 字重，字距 4px，left 880、top 190、宽 340 居中）全程静止；hero 花头中心 x 430、y 385、半径 248、520 颗种子，第 i 颗种子在发散角 i×137.507764°（360/φ² 金角）、半径 248×√((i+0.5)/520) 处，种子大小随半径放大、颜色自中心向边缘由棕/琥珀/黄/橙渐变到粉，10–64 帧 'in'（dur 54）种子由中心向外依次绽放（每颗轻微 backOut 弹出），花头以 0.04°/帧慢旋，118–138 帧 'out'（dur 20）由边缘向中心排空；右下小图中心 x 1050、y 520、半径 105、300 颗种子、深蓝/蓝/青三色，发散角改 137° 整——差半度，花头塌成旋臂辐条，55–95 帧入场、122–138 帧排空；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.phyllotaxis(frame, { n: 520 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：种子位置必须是真金角叶序（角度 i×137.507764°、半径 ∝√i），不许用同心圆环或预画螺旋冒充；右下小图必须真把 angle 改成 137 让辐条自己塌出来，不许手画旋臂；入场种子由中心向外逐颗绽放，不许整图淡入/缩放；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.118.0 发布（phyllotaxis 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 137.5° / 35 帧 hero 花头中心到边缘严密填充 / 80 帧 hero 落定慢旋、右下 137° 蓝色小图塌成旋臂 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 420 颗、自定义 n、in 中段部分绽放（20 帧 241/420）、sustain 续旋、spin 0 冻结、angle 137 重排、jitter 散开、自定义颜色。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 2.090（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.5 秒。站点演示卡验证见当轮报告。',
+  },
 ];

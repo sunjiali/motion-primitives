@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart', 'candlestick', 'spirograph', 'voronoi'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart', 'candlestick', 'spirograph', 'voronoi', 'phyllotaxis'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -3050,4 +3050,28 @@ test('swipeCover: a solid band sweeps across, covering scene A and revealing sce
   assert.equal(M.swipeCover(25, {}), '', 'neither scene: empty');
   // Default band colour is the dark panel.
   assert.ok(M.swipeCover(30, { htmlA: A, htmlB: B, at: 10, dur: 40 }).includes('background:#101014'), 'default band colour #101014');
+});
+
+test('phyllotaxis: golden-angle seed spiral blooming centre-out', () => {
+  const circles = (h) => (h.match(/<circle/g) || []).length;
+  assert.equal(M.phyllotaxis(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.phyllotaxis(200, { mode: 'out', at: 118, dur: 20 }), '', 'drained after an out window');
+  assert.equal(M.phyllotaxis(80, { n: 0 }), '', 'n 0 draws nothing');
+  const full = M.phyllotaxis(80, { mode: 'sustain' });
+  assert.equal(circles(full), 420, 'default 420 seeds');
+  assert.equal(circles(M.phyllotaxis(80, { mode: 'sustain', n: 100 })), 100,
+    'caller n sets the seed count');
+  const mid = circles(M.phyllotaxis(20, { at: 10, dur: 54 }));
+  assert.ok(mid > 0 && mid < 420, 'blooms centre-out, partial mid-window');
+  assert.notEqual(M.phyllotaxis(81, { mode: 'sustain' }), full,
+    'sustain keeps the head turning');
+  assert.equal(M.phyllotaxis(81, { mode: 'sustain', spin: 0 }),
+    M.phyllotaxis(80, { mode: 'sustain', spin: 0 }), 'spin 0 freezes the head');
+  assert.notEqual(M.phyllotaxis(80, { mode: 'sustain', angle: 137 }), full,
+    'off-golden angle re-lays the lattice into spokes');
+  assert.notEqual(M.phyllotaxis(80, { mode: 'sustain', jitter: 0.3 }), full,
+    'jitter scatters seeds off the lattice');
+  assert.ok(M.phyllotaxis(80, { mode: 'sustain', color: '#FF0000' }).includes('#FF0000'),
+    'custom colour reaches the seeds');
+  assert.equal(M.phyllotaxis(80, { mode: 'sustain' }), full, 'frame-pure');
 });

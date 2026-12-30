@@ -1481,6 +1481,19 @@
           '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">CELLS</div>';
       },
     },
+    {
+      name: 'phyllotaxis', desc: 'Golden-angle seed spiral — 137.507764 degrees between seeds packs a sunflower head with no gaps and no spokes.',
+      code: 'M.phyllotaxis(frame, { n: 520 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { x: 190, y: 128, r: 92, n: 340 };
+        const hero = lf < 118
+          ? M.phyllotaxis(lf, { ...opts, mode: 'in', at: 10, dur: 54 })
+          : M.phyllotaxis(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">137.5&deg;</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

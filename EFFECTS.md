@@ -6,6 +6,39 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.118)
+- ~~`phyllotaxis`~~ — shipped in v0.118.0 (see Implemented).
+  Original note: golden-angle dot spiral, seeds at 137.5-degree
+  increments, radius growing with sqrt(index), blooming
+  centre-outward with size/colour grading by radius, slow
+  rotation; the sunflower / pinecone read.
+  As shipped: seed i at divergence i * `angle` (default
+  137.507764 degrees, 360/phi^2) and radius `r` (default 230) *
+  sqrt((i+0.5)/n), `n` default 420 seeds centred on (`x`,`y`).
+  Nudge `angle` to 137 or 144 and the head collapses into
+  spokes — the composition's blue sub-head runs 137 flat to
+  show the packing fail. Seed size grades up with radius (`dot`
+  overrides the rim radius, default packs the head), colour
+  grades centre-to-rim through `colors` (brown/amber/yellow/
+  orange/pink default; single `color` rides an opacity grade),
+  `jitter` hash-scatters seeds off the lattice, `seed` re-rolls
+  jitter/phase. Seeds bloom centre-out over [at, at + dur]
+  (default dur 54), each popping with a mild backOut as its
+  turn comes (stagger t * 0.8 of the window), 'out' drains
+  rim-first, 'sustain' holds the head turning at `spin`
+  deg/frame (default 0.04, 0 freezes). Node-asserted: nothing
+  before `at`, drained after 'out', n 0 empty, default 420
+  seeds, caller n, mid-window partial bloom (241/420 at frame
+  20), sustain turns, spin 0 frozen, angle 137 re-lays, jitter
+  scatters, custom colour, frame-pure. Stills: frame 0 title +
+  137.5 only; frame 35 hero head packed centre-to-rim; frame 80
+  hero settled turning, 137-degree blue sub-head bottom-right
+  collapsed into spiral arms; frame 149 byte-identical to
+  frame 0. Distinct from `constellation` (hash nodes/links)
+  and `dotFill` (grid fill). Demo card + `phyllotaxis`
+  composition (150 f) + Prompt Gallery entry.
+  Remaining backlog: boids (2026-12-30 sweep: 1 new filed).
+
 ### FX (v0.117)
 - ~~`voronoi`~~ — shipped in v0.117.0 (see Implemented). Original note: seeded sites drifting slowly, cells recomputed
   per frame (half-plane clipping), fills grading by hash,
@@ -3598,9 +3631,12 @@ radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
   optionally several pens / colour cycling; the harmonograph
   read.
 - ~~`voronoi`~~ — shipped in v0.117.0 (see Implemented).
-- `phyllotaxis` — golden-angle dot spiral: seeds placed at
-  137.5-degree increments, radius growing with sqrt(index),
-  blooming centre-outward with size/colour grading by radius,
-  slow rotation; the sunflower / pinecone read. (Filed
-  2026-12-28 sweep: @polyhop's Phyllotaxis Flow
-  https://www.instagram.com/p/Dcj6NVAlvEE/.)
+- ~~`phyllotaxis`~~ — shipped in v0.118.0 (see Implemented).
+- `boids` — flocking agents: separation / alignment / cohesion
+  (Reynolds 1987) integrated deterministically from frame 0 so
+  the flock stays frame-pure; triangular agents banking into
+  turns, optional attractor path the flock follows; the
+  murmuration read. (Filed 2026-12-30 sweep: @arpita_techai
+  4,000-particle boids https://www.instagram.com/reel/Dg-RMrtx6qZ/,
+  @dariendrito TouchDesigner flocking study
+  https://www.instagram.com/reel/DfrzhHdBfzM/.)
