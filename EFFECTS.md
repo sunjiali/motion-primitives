@@ -6,6 +6,39 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.119)
+- ~~`boids`~~ — shipped in v0.119.0 (see Implemented).
+  Original note: flocking agents, separation / alignment /
+  cohesion (Reynolds 1987) integrated deterministically from
+  frame 0 so the flock stays frame-pure; triangular agents,
+  optional attractor path the flock follows; the murmuration
+  read.
+  As shipped: `n` (default 70) agents in a `cw` x `ch`
+  (default 760x440) panel centred on (`x`,`y`), neighbours
+  inside `perception` (default 56 px), weights `sep` 1.6 /
+  `ali` 1.0 / `coh` 0.7; initial state from `seed` hashes,
+  integrated step-by-step from frame 0 — frame-pure despite
+  being a simulation. Attractor orbits the panel centre
+  (`attract` default 0.9, `follow:false` mills), soft boundary
+  steering keeps the flock in-panel, `speed` caps px/frame
+  (default 3.2), agents point along velocity with speed-graded
+  opacity. Hash-staggered reveal over [at, at + dur] (default
+  dur 40), 'out' shrinks away, 'sustain' holds the
+  murmuration. Node-asserted: nothing before `at`, gone after
+  'out', n 0 empty, default 70 agents, caller n, mid-window
+  partial reveal, sustain keeps flying, seed re-rolls, sep
+  weight steers, follow:false differs, custom colour, flock
+  stays in panel, frame-pure. Stills: frame 0 title + FLOCK
+  only; frame 80 hero flock bunched after the attractor,
+  amber/blue sub-flock milling bottom-right; frame 110
+  headings aligned in a streaming murmuration; frame 149
+  byte-identical to frame 0. Distinct from `flowField`
+  (fixed-field advection) and `constellation` (static links).
+  Demo card + `boids` composition (150 f) + Prompt Gallery
+  entry.
+  Remaining backlog: empty (2026-12-31 sweep: 0 new filed) —
+  next round refills by research first.
+
 ### FX (v0.118)
 - ~~`phyllotaxis`~~ — shipped in v0.118.0 (see Implemented).
   Original note: golden-angle dot spiral, seeds at 137.5-degree
@@ -3632,7 +3665,7 @@ radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
   read.
 - ~~`voronoi`~~ — shipped in v0.117.0 (see Implemented).
 - ~~`phyllotaxis`~~ — shipped in v0.118.0 (see Implemented).
-- `boids` — flocking agents: separation / alignment / cohesion
+- ~~`boids`~~ — shipped in v0.119.0 (see Implemented). Flocking agents: separation / alignment / cohesion
   (Reynolds 1987) integrated deterministically from frame 0 so
   the flock stays frame-pure; triangular agents banking into
   turns, optional attractor path the flock follows; the

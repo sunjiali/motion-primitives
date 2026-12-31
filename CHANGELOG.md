@@ -2,6 +2,39 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.119.0] — 2026-12-31
+
+### Added — `boids` primitive + `boids` composition
+
+- **`boids(frame, { n?, seed?, size?, speed?, perception?, sep?, ali?, coh?, attract?, follow?, mode?, at?, dur?, fn?, color?, colors?, x?, y?, cw?, ch?, w?, h? })`** —
+  Reynolds flocking: `n` (default 70) triangular agents steer by
+  separation / alignment / cohesion over neighbours inside
+  `perception` (default 56 px), weights `sep` 1.6 / `ali` 1.0 /
+  `coh` 0.7. The simulation integrates deterministically from
+  frame 0 (initial positions/velocities from `seed` hashes), so
+  any frame is a pure function of the frame number — no state,
+  no clock. An attractor orbits the panel centre and the flock
+  follows it (`attract` default 0.9; `follow:false` mills on its
+  own); soft boundary steering keeps agents inside the `cw` x
+  `ch` (default 760x440) panel. `speed` (default 3.2) caps
+  px/frame, `size` (default 7) is agent length; agents point
+  along velocity, opacity grades with speed. Hash-staggered
+  reveal over [at, at + dur] (default dur 40) while the flock
+  already flies; 'out' shrinks agents away, 'sustain' holds the
+  murmuration. Filed by the 2026-12-30 sweep. Distinct from
+  `flowField` (fixed-field advection, no neighbour interaction)
+  and `constellation` (static links).
+- **`boids` composition** (150 f) — 90 agents flock after the
+  orbiting attractor across a 720x420 panel; a smaller
+  amber/blue flock bottom-right runs `follow:false` and mills
+  on its own, both shrink away. Demo card + Prompt Gallery
+  entry.
+- X/social sweep (spring physics UI animation, kinetic
+  typography, isometric animation, easing curves): 0 new
+  buildable primitives filed — spring/easing explainers are
+  already covered by the spring/inertia family. Backlog now
+  empty; next round refills by research first.
+
 ## [0.118.0] — 2026-12-30
 
 ### Added — `phyllotaxis` primitive + `phyllotaxis` composition

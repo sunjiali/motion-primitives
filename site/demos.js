@@ -1494,6 +1494,19 @@
           '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">137.5&deg;</div>';
       },
     },
+    {
+      name: 'boids', desc: 'Reynolds flocking — separation, alignment, cohesion integrated deterministically from frame 0; the flock follows an orbiting attractor.',
+      code: 'M.boids(frame, { n: 90 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { x: 190, y: 128, cw: 340, ch: 200, n: 60, size: 6 };
+        const hero = lf < 118
+          ? M.boids(lf, { ...opts, mode: 'in', at: 10, dur: 40 })
+          : M.boids(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">FLOCK</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

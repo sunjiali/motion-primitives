@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (148 functions)
+# motion-primitives API — the full catalog (149 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -587,6 +587,14 @@ M.phyllotaxis(frame: number, o: { n?: number; angle?: number; dot?: number; jitt
 ```
 
 Golden-angle seed spiral: seed i sits at divergence i * `angle` degrees (default 137.507764, 360/phi^2) and radius `r` * sqrt(i / n), so `n` (default 420) seeds pack with no gaps and no spokes — the sunflower / pinecone read. Nudge `angle` to 137 or 144 and the head collapses into spokes. Seed size grades up with radius (`dot` overrides the rim radius, default packs the head), colour grades centre-to-rim through `colors` (single `color` rides an opacity grade), `jitter` hash-scatters seeds off the lattice (`seed` re-rolls jitter/phase). Seeds bloom centre-out over [at, at + dur] (default dur 54) with a mild backOut pop; 'out' drains rim-first, 'sustain' holds the head turning at `spin` deg/frame (default 0.04, 0 freezes). Distinct from `constellation` (hash nodes/links) and `dotFill` (grid fill). Returns '' before an 'in' window, after an 'out' one, and for n 0.
+
+### `boids`
+
+```ts
+M.boids(frame: number, o: { n?: number; seed?: number; size?: number; speed?: number; perception?: number; sep?: number; ali?: number; coh?: number; attract?: number; follow?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; x?: number; y?: number; cw?: number; ch?: number; w?: number; h?: number }): string
+```
+
+Flocking agents (Reynolds 1987): `n` (default 70) triangular agents steer by separation / alignment / cohesion over neighbours inside `perception` px (default 56), weights `sep` 1.6 / `ali` 1.0 / `coh` 0.7, integrated deterministically from frame 0 (initial state from `seed` hashes) so any frame is a pure function of the frame number. An attractor orbits the panel centre and the flock follows it (`attract` default 0.9; `follow:false` mills on its own); soft boundary steering keeps agents inside the `cw` x `ch` (default 760x440) panel centred on (`x`,`y`). `speed` (default 3.2) caps px/frame, `size` (default 7) is agent length; agents point along velocity, opacity grades with speed. Hash-staggered reveal over [at, at + dur] (default dur 40) while the flock already flies; 'out' shrinks agents away, 'sustain' holds the murmuration. Distinct from `flowField` (fixed-field advection, no neighbour interaction). Returns '' before an 'in' window, after an 'out' one, and for n 0.
 
 ### `morphShape`
 

@@ -1079,4 +1079,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.118.0 发布（phyllotaxis 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 137.5° / 35 帧 hero 花头中心到边缘严密填充 / 80 帧 hero 落定慢旋、右下 137° 蓝色小图塌成旋臂 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后排空、n 0 不画、默认 420 颗、自定义 n、in 中段部分绽放（20 帧 241/420）、sustain 续旋、spin 0 冻结、angle 137 重排、jitter 散开、自定义颜色。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 2.090（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.5 秒。站点演示卡验证见当轮报告。',
   },
+  {
+    id: 'boids',
+    title: 'Boids — Three Rules, One Murmuration',
+    blurb: '90 triangular agents steer by separation, alignment and cohesion, integrated deterministically from frame 0 so the flock stays frame-pure, following an attractor that orbits the panel; a smaller amber/blue flock bottom-right mills on its own with follow:false.',
+    video: 'videos/boids.mp4',
+    tags: ['boids', 'flocking', 'reynolds', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.119',
+    prompt:
+`用 motion-primitives 做一条 5 秒的 boids 鸟群展示片，composition 名 boids，核心只用一个新原语 M.boids。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「boids」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「FLOCK」（66px，800 字重，字距 8px，left 880、top 190、宽 340 居中）全程静止；hero 鸟群面板中心 x 430、y 385、宽 720、高 420，90 只三角形 agent（size 8），按 Reynolds 三规则（分离/对齐/凝聚，感知半径 56px）转向，从第 0 帧确定性积分（初态由 seed hash 生成，任意帧都是帧号的纯函数），跟随一个绕面板中心轨道运行的吸引子巡游，软边界转向把鸟群留在面板内，agent 朝向沿速度方向、透明度随速度分级，五色粉/琥珀/青/蓝/紫，10–50 帧 'in'（dur 40）agent 按 hash 错峰弹出（鸟群已在飞），118–138 帧 'out'（dur 20）缩小消失；右下小图中心 x 1050、y 545、宽 330、高 190、36 只、seed 11、琥珀/蓝双色，follow:false 不跟吸引子、自己盘旋成团，55–91 帧入场、122–138 帧消失；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.boids(frame, { n: 90 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：鸟群必须是真 Reynolds 三规则积分（分离/对齐/凝聚只看感知半径内邻居），不许用预设路径或正弦摆动冒充群飞；从第 0 帧确定性积分保证帧纯函数，不许用时钟或随机数；右下小图必须真把 follow 关掉让它自己盘旋，不许手摆位置；入场 agent 错峰弹出，不许整图淡入；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.119.0 发布（boids 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 FLOCK / 80 帧 hero 鸟群聚拢跟随吸引子、右下琥珀/蓝小群自盘旋 / 110 帧朝向对齐成流线鸟群 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后消失、n 0 不画、默认 70 只、自定义 n、in 中段部分入场、sustain 续飞、seed 重排、sep 权重转向、follow:false 不同、自定义颜色、鸟群不出面板、帧纯函数。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.138（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.4 秒。站点演示卡无头 Chrome 验证：hover 重播后采样 17 个不同状态、最多 60 只 agent、控制台 0 报错。',
+  },
 ];

@@ -1190,6 +1190,15 @@ interface PhyllotaxisOpts extends EaseOpts {
   color?: string; colors?: string[];
   x?: number; y?: number; r?: number; w?: number; h?: number;
 }
+interface BoidsOpts extends EaseOpts {
+  n?: number; seed?: number; size?: number; speed?: number;
+  perception?: number; sep?: number; ali?: number; coh?: number;
+  attract?: number; follow?: boolean;
+  mode?: 'in' | 'out' | 'sustain';
+  color?: string; colors?: string[];
+  x?: number; y?: number; cw?: number; ch?: number;
+  w?: number; h?: number;
+}
 interface BeatGridOpts { bpm: number; at?: number; fps?: number; perBar?: number }
 interface BeatInfo { beat: number; index: number; phase: number; pulse: number; bar: number; inBar: number }
 interface MorphPolyOpts extends EaseOpts {
@@ -8316,6 +8325,143 @@ __root.Motion = (function () {
       body + '</svg>';
   }
 
+  // boids — flocking agents (Reynolds 1987): `n` (default 70)
+  // triangular agents steer by separation / alignment / cohesion
+  // over neighbours inside `perception` (default 56 px), weights
+  // `sep` 1.6 / `ali` 1.0 / `coh` 0.7. The simulation integrates
+  // deterministically from frame 0 (initial positions/velocities
+  // from `seed` hashes), so any frame is a pure function of the
+  // frame number — no state, no clock. An attractor orbits the
+  // panel centre and the flock follows it (`attract` default
+  // 0.9, `follow:false` lets the flock mill on its own); soft
+  // boundary steering keeps agents inside the `cw` x `ch`
+  // (default 760x440) panel around (`x`,`y`). `speed` (default
+  // 3.2) caps px/frame, `size` (default 7) is the agent length;
+  // agents point along velocity and grade opacity with speed.
+  // Reveal is hash-staggered over [at, at + dur] (default dur
+  // 40) while the flock already flies; 'out' shrinks agents
+  // away, 'sustain' holds the murmuration. Distinct from
+  // `flowField` (particles advected by a fixed field — no
+  // neighbour interaction) and `constellation` (static links).
+  // Returns '' before an 'in' window, after an 'out' one, n 0.
+  function boids(frame: number, o: BoidsOpts): string {
+    o = o || ({} as BoidsOpts);
+    const n = Math.min(400, Math.round(o.n == null ? 70 : o.n));
+    if (n < 1) return '';
+    const at = o.at || 0, dur = Math.max(1, o.dur || 40);
+    const mode = o.mode || 'in';
+    const raw = clamp01((frame - at) / dur);
+    if (mode === 'in' && raw <= 0) return '';
+    if (mode === 'out' && raw >= 1) return '';
+    const fn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+    const frac = mode === 'sustain' ? 1 : mode === 'out' ? 1 - fn(raw) : fn(raw);
+    if (frac <= 0) return '';
+    const w = o.w || 1280, h = o.h || 720;
+    const cw = o.cw || 760, ch = o.ch || 440;
+    const cx = o.x == null ? w / 2 : o.x, cy = o.y == null ? 360 : o.y;
+    const x0 = cx - cw / 2, y0 = cy - ch / 2;
+    const seed = o.seed == null ? 7 : o.seed;
+    const maxSpeed = Math.max(0.2, o.speed == null ? 3.2 : o.speed);
+    const minSpeed = maxSpeed * 0.45;
+    const perc = Math.max(8, o.perception == null ? 56 : o.perception);
+    const wSep = o.sep == null ? 1.6 : o.sep;
+    const wAli = o.ali == null ? 1.0 : o.ali;
+    const wCoh = o.coh == null ? 0.7 : o.coh;
+    const wAtt = o.follow === false ? 0
+      : (o.attract == null ? 0.9 : o.attract);
+    const size = Math.max(2, o.size == null ? 7 : o.size);
+    const palette = o.colors && o.colors.length ? o.colors
+      : o.color ? [o.color]
+      : ['#FF6B81', '#FFC53D', '#3FB6A8', '#4EA8FF', '#B388FF'];
+    // Deterministic integration from frame 0.
+    const px = new Float64Array(n), py = new Float64Array(n);
+    const vx = new Float64Array(n), vy = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      px[i] = x0 + cw * (0.15 + 0.7 * hash(seed * 13 + i * 7.13));
+      py[i] = y0 + ch * (0.15 + 0.7 * hash(seed * 17 + i * 9.31));
+      const a = hash(seed * 23 + i * 5.77) * Math.PI * 2;
+      vx[i] = Math.cos(a) * maxSpeed * 0.8;
+      vy[i] = Math.sin(a) * maxSpeed * 0.8;
+    }
+    const steps = Math.max(0, Math.min(3600, Math.round(frame)));
+    const orbitR = Math.min(cw, ch) * 0.34;
+    for (let s = 0; s < steps; s++) {
+      const ta = s * 0.011 + hash(seed * 3.1) * Math.PI * 2;
+      const tx = cx + Math.cos(ta) * orbitR;
+      const ty = cy + Math.sin(ta * 1.37) * orbitR * 0.72;
+      const ax = new Float64Array(n), ay = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        let sx = 0, sy = 0, alx = 0, aly = 0, cox = 0, coy = 0, cnt = 0;
+        for (let j = 0; j < n; j++) {
+          if (j === i) continue;
+          const dx = px[i] - px[j], dy = py[i] - py[j];
+          const d2 = dx * dx + dy * dy;
+          if (d2 > perc * perc || d2 === 0) continue;
+          const d = Math.sqrt(d2);
+          const repel = (1 - d / perc) / Math.max(d, 4);
+          sx += dx * repel; sy += dy * repel;
+          alx += vx[j]; aly += vy[j];
+          cox += px[j]; coy += py[j];
+          cnt++;
+        }
+        let fx = sx * wSep * 0.14, fy = sy * wSep * 0.14;
+        if (cnt > 0) {
+          fx += (alx / cnt - vx[i]) * wAli * 0.06;
+          fy += (aly / cnt - vy[i]) * wAli * 0.06;
+          fx += (cox / cnt - px[i]) * wCoh * 0.0032;
+          fy += (coy / cnt - py[i]) * wCoh * 0.0032;
+        }
+        if (wAtt > 0) {
+          const dx = tx - px[i], dy = ty - py[i];
+          const d = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+          fx += dx / d * wAtt * 0.075;
+          fy += dy / d * wAtt * 0.075;
+        }
+        // Soft boundary: steer back inside the panel.
+        const m = 46;
+        if (px[i] < x0 + m) fx += (x0 + m - px[i]) * 0.012;
+        if (px[i] > x0 + cw - m) fx -= (px[i] - (x0 + cw - m)) * 0.012;
+        if (py[i] < y0 + m) fy += (y0 + m - py[i]) * 0.012;
+        if (py[i] > y0 + ch - m) fy -= (py[i] - (y0 + ch - m)) * 0.012;
+        ax[i] = fx; ay[i] = fy;
+      }
+      for (let i = 0; i < n; i++) {
+        vx[i] += ax[i]; vy[i] += ay[i];
+        const sp = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]) || 1;
+        const cl = sp > maxSpeed ? maxSpeed / sp
+          : sp < minSpeed ? minSpeed / sp : 1;
+        vx[i] *= cl; vy[i] *= cl;
+        px[i] += vx[i]; py[i] += vy[i];
+      }
+    }
+    let body = '';
+    for (let i = 0; i < n; i++) {
+      const lr = clamp01((frac - hash(seed * 29 + i * 3.97) * 0.7) / 0.3);
+      if (lr <= 0) continue;
+      const c1 = 1.4, c3 = c1 + 1;
+      const pop = 1 + c3 * Math.pow(lr - 1, 3) + c1 * Math.pow(lr - 1, 2);
+      const sp = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
+      const ux = vx[i] / (sp || 1), uy = vy[i] / (sp || 1);
+      const L = size * pop, Wd = size * 0.42 * pop;
+      const tipX = px[i] + ux * L, tipY = py[i] + uy * L;
+      const b1x = px[i] - ux * L * 0.7 - uy * Wd;
+      const b1y = py[i] - uy * L * 0.7 + ux * Wd;
+      const b2x = px[i] - ux * L * 0.7 + uy * Wd;
+      const b2y = py[i] - uy * L * 0.7 - ux * Wd;
+      const op = (0.55 + 0.45 * clamp01(sp / maxSpeed)) * clamp01(lr * 3);
+      body += '<polygon points="' +
+        tipX.toFixed(1) + ',' + tipY.toFixed(1) + ' ' +
+        b1x.toFixed(1) + ',' + b1y.toFixed(1) + ' ' +
+        b2x.toFixed(1) + ',' + b2y.toFixed(1) +
+        '" fill="' + palette[i % palette.length] +
+        '" opacity="' + op.toFixed(3) + '"/>';
+    }
+    if (!body) return '';
+    return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+      '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+      body + '</svg>';
+  }
+
   // Split-text entrance: every character animates in on its own
   // stagger — the title workhorse. Modes: 'rise' (floats up while
   // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -8731,7 +8877,7 @@ __root.Motion = (function () {
   return {
     pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
     paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, voronoi, phyllotaxis, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+    beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, voronoi, phyllotaxis, boids, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
     dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
     beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
     scramble, splitFlap, kenBurns, breathe, fx, hash,
