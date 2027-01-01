@@ -9,7 +9,7 @@ const API = ['pop', 'ease', 'fadeUp', 'pulse', 'breathe', 'countUp', 'stagger',
   'fly', 'trail', 'smear', 'squash', 'dot', 'ripple', 'burst', 'badge', 'targetSlot',
   'scene', 'transition', 'wiggle', 'typewriter', 'hash', 'beat', 'drop',
   'travel', 'shake', 'punch', 'flash', 'camera', 'parallax', 'meshBg', 'drawOn', 'poly',
-  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart', 'candlestick', 'spirograph', 'voronoi', 'phyllotaxis', 'boids'];
+  'bars', 'scramble', 'splitFlap', 'kenBurns', 'fx', 'paperEl', 'pivot', 'stepped', 'onTwos', 'whip', 'pathFly', 'flipIn', 'counterRoll', 'drawText', 'particleField', 'morphShape', 'glitch', 'chroma', 'beatGrid', 'beatFrames', 'morphPoly', 'splitText', 'wipeReveal', 'confetti', 'cursor', 'isoBox', 'isoCylinder', 'isoWedge', 'isoPipe', 'isoGear', 'isoCone', 'isoBolt', 'isoTerrain', 'isoSort', 'orbit', 'swing', 'marquee', 'marchingAnts', 'highlightBox', 'waveLine', 'spotlight', 'maskReveal', 'matchCut', 'inertia', 'pixelDissolve', 'charGrid', 'assembleText', 'textOnPath', 'patternField', 'slitScan', 'sliceWave', 'letterTrack', 'speedLines', 'liquidMetal', 'liquidMetalDraw', 'anticipate', 'followThrough', 'velocitySkew', 'noiseGlow', 'relay', 'portalWipe', 'rings', 'mosaic', 'springSheet', 'waveText', 'shine', 'frost', 'edgeBoil', 'dominoReveal', 'varFont', 'tvOff', 'venetianBlinds', 'shatter', 'flicker', 'echo', 'fisheye', 'waveWarp', 'ribbedGlass', 'radialBlur', 'hueCycle', 'hudTrack', 'cursorReveal', 'pixelate', 'pillSlide', 'borderBeam', 'dotFill', 'flame', 'foldPlane', 'tileScroll', 'vegasStroke', 'particleTunnel', 'emitterTrail', 'flowField', 'donutChart', 'waveform', 'constellation', 'gauge', 'topoLines', 'kaleidoscope', 'heatmap', 'radarChart', 'candlestick', 'spirograph', 'voronoi', 'phyllotaxis', 'boids', 'pendulumWave'];
 
 test('package entry exposes the full public API', () => {
   for (const name of API) assert.equal(typeof M[name], 'function', `missing: ${name}`);
@@ -3103,4 +3103,38 @@ test('boids: Reynolds flock integrated deterministically from frame 0', () => {
   assert.ok(pts.every(([x, y]) => x > 640 - 380 - 30 && x < 640 + 380 + 30 &&
     y > 360 - 220 - 30 && y < 360 + 220 + 30), 'flock stays in the panel');
   assert.equal(M.boids(80, { mode: 'sustain' }), full, 'frame-pure');
+});
+
+test('pendulumWave: graded pendulums drift out of phase and re-unify', () => {
+  const bobs = (h) => [...h.matchAll(/<circle cx="([\d.\-]+)" cy="([\d.\-]+)" r="(?!3\.5")[\d.]+"/g)]
+    .map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(M.pendulumWave(9, { at: 10 }), '', 'nothing before at');
+  assert.equal(M.pendulumWave(200, { mode: 'out', at: 118, dur: 20 }), '',
+    'shrunk away after an out window');
+  assert.equal(M.pendulumWave(80, { n: 0 }), '', 'n 0 draws nothing');
+  const full = M.pendulumWave(80, { mode: 'sustain' });
+  assert.equal(bobs(full).length, 15, 'default 15 pendulums');
+  assert.equal(bobs(M.pendulumWave(80, { mode: 'sustain', n: 9 })).length, 9,
+    'caller n sets the row');
+  const mid = bobs(M.pendulumWave(14, { at: 10, dur: 36 })).length;
+  assert.ok(mid > 0 && mid < 15, 'left-to-right reveal, partial mid-window');
+  // Released in phase: at release and release+cycle every pendulum
+  // is back at the release angle — bob positions identical.
+  assert.deepEqual(bobs(M.pendulumWave(360, { mode: 'sustain' })),
+    bobs(M.pendulumWave(0, { mode: 'sustain' })),
+    'one full cycle re-unifies the row');
+  assert.notDeepEqual(bobs(M.pendulumWave(90, { mode: 'sustain' })),
+    bobs(M.pendulumWave(0, { mode: 'sustain' })),
+    'mid-cycle the row has drifted out of phase');
+  assert.notEqual(M.pendulumWave(81, { mode: 'sustain' }), full,
+    'sustain keeps swinging');
+  assert.equal(M.pendulumWave(10, { mode: 'sustain', amp: 0 }),
+    M.pendulumWave(99, { mode: 'sustain', amp: 0 }),
+    'amp 0 hangs still');
+  assert.notEqual(M.pendulumWave(360, { mode: 'sustain', decay: 0.5 }),
+    M.pendulumWave(360, { mode: 'sustain' }),
+    'decay shrinks the swing');
+  assert.ok(M.pendulumWave(80, { mode: 'sustain', color: '#FF0000' })
+    .includes('#FF0000'), 'custom colour reaches the bobs');
+  assert.equal(M.pendulumWave(80, { mode: 'sustain' }), full, 'frame-pure');
 });

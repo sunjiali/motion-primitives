@@ -6,6 +6,43 @@ ships as a versioned release with a CHANGELOG entry and a verified demo.
 
 ## Implemented
 
+### FX (v0.120)
+- ~~`pendulumWave`~~ — shipped in v0.120.0 (see Implemented).
+  Original note: the pendulum-wave apparatus — n pendulums of
+  graded length released together in phase, each completing
+  base+i swings per cycle, drifting into travelling waves and
+  braids, then snapping back into unison (pendulum-wave
+  explainers @mathbagel https://www.facebook.com/reel/1608135940743191/,
+  @equationsinmotion https://www.instagram.com/reel/DWGxYMDjb3V/,
+  @sciencevisualised https://www.instagram.com/reel/DcpCt12s0cY/).
+  As shipped: `n` (default 15) pendulums hang from one bar
+  centred on (`x`,`y`), released in phase at `release` (default
+  frame 0); pendulum i completes `base + i` swings per `cycle`
+  (defaults 24 / 360 frames), lengths follow the physics
+  L_i = `length` (default 340) * (base/(base+i))^2. `amp`
+  (default 26) release angle, `decay` shrinks the swing per
+  cycle, `bob` (default 15), `cw` (default 760) bar span,
+  `trail` faint swing arcs, bob colour grades across `colors`
+  left to right. Reveal staggers left to right over
+  [at, at + dur] (default dur 36) while the wave already runs,
+  'out' shrinks bobs away, 'sustain' keeps swinging.
+  Node-asserted: nothing before `at`, gone after 'out', n 0
+  empty, default 15 bobs, caller n, mid-window partial reveal,
+  one full cycle re-unifies bob positions exactly, mid-cycle
+  drifted, sustain keeps swinging, amp 0 hangs still, decay
+  shrinks, custom colour, frame-pure. Stills: frame 0 title +
+  PHASE only; frame 40 row mid-braid; frame 80 hero waves +
+  amber/blue sub-rig bottom-right; frame 110 strings crossing
+  in braid; frame 149 byte-identical to frame 0. First stills
+  graded lengths too steep (base 18: shortest string 0.32x the
+  longest, left bob clipped) — composition runs base 36 /
+  cycle 420 / amp 22. Distinct from `swing` (one element
+  rocking) and `waveLine` (sine ribbon). Demo card +
+  `pendulum-wave` composition (150 f) + Prompt Gallery entry.
+  Remaining backlog: truchetTiles / fourierDraw / lSystemTree /
+  cellularLife / sankeyFlow (2027-01-01 research supplement:
+  6 new filed).
+
 ### FX (v0.119)
 - ~~`boids`~~ — shipped in v0.119.0 (see Implemented).
   Original note: flocking agents, separation / alignment /
@@ -3673,3 +3710,40 @@ radial chart (Brik.space https://www.instagram.com/p/Dd8imWwDg2i/)
   4,000-particle boids https://www.instagram.com/reel/Dg-RMrtx6qZ/,
   @dariendrito TouchDesigner flocking study
   https://www.instagram.com/reel/DfrzhHdBfzM/.)
+
+## Backlog — 2027-01-01 research supplement (backlog was empty)
+
+Sweep: 2 social.search calls (pendulum wave / Fourier epicycles /
+Game of Life / L-system + truchet tiles / sankey / sorting
+visualization / string art; 99 results). Pendulum-wave
+explainers are everywhere (@mathbagel, @equationsinmotion,
+@sciencevisualised — 15 graded pendulums released together,
+patterns emerging from period ratios) with no apparatus
+primitive in the library; truchet-tile motion experiments
+(@kiel.d.m https://www.instagram.com/p/DGy5n2WRp4c/,
+@jaev.gallery https://www.instagram.com/reel/DfPr5Xzj4H3/) and
+Fourier-epicycle drawing (Philosophy Of Physics
+https://www.facebook.com/reel/1453121436662189/) likewise.
+Filed, in order:
+
+- ~~`pendulumWave`~~ — shipped in v0.120.0 (see Implemented).
+- `truchetTiles` — quarter-arc Truchet tiles on a grid, each
+  tile hash-rotated so arcs join into continuous winding paths;
+  tiles flip rotation on a staggered wave so paths re-route;
+  the maze/pipe read. Distinct from `patternField` (motif, no
+  path continuity) and `tileScroll` (arbitrary html).
+- `fourierDraw` — epicycle chain: nested rotating circles
+  (DFT of a caller path or a built-in shape) whose tip traces
+  the outline, trail drawing behind it; the "circles drawing
+  anything" read. Distinct from `spirograph` (two gears).
+- `lSystemTree` — L-system branching tree growing generation by
+  generation, branches tapering, leaves popping at tips; seed
+  jitter per branch. Distinct from `isoTerrain` (heightfield).
+- `cellularLife` — Game-of-Life cellular automaton integrated
+  deterministically from a seeded soup (frame-pure like boids),
+  cells age-coloured; glider/still-life patterns. Distinct
+  from `heatmap` (static data grid).
+- `sankeyFlow` — sankey flow diagram: source nodes splitting
+  into weighted ribbons flowing to targets, ribbons drawing in
+  with particles riding them; the budget/energy-flow chart
+  read. Distinct from `bars`/`donutChart`.

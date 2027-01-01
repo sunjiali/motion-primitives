@@ -1,4 +1,4 @@
-# motion-primitives API — the full catalog (149 functions)
+# motion-primitives API — the full catalog (150 functions)
 
 Generated from `index.d.ts` by `scripts/gen-api-doc.mjs` — do not
 edit by hand. All functions hang off `window.Motion` (alias `M`)
@@ -595,6 +595,14 @@ M.boids(frame: number, o: { n?: number; seed?: number; size?: number; speed?: nu
 ```
 
 Flocking agents (Reynolds 1987): `n` (default 70) triangular agents steer by separation / alignment / cohesion over neighbours inside `perception` px (default 56), weights `sep` 1.6 / `ali` 1.0 / `coh` 0.7, integrated deterministically from frame 0 (initial state from `seed` hashes) so any frame is a pure function of the frame number. An attractor orbits the panel centre and the flock follows it (`attract` default 0.9; `follow:false` mills on its own); soft boundary steering keeps agents inside the `cw` x `ch` (default 760x440) panel centred on (`x`,`y`). `speed` (default 3.2) caps px/frame, `size` (default 7) is agent length; agents point along velocity, opacity grades with speed. Hash-staggered reveal over [at, at + dur] (default dur 40) while the flock already flies; 'out' shrinks agents away, 'sustain' holds the murmuration. Distinct from `flowField` (fixed-field advection, no neighbour interaction). Returns '' before an 'in' window, after an 'out' one, and for n 0.
+
+### `pendulumWave`
+
+```ts
+M.pendulumWave(frame: number, o: { n?: number; base?: number; cycle?: number; amp?: number; length?: number; bob?: number; cw?: number; release?: number; decay?: number; bar?: boolean; trail?: boolean; mode?: 'in' | 'out' | 'sustain'; at?: number; dur?: number; fn?: string; color?: string; colors?: string[]; ink?: string; x?: number; y?: number; w?: number; h?: number }): string
+```
+
+The pendulum-wave apparatus: `n` (default 15) pendulums hang from one bar, released together in phase at `release` (default frame 0), each a little shorter so it swings a little faster — pendulum i completes `base + i` full swings per `cycle` (defaults base 24, cycle 360 frames), so the row drifts into travelling waves and braids, then snaps back into unison exactly at cycle's end. Lengths follow the physics L_i = `length` * (base/(base+i))^2 (`length` default 340, the longest string). `amp` (default 26) release angle in degrees, `decay` shrinks the swing per cycle, `bob` (default 15) bob radius, `cw` (default 760) bar span, `trail` (default true) faint swing arcs, `bar` (default true) support bar; bob colour grades across `colors` left to right (single `color` solid), `ink` strings/bar. `x`/`y` is the bar centre. Reveal staggers left to right over [at, at + dur] (default dur 36) while the wave already runs; 'out' shrinks bobs away, 'sustain' keeps swinging. Distinct from `swing` (one element rocking) and `waveLine` (a sine ribbon). Returns '' before an 'in' window, after an 'out' one, and for n 0.
 
 ### `morphShape`
 

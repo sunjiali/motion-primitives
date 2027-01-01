@@ -2,6 +2,38 @@
 
 All notable changes to motion-primitives are documented here.
 
+## [0.120.0] — 2027-01-01
+
+### Added — `pendulumWave` primitive + `pendulum-wave` composition
+
+- **`pendulumWave(frame, { n?, base?, cycle?, amp?, length?, bob?, cw?, release?, decay?, bar?, trail?, mode?, at?, dur?, fn?, color?, colors?, ink?, x?, y?, w?, h? })`** —
+  the pendulum-wave apparatus: `n` (default 15) pendulums hang
+  from one bar, released together in phase at `release`
+  (default frame 0), each a little shorter so it swings a
+  little faster — pendulum i completes `base + i` full swings
+  per `cycle` (defaults base 24, cycle 360 frames), so the row
+  drifts into travelling waves and braids, then snaps back
+  into unison exactly at cycle's end. Lengths follow the
+  physics L_i = `length` (default 340) * (base/(base+i))^2.
+  `amp` (default 26) release angle in degrees, `decay` shrinks
+  the swing per cycle, `bob` (default 15) bob radius, `cw`
+  (default 760) bar span, `trail` (default true) faint swing
+  arcs, bob colour grades across `colors` left to right
+  (single `color` solid). Reveal staggers left to right over
+  [at, at + dur] (default dur 36) while the wave already runs;
+  'out' shrinks bobs away, 'sustain' keeps swinging. Filed by
+  the 2027-01-01 research supplement. Distinct from `swing`
+  (one element rocking) and `waveLine` (a sine ribbon).
+- **`pendulum-wave` composition** (150 f) — 15 pendulums
+  (base 36, cycle 420) braid across a 620 px bar; a smaller
+  9-bob amber/blue rig bottom-right runs a faster cycle, both
+  shrink away. Demo card + Prompt Gallery entry.
+- Research supplement sweep (pendulum wave / Fourier epicycles
+  / Game of Life / L-system / truchet tiles / sankey / sorting
+  / string art): 6 new buildable primitives filed —
+  pendulumWave shipped this round; truchetTiles, fourierDraw,
+  lSystemTree, cellularLife, sankeyFlow queued behind it.
+
 ## [0.119.0] — 2026-12-31
 
 ### Added — `boids` primitive + `boids` composition

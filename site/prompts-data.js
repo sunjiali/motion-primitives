@@ -1095,4 +1095,20 @@ window.PROMPT_GALLERY = [
 `,
     notes: '回填条目：成片随 v0.119.0 发布（boids 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 FLOCK / 80 帧 hero 鸟群聚拢跟随吸引子、右下琥珀/蓝小群自盘旋 / 110 帧朝向对齐成流线鸟群 / 149 帧与 0 帧字节一致）通过。node 实测：at 前为空、out 后消失、n 0 不画、默认 70 只、自定义 n、in 中段部分入场、sustain 续飞、seed 重排、sep 权重转向、follow:false 不同、自定义颜色、鸟群不出面板、帧纯函数。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.138（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 18.4 秒。站点演示卡无头 Chrome 验证：hover 重播后采样 17 个不同状态、最多 60 只 agent、控制台 0 报错。',
   },
+  {
+    id: 'pendulum-wave',
+    title: 'Pendulum Wave — Order Out of Phase',
+    blurb: '15 pendulums of graded length released together in phase drift into travelling waves and braids, each completing base+i swings per cycle; a smaller 9-bob amber/blue rig bottom-right runs a faster cycle.',
+    video: 'videos/pendulum-wave.mp4',
+    tags: ['pendulumWave', 'pendulum-wave', 'phase', '16:9', '5s'],
+    rounds: '复现 prompt · shipped in v0.120',
+    prompt:
+`用 motion-primitives 做一条 5 秒的 pendulumWave 摆波展示片，composition 名 pendulum-wave，核心只用一个新原语 M.pendulumWave。
+
+规格：1280×720，30fps，150 帧，无声，全程硬切。深底 #141118、奶油字 #FBF6EC；画面上方一行小字「pendulumWave」（56px，800 字重，奶油色，居中，top 48）全程静止；右侧大字「PHASE」（66px，800 字重，字距 8px，left 880、top 190、宽 340 居中）全程静止；hero 摆波横杆中心 x 480、y 185、杆宽 620，15 个摆（最长摆长 360、摆角 22°、base 36、cycle 420、第 10 帧同相释放），第 i 个摆长按物理 L_i=360×(36/(36+i))² 递减、每周期完成 36+i 次摆动，摆球颜色自左向右粉→琥珀→青→蓝→紫渐变，带淡淡摆弧轨迹，10–46 帧 'in'（dur 36）自左向右错峰弹出（摆波已在运行），118–138 帧 'out'（dur 20）摆球缩小消失；右下小图横杆中心 x 1050、y 430、杆宽 300、9 个摆、最长摆长 170、摆球半径 11、base 24、cycle 300、第 55 帧释放、琥珀/蓝双色，55–85 帧入场、122–138 帧消失；首尾两帧只有标题、大字与代码行；左下角一行等宽小字「M.pendulumWave(frame, { n: 15 })」（22px，奶油 55% 透明）全程静止。
+
+纪律：摆波必须是真周期比（第 i 个摆每 cycle 完成 base+i 次、摆长 ∝ (base/(base+i))²），不许用正弦相位偏移冒充；整周期末必须严格回到同相；入场摆自左向右错峰弹出，不许整图淡入；除标题、大字、左下角代码行外不许加别的元素；不许渐变背景、相机运动、颗粒噪点、音效。
+`,
+    notes: '回填条目：成片随 v0.120.0 发布（pendulumWave 原语首发配套 composition），本 prompt 按已上线源码逐段转写，标注「复现 prompt」。静帧审查（0 帧只有标题与 PHASE / 40 帧摆列编织中 / 80 帧 hero 波形 + 右下琥珀/蓝小摆列 / 110 帧摆线交叉成辫 / 149 帧与 0 帧字节一致）通过；首版静帧摆长递减过陡（base 18 最短摆仅最长 0.32 倍、左端摆球出画），composition 改 base 36 / cycle 420 / amp 22 后复验。node 实测：at 前为空、out 后消失、n 0 不画、默认 15 摆、自定义 n、in 中段部分入场、整周期末摆球位置与释放帧严格一致、中段已漂移、sustain 续摆、amp 0 静止、decay 缩幅、自定义颜色、帧纯函数。成片 mp4 抽帧（80 帧）与静帧像素比对均值通道差 1.227（H.264 压缩噪声级），ffprobe 150 帧 = durationInFrames，整片渲染 20.9 秒。站点演示卡无头 Chrome 验证见当轮报告。',
+  },
 ];

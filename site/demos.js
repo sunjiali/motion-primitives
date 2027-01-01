@@ -1507,6 +1507,19 @@
           '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">FLOCK</div>';
       },
     },
+    {
+      name: 'pendulumWave', desc: 'The pendulum-wave apparatus — graded pendulums released in phase drift into travelling waves, then snap back into unison.',
+      code: 'M.pendulumWave(frame, { n: 15 })', cycle: 150,
+      draw(f) {
+        const lf = f % 150;
+        const opts = { x: 215, y: 62, cw: 300, n: 15, length: 165, bob: 9, amp: 22, base: 36, cycle: 420, release: 10, w: 560, h: 315 };
+        const hero = lf < 118
+          ? M.pendulumWave(lf, { ...opts, mode: 'in', at: 10, dur: 36 })
+          : M.pendulumWave(lf, { ...opts, mode: 'out', at: 118, dur: 20 });
+        return '<div style="position:absolute;inset:0;background:#141118;"></div>' + hero +
+          '<div style="position:absolute;left:380px;top:108px;width:170px;text-align:center;font:800 28px system-ui;letter-spacing:3px;color:#FBF6EC;">PHASE</div>';
+      },
+    },
   ];
 
   const grid = document.getElementById('demo-grid');

@@ -7636,6 +7636,122 @@ __root.Motion = (function () {
             '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
             body + '</svg>';
     }
+    // pendulumWave — the pendulum-wave apparatus: `n` (default 15)
+    // pendulums hang from one bar, released together in phase, but
+    // each is a little shorter than its neighbour so it swings a
+    // little faster — in one `cycle` (default 360 frames) pendulum
+    // i completes `base + i` full swings (default base 24), so the
+    // row drifts out of phase into travelling waves, braids and
+    // chaos, then snaps back into unison exactly at cycle's end.
+    // Lengths follow the physics: period grows with sqrt(length),
+    // so L_i = length * (base / (base + i))^2 with `length`
+    // (default 340) the longest string. `amp` (default 26) is the
+    // release angle in degrees, `release` (default 0) the frame
+    // they were let go in phase, `decay` shrinks the swing per
+    // cycle (default 0 = forever), `bob` (default 15) bob radius,
+    // `cw` (default 760) the bar span, `trail` (default true) the
+    // faint swing arc under each bob, `bar` (default true) the
+    // support bar. Bob colour grades across `colors` left to right
+    // (single `color` solid), `ink` strings/bar. (`x`,`y`) is the
+    // bar centre. Reveal staggers left to right over
+    // [at, at + dur] (default dur 36) while the wave already runs;
+    // 'out' shrinks bobs away, 'sustain' keeps swinging. Distinct
+    // from `swing` (one element rocking) and `waveLine` (a sine
+    // ribbon, no apparatus). Returns '' before an 'in' window,
+    // after an 'out' one, and for n 0.
+    function pendulumWave(frame, o) {
+        o = o || {};
+        const n = Math.min(60, Math.round(o.n == null ? 15 : o.n));
+        if (n < 1)
+            return '';
+        const at = o.at || 0, dur = Math.max(1, o.dur || 36);
+        const mode = o.mode || 'in';
+        const raw = clamp01((frame - at) / dur);
+        if (mode === 'in' && raw <= 0)
+            return '';
+        if (mode === 'out' && raw >= 1)
+            return '';
+        const fn = Easing[o.fn || 'cubicOut'] || Easing.cubicOut;
+        const frac = mode === 'sustain' ? 1 : mode === 'out' ? 1 - fn(raw) : fn(raw);
+        if (frac <= 0)
+            return '';
+        const w = o.w || 1280, h = o.h || 720;
+        const cx = o.x == null ? w / 2 : o.x, barY = o.y == null ? 160 : o.y;
+        const cw = o.cw || 760;
+        const base = Math.max(1, o.base == null ? 24 : o.base);
+        const cycle = Math.max(10, o.cycle == null ? 360 : o.cycle);
+        const amp = (o.amp == null ? 26 : o.amp) * Math.PI / 180;
+        const length = Math.max(10, o.length == null ? 340 : o.length);
+        const bob = Math.max(1, o.bob == null ? 15 : o.bob);
+        const release = o.release || 0;
+        const decay = o.decay || 0;
+        const ink = o.ink || '#FBF6EC';
+        const stops = o.colors && o.colors.length ? o.colors
+            : o.color ? [o.color]
+                : ['#FF6B81', '#FFC53D', '#3FB6A8', '#4EA8FF', '#B388FF'];
+        const hex = (c) => {
+            const m = /^#?([0-9a-f]{6})$/i.exec(c);
+            if (!m)
+                return [251, 246, 236];
+            const v = parseInt(m[1], 16);
+            return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+        };
+        const grade = (t) => {
+            if (stops.length === 1)
+                return stops[0];
+            const pos = clamp01(t) * (stops.length - 1);
+            const i = Math.min(stops.length - 2, Math.floor(pos));
+            const f = pos - i, a = hex(stops[i]), b = hex(stops[i + 1]);
+            return 'rgb(' + a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',') + ')';
+        };
+        const t = frame - release;
+        const swingAmp = amp * Math.pow(Math.max(0, 1 - decay), Math.max(0, t) / cycle);
+        let body = '';
+        if (o.bar !== false) {
+            const bw = cw * clamp01(frac * 1.6);
+            body += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' +
+                (barY - 5).toFixed(1) + '" width="' + bw.toFixed(1) +
+                '" height="10" rx="5" fill="' + ink + '" opacity="' +
+                (0.85 * clamp01(frac * 2)).toFixed(3) + '"/>';
+        }
+        for (let i = 0; i < n; i++) {
+            const lr = clamp01((frac - (n === 1 ? 0 : i / (n - 1)) * 0.6) / 0.4);
+            if (lr <= 0)
+                continue;
+            const c1 = 1.4, c3 = c1 + 1;
+            const pop = 1 + c3 * Math.pow(lr - 1, 3) + c1 * Math.pow(lr - 1, 2);
+            const px = n === 1 ? cx : cx - cw / 2 + cw * i / (n - 1);
+            const L = length * Math.pow(base / (base + i), 2);
+            const ang = swingAmp * Math.cos(2 * Math.PI * (base + i) * t / cycle);
+            const bx = px + Math.sin(ang) * L, by = barY + Math.cos(ang) * L;
+            const col = grade(n === 1 ? 0 : i / (n - 1));
+            if (o.trail !== false && swingAmp > 0.001) {
+                const ax1 = px + Math.sin(-swingAmp) * L;
+                const ay1 = barY + Math.cos(swingAmp) * L;
+                const ax2 = px + Math.sin(swingAmp) * L;
+                body += '<path d="M' + ax1.toFixed(1) + ' ' + ay1.toFixed(1) +
+                    ' A' + L.toFixed(1) + ' ' + L.toFixed(1) + ' 0 0 1 ' +
+                    ax2.toFixed(1) + ' ' + ay1.toFixed(1) + '" fill="none" stroke="' +
+                    col + '" stroke-width="2" opacity="' +
+                    (0.16 * lr).toFixed(3) + '"/>';
+            }
+            body += '<line x1="' + px.toFixed(1) + '" y1="' + barY.toFixed(1) +
+                '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) +
+                '" stroke="' + ink + '" stroke-width="2" opacity="' +
+                (0.45 * lr).toFixed(3) + '"/>' +
+                '<circle cx="' + px.toFixed(1) + '" cy="' + barY.toFixed(1) +
+                '" r="3.5" fill="' + ink + '" opacity="' +
+                (0.8 * lr).toFixed(3) + '"/>' +
+                '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) +
+                '" r="' + (bob * pop).toFixed(1) + '" fill="' + col +
+                '" opacity="' + clamp01(lr * 3).toFixed(3) + '"/>';
+        }
+        if (!body)
+            return '';
+        return '<svg style="position:absolute;left:0;top:0;" width="' + w +
+            '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
+            body + '</svg>';
+    }
     // Split-text entrance: every character animates in on its own
     // stagger — the title workhorse. Modes: 'rise' (floats up while
     // fading in), 'pop' (scales in with an easeOutBack overshoot),
@@ -8042,7 +8158,7 @@ __root.Motion = (function () {
     return {
         pop, ease, fadeUp, pulse, countUp, stagger, fly, trail, smear, squash,
         paperEl, pivot, stepped, onTwos, whip, pathFly, orbit, swing, marquee, marchingAnts, highlightBox, waveLine, spotlight, relay, maskReveal, matchCut, pixelDissolve, charGrid, assembleText, textOnPath, patternField, slitScan, sliceWave, letterTrack, speedLines, portalWipe, rings, mosaic, springSheet, liquidMetal, liquidMetalDraw, flipIn, counterRoll, drawText, particleField, noiseGlow, morphShape, glitch, chroma, shine, frost, edgeBoil, dominoReveal, iris, clockWipe,
-        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, voronoi, phyllotaxis, boids, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
+        beatGrid, beatFrames, inertia, anticipate, followThrough, velocitySkew, morphPoly, splitText, wipeReveal, confetti, cursor, isoBox, isoCylinder, isoWedge, isoPipe, isoGear, isoCone, isoBolt, isoTerrain, isoSort, waveText, textWarp, varFont, letterSquash, threadPull, particleAssemble, borderBeam, swipeCover, dotFill, flame, foldPlane, tileScroll, vegasStroke, particleTunnel, emitterTrail, flowField, donutChart, waveform, constellation, gauge, topoLines, kaleidoscope, heatmap, radarChart, candlestick, spirograph, voronoi, phyllotaxis, boids, pendulumWave, dotText, tvOff, venetianBlinds, shatter, flicker, echo, fisheye, waveWarp, ribbedGlass, bend, meshWarp, gooey, radialBlur, hueCycle, hudTrack, cursorReveal, pixelate, pillSlide,
         dot, ripple, burst, badge, targetSlot, scene, transition, wiggle, typewriter,
         beat, drop, travel, shake, punch, flash, camera, parallax, meshBg, drawOn, poly, bars,
         scramble, splitFlap, kenBurns, breathe, fx, hash,
